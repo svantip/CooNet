@@ -1,0 +1,388 @@
+[
+    {
+        "label": "json",
+        "kind": 6,
+        "isExtraImport": true,
+        "importPath": "json",
+        "description": "json",
+        "detail": "json",
+        "documentation": {}
+    },
+    {
+        "label": "os",
+        "kind": 6,
+        "isExtraImport": true,
+        "importPath": "os",
+        "description": "os",
+        "detail": "os",
+        "documentation": {}
+    },
+    {
+        "label": "re",
+        "kind": 6,
+        "isExtraImport": true,
+        "importPath": "re",
+        "description": "re",
+        "detail": "re",
+        "documentation": {}
+    },
+    {
+        "label": "shutil",
+        "kind": 6,
+        "isExtraImport": true,
+        "importPath": "shutil",
+        "description": "shutil",
+        "detail": "shutil",
+        "documentation": {}
+    },
+    {
+        "label": "sys",
+        "kind": 6,
+        "isExtraImport": true,
+        "importPath": "sys",
+        "description": "sys",
+        "detail": "sys",
+        "documentation": {}
+    },
+    {
+        "label": "tempfile",
+        "kind": 6,
+        "isExtraImport": true,
+        "importPath": "tempfile",
+        "description": "tempfile",
+        "detail": "tempfile",
+        "documentation": {}
+    },
+    {
+        "label": "time",
+        "kind": 6,
+        "isExtraImport": true,
+        "importPath": "time",
+        "description": "time",
+        "detail": "time",
+        "documentation": {}
+    },
+    {
+        "label": "xml.etree.ElementTree",
+        "kind": 6,
+        "isExtraImport": true,
+        "importPath": "xml.etree.ElementTree",
+        "description": "xml.etree.ElementTree",
+        "detail": "xml.etree.ElementTree",
+        "documentation": {}
+    },
+    {
+        "label": "ThreadPoolExecutor",
+        "importPath": "concurrent.futures",
+        "description": "concurrent.futures",
+        "isExtraImport": true,
+        "detail": "concurrent.futures",
+        "documentation": {}
+    },
+    {
+        "label": "as_completed",
+        "importPath": "concurrent.futures",
+        "description": "concurrent.futures",
+        "isExtraImport": true,
+        "detail": "concurrent.futures",
+        "documentation": {}
+    },
+    {
+        "label": "datetime",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "timezone",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "parsedate_to_datetime",
+        "importPath": "email.utils",
+        "description": "email.utils",
+        "isExtraImport": true,
+        "detail": "email.utils",
+        "documentation": {}
+    },
+    {
+        "label": "Path",
+        "importPath": "pathlib",
+        "description": "pathlib",
+        "isExtraImport": true,
+        "detail": "pathlib",
+        "documentation": {}
+    },
+    {
+        "label": "urljoin",
+        "importPath": "urllib.parse",
+        "description": "urllib.parse",
+        "isExtraImport": true,
+        "detail": "urllib.parse",
+        "documentation": {}
+    },
+    {
+        "label": "urlparse",
+        "importPath": "urllib.parse",
+        "description": "urllib.parse",
+        "isExtraImport": true,
+        "detail": "urllib.parse",
+        "documentation": {}
+    },
+    {
+        "label": "requests",
+        "kind": 6,
+        "isExtraImport": true,
+        "importPath": "requests",
+        "description": "requests",
+        "detail": "requests",
+        "documentation": {}
+    },
+    {
+        "label": "trafilatura",
+        "kind": 6,
+        "isExtraImport": true,
+        "importPath": "trafilatura",
+        "description": "trafilatura",
+        "detail": "trafilatura",
+        "documentation": {}
+    },
+    {
+        "label": "HTTPAdapter",
+        "importPath": "requests.adapters",
+        "description": "requests.adapters",
+        "isExtraImport": true,
+        "detail": "requests.adapters",
+        "documentation": {}
+    },
+    {
+        "label": "Retry",
+        "importPath": "urllib3.util.retry",
+        "description": "urllib3.util.retry",
+        "isExtraImport": true,
+        "detail": "urllib3.util.retry",
+        "documentation": {}
+    },
+    {
+        "label": "atomic_write_json",
+        "kind": 2,
+        "importPath": "scraper",
+        "description": "scraper",
+        "peekOfCode": "def atomic_write_json(path: Path, data):\n    \"\"\"Write JSON atomically: write to temp file, then rename.\"\"\"\n    dir_ = path.parent\n    try:\n        fd, tmp = tempfile.mkstemp(dir=dir_, suffix=\".tmp\", prefix=path.stem)\n        with os.fdopen(fd, \"w\", encoding=\"utf-8\") as f:\n            json.dump(data, f, ensure_ascii=False, indent=2)\n        os.replace(tmp, path)\n    except Exception:\n        # Clean up temp file on failure",
+        "detail": "scraper",
+        "documentation": {}
+    },
+    {
+        "label": "load_config",
+        "kind": 2,
+        "importPath": "scraper",
+        "description": "scraper",
+        "peekOfCode": "def load_config() -> dict:\n    if CONFIG_FILE.exists():\n        try:\n            with open(CONFIG_FILE, encoding=\"utf-8\") as f:\n                return json.load(f)\n        except (json.JSONDecodeError, OSError) as e:\n            # Try backup\n            bak = CONFIG_FILE.with_suffix(\".json.bak\")\n            if bak.exists():\n                print(f\"  ⚠ Config corrupted, restoring from backup\")",
+        "detail": "scraper",
+        "documentation": {}
+    },
+    {
+        "label": "save_config",
+        "kind": 2,
+        "importPath": "scraper",
+        "description": "scraper",
+        "peekOfCode": "def save_config(config: dict):\n    # Back up current config before overwriting\n    if CONFIG_FILE.exists():\n        shutil.copy2(CONFIG_FILE, CONFIG_FILE.with_suffix(\".json.bak\"))\n    atomic_write_json(CONFIG_FILE, config)\ndef load_articles() -> list[dict]:\n    if OUTPUT_FILE.exists():\n        try:\n            with open(OUTPUT_FILE, encoding=\"utf-8\") as f:\n                return json.load(f)",
+        "detail": "scraper",
+        "documentation": {}
+    },
+    {
+        "label": "load_articles",
+        "kind": 2,
+        "importPath": "scraper",
+        "description": "scraper",
+        "peekOfCode": "def load_articles() -> list[dict]:\n    if OUTPUT_FILE.exists():\n        try:\n            with open(OUTPUT_FILE, encoding=\"utf-8\") as f:\n                return json.load(f)\n        except (json.JSONDecodeError, OSError):\n            bak = OUTPUT_FILE.with_suffix(\".json.bak\")\n            if bak.exists():\n                print(f\"  ⚠ Articles file corrupted, restoring from backup\")\n                with open(bak, encoding=\"utf-8\") as f:",
+        "detail": "scraper",
+        "documentation": {}
+    },
+    {
+        "label": "save_articles",
+        "kind": 2,
+        "importPath": "scraper",
+        "description": "scraper",
+        "peekOfCode": "def save_articles(articles: list[dict]):\n    if OUTPUT_FILE.exists():\n        shutil.copy2(OUTPUT_FILE, OUTPUT_FILE.with_suffix(\".json.bak\"))\n    atomic_write_json(OUTPUT_FILE, articles)\n# ── Feed discovery ────────────────────────────────────────────────────\ndef _is_valid_rss(text: str) -> bool:\n    return bool(text.strip()) and (\"<rss\" in text[:500] or \"<feed\" in text[:500] or \"<atom\" in text[:500])\ndef _try_feed_url(url: str) -> str | None:\n    try:\n        resp = SESSION.get(url, timeout=10)",
+        "detail": "scraper",
+        "documentation": {}
+    },
+    {
+        "label": "discover_feed_from_html",
+        "kind": 2,
+        "importPath": "scraper",
+        "description": "scraper",
+        "peekOfCode": "def discover_feed_from_html(base_url: str) -> str | None:\n    try:\n        resp = SESSION.get(base_url, timeout=10, headers={\n                           \"User-Agent\": \"Mozilla/5.0\"})\n        for match in re.finditer(\n            r'<link[^>]+type=[\"\\']application/(rss|atom)\\+xml[\"\\'][^>]*>',\n            resp.text, re.IGNORECASE\n        ):\n            tag = match.group(0)\n            href_match = re.search(r'href=[\"\\']([^\"\\']+)[\"\\']', tag)",
+        "detail": "scraper",
+        "documentation": {}
+    },
+    {
+        "label": "discover_feed_with_llm",
+        "kind": 2,
+        "importPath": "scraper",
+        "description": "scraper",
+        "peekOfCode": "def discover_feed_with_llm(base_url: str, html_snippet: str) -> str | None:\n    prompt = f\"\"\"I need the RSS or Atom feed URL for this news website: {base_url}\nHere are some link/meta tags from the page:\n{html_snippet[:2000]}\nReturn ONLY the full feed URL, nothing else. If you cannot determine it, return \"UNKNOWN\".\"\"\"\n    try:\n        resp = requests.post(OLLAMA_URL, json={\n            \"model\": OLLAMA_MODEL,\n            \"prompt\": prompt,\n            \"stream\": False,",
+        "detail": "scraper",
+        "documentation": {}
+    },
+    {
+        "label": "discover_feed",
+        "kind": 2,
+        "importPath": "scraper",
+        "description": "scraper",
+        "peekOfCode": "def discover_feed(base_url: str) -> str | None:\n    \"\"\"Multi-strategy feed discovery: HTML → common paths → LLM.\"\"\"\n    print(\"  📡 Checking HTML for feed links...\")\n    feed = discover_feed_from_html(base_url)\n    if feed:\n        return feed\n    print(\"  🔗 Trying common feed paths...\")\n    for path in COMMON_FEED_PATHS:\n        url = f\"{base_url.rstrip('/')}{path}\"\n        result = _try_feed_url(url)",
+        "detail": "scraper",
+        "documentation": {}
+    },
+    {
+        "label": "verify_feed",
+        "kind": 2,
+        "importPath": "scraper",
+        "description": "scraper",
+        "peekOfCode": "def verify_feed(feed_url: str) -> bool:\n    \"\"\"Check if a saved feed URL is still responding with valid RSS.\"\"\"\n    return _try_feed_url(feed_url) is not None\n# ── RSS parsing ───────────────────────────────────────────────────────\ndef parse_rss_date(date_str: str) -> datetime | None:\n    if not date_str:\n        return None\n    date_str = date_str.strip()\n    try:\n        return parsedate_to_datetime(date_str)",
+        "detail": "scraper",
+        "documentation": {}
+    },
+    {
+        "label": "parse_rss_date",
+        "kind": 2,
+        "importPath": "scraper",
+        "description": "scraper",
+        "peekOfCode": "def parse_rss_date(date_str: str) -> datetime | None:\n    if not date_str:\n        return None\n    date_str = date_str.strip()\n    try:\n        return parsedate_to_datetime(date_str)\n    except Exception:\n        pass\n    for fmt in [\n        \"%Y-%m-%dT%H:%M:%S%z\",",
+        "detail": "scraper",
+        "documentation": {}
+    },
+    {
+        "label": "fetch_articles_from_feed",
+        "kind": 2,
+        "importPath": "scraper",
+        "description": "scraper",
+        "peekOfCode": "def fetch_articles_from_feed(feed_url: str, since: datetime | None = None) -> list[dict]:\n    \"\"\"Fetch and parse articles from an RSS/Atom feed, with retries.\"\"\"\n    try:\n        resp = SESSION.get(feed_url, timeout=15)\n        resp.raise_for_status()\n    except Exception as e:\n        print(f\"  ⚠ Failed to fetch feed: {e}\")\n        return []\n    try:\n        root = ET.fromstring(resp.content)",
+        "detail": "scraper",
+        "documentation": {}
+    },
+    {
+        "label": "fetch_article_content",
+        "kind": 2,
+        "importPath": "scraper",
+        "description": "scraper",
+        "peekOfCode": "def fetch_article_content(url: str) -> str:\n    \"\"\"Extract full article text with retry and fallback.\"\"\"\n    # Attempt 1: trafilatura with its own fetcher\n    try:\n        downloaded = trafilatura.fetch_url(url)\n        if downloaded:\n            text = trafilatura.extract(\n                downloaded, include_comments=False, include_tables=False)\n            if text and len(text) > 50:\n                return text",
+        "detail": "scraper",
+        "documentation": {}
+    },
+    {
+        "label": "fetch_articles_content_parallel",
+        "kind": 2,
+        "importPath": "scraper",
+        "description": "scraper",
+        "peekOfCode": "def fetch_articles_content_parallel(articles: list[dict], max_workers: int = 8) -> list[dict]:\n    \"\"\"Fetch full content for a list of articles in parallel.\"\"\"\n    if not articles:\n        return articles\n    with ThreadPoolExecutor(max_workers=max_workers) as pool:\n        futures = {pool.submit(fetch_article_content,\n                               a[\"url\"]): i for i, a in enumerate(articles)}\n        for future in as_completed(futures):\n            idx = futures[future]\n            try:",
+        "detail": "scraper",
+        "documentation": {}
+    },
+    {
+        "label": "cmd_add",
+        "kind": 2,
+        "importPath": "scraper",
+        "description": "scraper",
+        "peekOfCode": "def cmd_add(url: str):\n    parsed = urlparse(url)\n    base_url = f\"{parsed.scheme}://{parsed.netloc}\"\n    portal_name = parsed.netloc.replace(\"www.\", \"\")\n    print(f\"\\n🔍 Discovering RSS feed for {base_url}...\\n\")\n    feed_url = discover_feed(base_url)\n    if not feed_url:\n        print(\"  ❌ Could not find an RSS/Atom feed for this portal.\")\n        print(\"  💡 You can manually add one by editing portals.json\\n\")\n        return",
+        "detail": "scraper",
+        "documentation": {}
+    },
+    {
+        "label": "cmd_scrape",
+        "kind": 2,
+        "importPath": "scraper",
+        "description": "scraper",
+        "peekOfCode": "def cmd_scrape(portal_filter: str | None = None, fetch_all: bool = False):\n    config = load_config()\n    portals = config.get(\"portals\", {})\n    if not portals:\n        print(\"No portals configured. Run: python3 scraper.py add <url>\")\n        return\n    if portal_filter:\n        matches = {k: v for k, v in portals.items() if portal_filter in k}\n        if not matches:\n            print(",
+        "detail": "scraper",
+        "documentation": {}
+    },
+    {
+        "label": "cmd_list",
+        "kind": 2,
+        "importPath": "scraper",
+        "description": "scraper",
+        "peekOfCode": "def cmd_list():\n    config = load_config()\n    portals = config.get(\"portals\", {})\n    if not portals:\n        print(\"No portals configured. Run: python3 scraper.py add <url>\")\n        return\n    print(\"\\nConfigured portals:\\n\")\n    for name, cfg in portals.items():\n        last = cfg.get(\"last_scraped\", \"never\")\n        print(f\"  • {name}\")",
+        "detail": "scraper",
+        "documentation": {}
+    },
+    {
+        "label": "main",
+        "kind": 2,
+        "importPath": "scraper",
+        "description": "scraper",
+        "peekOfCode": "def main():\n    args = sys.argv[1:]\n    if not args or args[0] == \"--help\":\n        print(__doc__)\n        return\n    command = args[0]\n    if command == \"add\":\n        if len(args) < 2:\n            print(\"Usage: python3 scraper.py add <url>\")\n            return",
+        "detail": "scraper",
+        "documentation": {}
+    },
+    {
+        "label": "CONFIG_FILE",
+        "kind": 5,
+        "importPath": "scraper",
+        "description": "scraper",
+        "peekOfCode": "CONFIG_FILE = Path(__file__).parent / \"portals.json\"\nOUTPUT_FILE = Path(__file__).parent / \"articles.json\"\nOLLAMA_URL = \"http://localhost:11434/api/generate\"\nOLLAMA_MODEL = \"llama3:8b\"\n# Extensions that are media files, not scrapable articles\nMEDIA_EXTENSIONS = {\".mp4\", \".mp3\", \".wav\",\n                    \".avi\", \".mov\", \".pdf\", \".jpg\", \".png\", \".gif\"}\nCOMMON_FEED_PATHS = [\n    \"/rss\",\n    \"/feed\",",
+        "detail": "scraper",
+        "documentation": {}
+    },
+    {
+        "label": "OUTPUT_FILE",
+        "kind": 5,
+        "importPath": "scraper",
+        "description": "scraper",
+        "peekOfCode": "OUTPUT_FILE = Path(__file__).parent / \"articles.json\"\nOLLAMA_URL = \"http://localhost:11434/api/generate\"\nOLLAMA_MODEL = \"llama3:8b\"\n# Extensions that are media files, not scrapable articles\nMEDIA_EXTENSIONS = {\".mp4\", \".mp3\", \".wav\",\n                    \".avi\", \".mov\", \".pdf\", \".jpg\", \".png\", \".gif\"}\nCOMMON_FEED_PATHS = [\n    \"/rss\",\n    \"/feed\",\n    \"/rss.xml\",",
+        "detail": "scraper",
+        "documentation": {}
+    },
+    {
+        "label": "OLLAMA_URL",
+        "kind": 5,
+        "importPath": "scraper",
+        "description": "scraper",
+        "peekOfCode": "OLLAMA_URL = \"http://localhost:11434/api/generate\"\nOLLAMA_MODEL = \"llama3:8b\"\n# Extensions that are media files, not scrapable articles\nMEDIA_EXTENSIONS = {\".mp4\", \".mp3\", \".wav\",\n                    \".avi\", \".mov\", \".pdf\", \".jpg\", \".png\", \".gif\"}\nCOMMON_FEED_PATHS = [\n    \"/rss\",\n    \"/feed\",\n    \"/rss.xml\",\n    \"/feed.xml\",",
+        "detail": "scraper",
+        "documentation": {}
+    },
+    {
+        "label": "OLLAMA_MODEL",
+        "kind": 5,
+        "importPath": "scraper",
+        "description": "scraper",
+        "peekOfCode": "OLLAMA_MODEL = \"llama3:8b\"\n# Extensions that are media files, not scrapable articles\nMEDIA_EXTENSIONS = {\".mp4\", \".mp3\", \".wav\",\n                    \".avi\", \".mov\", \".pdf\", \".jpg\", \".png\", \".gif\"}\nCOMMON_FEED_PATHS = [\n    \"/rss\",\n    \"/feed\",\n    \"/rss.xml\",\n    \"/feed.xml\",\n    \"/feeds/rss\",",
+        "detail": "scraper",
+        "documentation": {}
+    },
+    {
+        "label": "MEDIA_EXTENSIONS",
+        "kind": 5,
+        "importPath": "scraper",
+        "description": "scraper",
+        "peekOfCode": "MEDIA_EXTENSIONS = {\".mp4\", \".mp3\", \".wav\",\n                    \".avi\", \".mov\", \".pdf\", \".jpg\", \".png\", \".gif\"}\nCOMMON_FEED_PATHS = [\n    \"/rss\",\n    \"/feed\",\n    \"/rss.xml\",\n    \"/feed.xml\",\n    \"/feeds/rss\",\n    \"/feeds/najnovije.xml\",\n    \"/feeds/latest\",",
+        "detail": "scraper",
+        "documentation": {}
+    },
+    {
+        "label": "COMMON_FEED_PATHS",
+        "kind": 5,
+        "importPath": "scraper",
+        "description": "scraper",
+        "peekOfCode": "COMMON_FEED_PATHS = [\n    \"/rss\",\n    \"/feed\",\n    \"/rss.xml\",\n    \"/feed.xml\",\n    \"/feeds/rss\",\n    \"/feeds/najnovije.xml\",\n    \"/feeds/latest\",\n    \"/atom.xml\",\n    \"/index.xml\",",
+        "detail": "scraper",
+        "documentation": {}
+    },
+    {
+        "label": "SESSION",
+        "kind": 5,
+        "importPath": "scraper",
+        "description": "scraper",
+        "peekOfCode": "SESSION = _make_session()\n# ── Safe file I/O ─────────────────────────────────────────────────────\ndef atomic_write_json(path: Path, data):\n    \"\"\"Write JSON atomically: write to temp file, then rename.\"\"\"\n    dir_ = path.parent\n    try:\n        fd, tmp = tempfile.mkstemp(dir=dir_, suffix=\".tmp\", prefix=path.stem)\n        with os.fdopen(fd, \"w\", encoding=\"utf-8\") as f:\n            json.dump(data, f, ensure_ascii=False, indent=2)\n        os.replace(tmp, path)",
+        "detail": "scraper",
+        "documentation": {}
+    }
+]

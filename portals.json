@@ -1,0 +1,49 @@
+{
+  "portals": {
+    "index.hr": {
+      "base_url": "https://www.index.hr",
+      "feed_url": "https://www.index.hr/rss",
+      "last_scraped": "2026-03-13T22:27:00+01:00"
+    },
+    "24sata.hr": {
+      "base_url": "https://www.24sata.hr",
+      "feed_url": "https://www.24sata.hr/feeds/najnovije.xml",
+      "last_scraped": "2026-03-13T21:43:00+00:00"
+    },
+    "jutarnji.hr": {
+      "base_url": "https://www.jutarnji.hr",
+      "feed_url": "https://www.jutarnji.hr/feed",
+      "last_scraped": "2026-03-13T22:30:57+01:00"
+    },
+    "dnevnik.hr": {
+      "base_url": "https://dnevnik.hr",
+      "feed_url": "https://dnevnik.hr/rss",
+      "last_scraped": "2026-03-13T22:42:00+01:00"
+    },
+    "vijesti.hrt.hr": {
+      "base_url": "https://vijesti.hrt.hr",
+      "feed_url": "https://vijesti.hrt.hr/feed.xml",
+      "last_scraped": "2026-03-13T21:13:05+00:00"
+    },
+    "net.hr": {
+      "base_url": "https://net.hr",
+      "feed_url": "https://net.hr/feed",
+      "last_scraped": "2026-03-13T22:40:00+01:00"
+    },
+    "n1info.hr": {
+      "base_url": "https://n1info.hr",
+      "feed_url": "https://n1info.hr/feed",
+      "last_scraped": "2026-03-13T22:31:05+01:00"
+    },
+    "vecernji.hr": {
+      "base_url": "https://www.vecernji.hr",
+      "feed_url": "https://www.vecernji.hr/feeds/latest",
+      "last_scraped": "2026-03-13T21:35:00+00:00"
+    },
+    "glasistre.hr": {
+      "base_url": "https://www.glasistre.hr",
+      "feed_url": "https://www.glasistre.hr/rss.xml",
+      "last_scraped": null
+    }
+  }
+}
