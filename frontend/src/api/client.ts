@@ -166,6 +166,20 @@ export const getArticlesByDay = (days = 7) =>
 export const getTopCategories = (limit = 10) =>
   api.get<CategoryStat[]>("/stats/categories-top", { params: { limit } }).then((r) => r.data);
 
+// ── Entity Trends ───────────────────────────────────
+
+export interface EntityTrends {
+  entities: string[];
+  series: Record<string, string | number>[];
+}
+
+export const getEntityTrends = (days = 30, entity_type?: string, limit = 8) =>
+  api
+    .get<EntityTrends>("/stats/entity-trends", {
+      params: { days, entity_type, limit },
+    })
+    .then((r) => r.data);
+
 // ── Settings ────────────────────────────────────────
 
 export interface AppSettings {

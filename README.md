@@ -46,7 +46,7 @@ docker compose exec backend python seed.py
 open http://localhost:3000
 ```
 
-The scraper runs automatically on a cron schedule (default: every 2 hours). You can also trigger a scrape manually from the Dashboard.
+The scraper runs automatically on a cron schedule (default: every hour). You can also trigger a scrape manually from the Dashboard.
 
 ---
 
@@ -73,8 +73,8 @@ The scraper runs automatically on a cron schedule (default: every 2 hours). You 
 
 | Component | Technology | Purpose |
 |-----------|-----------|---------|
-| Frontend | React 19 + Vite + Material UI 6 | Dashboard, portal management, article search |
-| Backend | FastAPI (async) | REST API, scraper orchestration, scheduling |
+| Frontend | React 19 + Vite + Material UI 6 | Dashboard, portal management, article search, charts |
+| Backend | FastAPI (async) | REST API, scraper orchestration, scheduling, settings |
 | Database | PostgreSQL + pg_trgm | Articles, portals, runs, NER entities, full-text search |
 | ORM | SQLAlchemy 2.0 + Alembic | Async sessions, schema migrations |
 | Scheduler | APScheduler | In-process cron, configurable from env vars |
@@ -89,7 +89,8 @@ The scraper runs automatically on a cron schedule (default: every 2 hours). You 
 ### Dashboard
 - Total portals and articles at a glance
 - Last scrape run status and timing
-- "Run Scrape Now" button for manual triggers
+- "Run Scrape Now" button with live polling
+- Articles over time (area chart), articles by portal (bar chart), top categories (pie chart)
 
 ### Portals Management
 - Add new portals with live RSS feed discovery
@@ -110,8 +111,10 @@ The scraper runs automatically on a cron schedule (default: every 2 hours). You 
 - Error messages for failed portals
 
 ### Settings
-- Notification configuration reference (env-based)
-- Cron schedule display
+- Edit scrape cron schedule (hour/minute) with live reschedule
+- Configure Discord webhook URL with test button
+- Configure SMTP email credentials with auto-detection and test button
+- Dark/light theme toggle
 
 ---
 
@@ -167,7 +170,7 @@ NER is **best-effort** — if the model isn't available or extraction fails for 
 [APScheduler](https://apscheduler.readthedocs.io/) runs inside the FastAPI process with a configurable cron trigger:
 
 ```env
-SCRAPE_CRON_HOUR=*/2    # Every 2 hours (default)
+SCRAPE_CRON_HOUR=*/1    # Every hour (default)
 SCRAPE_CRON_MINUTE=0
 ```
 
@@ -208,23 +211,33 @@ All endpoints are prefixed with `/api`. Interactive docs at `http://localhost:80
 | `DELETE` | `/api/portals/{id}` | Remove a portal |
 | `GET` | `/api/articles` | Search/filter/paginate articles |
 | `GET` | `/api/articles/categories` | List distinct categories |
-| `GET` | `/api/entities/facets` | NER entity facets (type + count) |
+| `GET` | `/api/articles/entities/facets` | NER entity facets (type + count) |
 | `GET` | `/api/runs` | Scrape run history |
 | `GET` | `/api/runs/{id}` | Run detail with per-portal results |
 | `POST` | `/api/scrape` | Trigger manual scrape |
+| `POST` | `/api/reprocess-ner` | Re-run NER on all articles (background) |
 | `GET` | `/api/health` | Health check |
+| `GET` | `/api/stats/articles-by-portal` | Article counts per portal (bar chart) |
+| `GET` | `/api/stats/articles-by-day` | Article counts per day (area chart) |
+| `GET` | `/api/stats/categories-top` | Top categories by article count |
+| `GET` | `/api/settings` | Read runtime settings (masked) |
+| `PUT` | `/api/settings` | Update runtime settings |
+| `POST` | `/api/settings/test-discord` | Validate and ping Discord webhook |
+| `POST` | `/api/settings/test-email` | Validate and send test email via SMTP |
 
 ### Article Search Parameters
 
 | Param | Type | Description |
 |-------|------|-------------|
-| `q` | string | Full-text search (title + content, pg_trgm) |
+| `search` | string | Full-text search across title and content |
 | `portal_id` | int | Filter by portal |
 | `category` | string | Filter by category |
 | `entity_text` | string | Filter by NER entity text |
 | `entity_type` | string | Filter by NER entity type (PERSON, ORG, LOC) |
-| `offset` | int | Pagination offset (default 0) |
-| `limit` | int | Page size (default 25, max 100) |
+| `date_from` | string | Filter articles published on or after this date |
+| `date_to` | string | Filter articles published on or before this date |
+| `page` | int | Page number (default 1) |
+| `page_size` | int | Page size (default 20, max 100) |
 
 ---
 
@@ -234,28 +247,30 @@ All configuration is via environment variables (`.env` file):
 
 ```env
 # Database
-POSTGRES_USER=scraper
-POSTGRES_PASSWORD=scraper_secret
+POSTGRES_USER=coonet
+POSTGRES_PASSWORD=coonet_dev
 POSTGRES_DB=coonet
+DATABASE_URL=postgresql+asyncpg://coonet:coonet_dev@db:5432/coonet
+
+# Backend
+SECRET_KEY=change-me-in-production
+CORS_ORIGINS=http://localhost:3000
 
 # Scraper schedule (APScheduler cron)
-SCRAPE_CRON_HOUR=*/2
+SCRAPE_CRON_HOUR=*/1
 SCRAPE_CRON_MINUTE=0
+SCRAPE_MAX_WORKERS=8
 
 # Discord notifications (optional)
-DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...
+DISCORD_WEBHOOK_URL=
 
 # Email notifications (optional)
-SMTP_HOST=smtp.gmail.com
+SMTP_HOST=
 SMTP_PORT=587
-SMTP_USER=your@email.com
-SMTP_PASSWORD=app-password
-NOTIFY_EMAIL_TO=admin@example.com
-
-# Notification triggers
-NOTIFY_ON_FAILURE=true
-NOTIFY_ON_PARTIAL=true
-NOTIFY_ON_SUCCESS=false
+SMTP_USER=
+SMTP_PASSWORD=
+SMTP_FROM=
+SMTP_TO=
 ```
 
 ---
@@ -281,13 +296,15 @@ coonet/
 │       ├── main.py             # FastAPI entry + lifespan (scheduler)
 │       ├── config.py           # Pydantic settings from env
 │       ├── database.py         # SQLAlchemy async engine + sessions
-│       ├── models.py           # ORM models (6 tables)
+│       ├── models.py           # ORM models (7 tables)
 │       ├── schemas.py          # Pydantic request/response schemas
+│       ├── runtime_settings.py # DB-backed settings with env fallback
 │       ├── api/
 │       │   ├── portals.py      # Portal CRUD + feed discovery
 │       │   ├── articles.py     # Search, filter, paginate, entity facets
 │       │   ├── runs.py         # Scrape run history
-│       │   └── system.py       # Health + trigger scrape
+│       │   ├── system.py       # Health, stats, trigger scrape
+│       │   └── settings.py     # Runtime settings CRUD + test endpoints
 │       └── scraper/
 │           ├── feed_discovery.py   # HTML link + common path strategies
 │           ├── rss_parser.py       # RSS/Atom parsing with date handling
@@ -303,17 +320,20 @@ coonet/
 │   ├── vite.config.ts          # Dev proxy to backend
 │   ├── tsconfig.json
 │   └── src/
-│       ├── main.tsx            # React root + MUI theme
+│       ├── main.tsx            # React root + theme provider
 │       ├── App.tsx             # Routes
 │       ├── api/client.ts       # Typed API client
+│       ├── theme/
+│       │   └── ThemeContext.tsx # Dark/light mode context + MUI theme
 │       ├── components/
-│       │   └── Layout.tsx      # AppBar + sidebar navigation
+│       │   ├── Layout.tsx      # AppBar + sidebar navigation
+│       │   └── CooNetLogo.tsx  # Logo component
 │       └── pages/
-│           ├── Dashboard.tsx   # Overview + manual scrape trigger
+│           ├── Dashboard.tsx   # Overview + charts + manual scrape trigger
 │           ├── Portals.tsx     # Portal management
 │           ├── Articles.tsx    # DataGrid + NER filters
 │           ├── RunHistory.tsx  # Run logs
-│           └── Settings.tsx    # Config reference
+│           └── Settings.tsx    # Runtime settings management
 │
 └── scraper.py                  # Legacy CLI scraper (standalone)
 ```
@@ -430,16 +450,20 @@ alembic revision --autogenerate -m "description"  # New migration
 | apscheduler | In-process cron scheduler |
 | spacy | Named entity recognition |
 | aiosmtplib | Async email sending |
-| pydantic-settings | Environment-based configuration |
+| pydantic + pydantic-settings | Validation + environment-based configuration |
+| python-multipart | Form data parsing for FastAPI |
 
 ### Frontend
 | Package | Purpose |
 |---|---|
 | react + react-dom | UI framework |
-| @mui/material + @mui/x-data-grid | Material UI components |
+| @mui/material + @mui/x-data-grid | Material UI components + data table |
+| @mui/icons-material | Material UI icon set |
+| @emotion/react + @emotion/styled | CSS-in-JS styling engine (MUI peer dep) |
 | react-router-dom | Client-side routing |
+| recharts | Dashboard charts (area, bar, pie) |
 | axios | HTTP client |
-| vite | Build tool + dev server |
+| vite + typescript | Build tool + type checking |
 
 **Python version:** 3.12+  
 **Node version:** 20+

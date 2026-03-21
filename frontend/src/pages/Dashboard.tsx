@@ -46,6 +46,7 @@ import {
   type DayStat,
   type CategoryStat,
 } from "../api/client";
+import ScrapeProgressDialog from "../components/ScrapeProgressDialog";
 
 function StatCard({
   icon,
@@ -113,6 +114,8 @@ export default function Dashboard() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [lastRun, setLastRun] = useState<ScrapeRun | null>(null);
   const [scraping, setScraping] = useState(false);
+  const [activeRun, setActiveRun] = useState<ScrapeRun | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [snack, setSnack] = useState("");
@@ -160,30 +163,44 @@ export default function Dashboard() {
 
   const handleScrape = async () => {
     setScraping(true);
+    setActiveRun(null);
+    setDialogOpen(true);
     try {
       await triggerScrape();
-      setSnack("Scrape started! Refresh in a minute to see results.");
+      let sawRunning = false;
       const poll = setInterval(async () => {
-        const runs = await getRuns(1, 1);
-        const latest = runs.items[0];
-        if (latest && latest.status !== "running") {
-          clearInterval(poll);
-          setScraping(false);
-          setSnack(
-            `Scrape complete: ${latest.total_articles} articles from ${latest.total_portals} portals`
-          );
-          load();
-          loadCharts();
+        try {
+          const runs = await getRuns(1, 1);
+          const latest = runs.items[0];
+          if (!latest) return;
+          if (latest.status === "running") {
+            sawRunning = true;
+            setActiveRun(latest);
+          } else if (sawRunning) {
+            clearInterval(poll);
+            setActiveRun(latest);
+            setScraping(false);
+            load();
+            loadCharts();
+          }
+        } catch {
+          /* retry on next tick */
         }
-      }, 5000);
+      }, 3000);
       setTimeout(() => {
         clearInterval(poll);
         setScraping(false);
       }, 300_000);
     } catch {
       setScraping(false);
+      setDialogOpen(false);
       setSnack("Failed to start scrape");
     }
+  };
+
+  const handleDialogClose = () => {
+    setDialogOpen(false);
+    setActiveRun(null);
   };
 
   const statusColor =
@@ -364,9 +381,12 @@ export default function Dashboard() {
                     <RTooltip
                       contentStyle={{
                         backgroundColor: theme.palette.background.paper,
+                        color: theme.palette.text.primary,
                         border: `1px solid ${gridColor}`,
                         borderRadius: 8,
                       }}
+                      labelStyle={{ color: theme.palette.text.primary }}
+                      itemStyle={{ color: theme.palette.text.secondary }}
                     />
                     <Area
                       type="monotone"
@@ -404,13 +424,15 @@ export default function Dashboard() {
                       nameKey="category"
                       cx="50%"
                       cy="50%"
-                      outerRadius={90}
-                      innerRadius={50}
+                      outerRadius={75}
+                      innerRadius={42}
                       paddingAngle={2}
-                      label={({ name, percent }: any) =>
-                        `${name || ""} ${((percent ?? 0) * 100).toFixed(0)}%`
-                      }
+                      label={({ name, percent }: any) => {
+                        const short = (name || "").length > 12 ? (name || "").slice(0, 10) + "…" : (name || "");
+                        return `${short} ${((percent ?? 0) * 100).toFixed(0)}%`;
+                      }}
                       labelLine={false}
+                      style={{ fontSize: 11 }}
                     >
                       {catStats.map((_, i) => (
                         <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
@@ -419,9 +441,12 @@ export default function Dashboard() {
                     <RTooltip
                       contentStyle={{
                         backgroundColor: theme.palette.background.paper,
+                        color: theme.palette.text.primary,
                         border: `1px solid ${gridColor}`,
                         borderRadius: 8,
                       }}
+                      labelStyle={{ color: theme.palette.text.primary }}
+                      itemStyle={{ color: theme.palette.text.secondary }}
                     />
                   </PieChart>
                 </ResponsiveContainer>
@@ -457,9 +482,12 @@ export default function Dashboard() {
                     <RTooltip
                       contentStyle={{
                         backgroundColor: theme.palette.background.paper,
+                        color: theme.palette.text.primary,
                         border: `1px solid ${gridColor}`,
                         borderRadius: 8,
                       }}
+                      labelStyle={{ color: theme.palette.text.primary }}
+                      itemStyle={{ color: theme.palette.text.secondary }}
                     />
                     <Bar dataKey="articles" radius={[0, 6, 6, 0]}>
                       {portalStats.map((_, i) => (
@@ -483,6 +511,12 @@ export default function Dashboard() {
         autoHideDuration={6000}
         onClose={() => setSnack("")}
         message={snack}
+      />
+
+      <ScrapeProgressDialog
+        open={dialogOpen}
+        run={activeRun}
+        onClose={handleDialogClose}
       />
     </Box>
   );

@@ -2,6 +2,7 @@
 
 import io
 import logging
+import traceback
 from datetime import datetime, timezone
 
 from sqlalchemy import select
@@ -10,9 +11,212 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import Article, Portal, ScrapeRun, ScrapeRunPortal
 from app.scraper.content_fetcher import fetch_articles_content_batch
 from app.scraper.feed_discovery import discover_feed, verify_feed
+from app.scraper.ner_pipeline import process_article_ner
 from app.scraper.rss_parser import fetch_articles_from_feed
 
 logger = logging.getLogger("scraper.worker")
+
+_DATETIME_MIN_UTC = datetime.min.replace(tzinfo=timezone.utc)
+_LOG_FORMAT = "%(asctime)s %(message)s"
+_LOG_DATEFMT = "%H:%M:%S"
+
+
+class _PortalFeedUnavailable(Exception):
+    """Raised when a portal's feed cannot be reached or re-discovered."""
+
+
+# ── Helper: per-portal log capture ────────────────────────────────────
+
+
+def _create_portal_logger(portal_name: str) -> tuple[logging.Logger, io.StringIO, logging.Handler]:
+    """Create a per-portal logger that captures output to a StringIO buffer."""
+    log_buffer = io.StringIO()
+    handler = logging.StreamHandler(log_buffer)
+    handler.setFormatter(logging.Formatter(_LOG_FORMAT, datefmt=_LOG_DATEFMT))
+    portal_logger = logging.getLogger(f"scraper.portal.{portal_name}")
+    portal_logger.addHandler(handler)
+    portal_logger.setLevel(logging.INFO)
+    return portal_logger, log_buffer, handler
+
+
+# ── Helper: feed health check + re-discovery ──────────────────────────
+
+
+async def _ensure_healthy_feed(
+    portal: Portal,
+    portal_logger: logging.Logger,
+) -> str:
+    """Verify the portal's feed URL; re-discover if stale. Returns a working feed URL.
+
+    Raises _PortalFeedUnavailable if the feed cannot be reached or re-discovered.
+    """
+    feed_url = portal.feed_url
+
+    if await verify_feed(feed_url):
+        return feed_url
+
+    portal_logger.warning("Feed URL not responding, re-discovering...")
+    new_feed, method = await discover_feed(portal.base_url)
+    if new_feed:
+        portal.feed_url = new_feed
+        portal_logger.info(f"New feed URL: {new_feed} (via {method})")
+        return new_feed
+
+    raise _PortalFeedUnavailable("Feed URL not responding and re-discovery failed")
+
+
+# ── Helper: deduplicate articles against DB ───────────────────────────
+
+
+async def _deduplicate_articles(
+    db: AsyncSession,
+    feed_articles: list[dict],
+) -> list[dict]:
+    """Filter out articles whose URLs already exist in the database."""
+    if not feed_articles:
+        return []
+
+    urls = [a["url"] for a in feed_articles]
+    result = await db.execute(select(Article.url).where(Article.url.in_(urls)))
+    existing_urls = {row[0] for row in result}
+    return [a for a in feed_articles if a["url"] not in existing_urls]
+
+
+# ── Helper: insert articles + best-effort NER ─────────────────────────
+
+
+async def _store_articles_with_ner(
+    db: AsyncSession,
+    portal: Portal,
+    new_articles: list[dict],
+    content_map: dict[str, str],
+    portal_logger: logging.Logger,
+) -> None:
+    """Insert articles into the DB and run best-effort NER on each."""
+    for a in new_articles:
+        article = Article(
+            portal_id=portal.id,
+            title=a["title"],
+            url=a["url"],
+            published=a.get("published"),
+            category=a.get("category"),
+            summary=a.get("summary"),
+            content=content_map.get(a["url"], ""),
+        )
+        db.add(article)
+        await db.flush()
+
+        if article.content:
+            try:
+                await process_article_ner(db, article)
+            except Exception as e:
+                portal_logger.warning(f"NER failed for article {article.id}: {e}")
+
+
+def _update_last_scraped(portal: Portal, new_articles: list[dict]) -> None:
+    """Advance the portal's last_scraped timestamp to the newest article."""
+    if not new_articles:
+        return
+    newest = max(new_articles, key=lambda a: a.get("published") or _DATETIME_MIN_UTC)
+    if newest.get("published"):
+        portal.last_scraped = newest["published"]
+
+
+# ── Helper: scrape a single portal ────────────────────────────────────
+
+
+async def _scrape_portal(
+    db: AsyncSession,
+    portal: Portal,
+    run: ScrapeRun,
+    fetch_all: bool,
+) -> tuple[int, bool]:
+    """Scrape a single portal. Returns (new_article_count, success).
+
+    Errors are isolated — a failure here never propagates to other portals.
+    """
+    portal_logger, log_buffer, handler = _create_portal_logger(portal.name)
+    rp = ScrapeRunPortal(run_id=run.id, portal_id=portal.id)
+
+    try:
+        feed_url = await _ensure_healthy_feed(portal, portal_logger)
+
+        since = None
+        if not fetch_all and portal.last_scraped:
+            since = portal.last_scraped
+        portal_logger.info(f"Fetching articles{f' since {since}' if since else ' (all)'}")
+
+        # Fetch & parse RSS
+        feed_articles = await fetch_articles_from_feed(feed_url, since=since)
+        rp.articles_found = len(feed_articles)
+        portal_logger.info(f"Feed returned {len(feed_articles)} articles")
+
+        # Deduplicate
+        new_articles = await _deduplicate_articles(db, feed_articles)
+        rp.articles_new = len(new_articles)
+        portal_logger.info(f"{len(new_articles)} new articles after dedup")
+
+        # Fetch content & store
+        if new_articles:
+            content_map = await fetch_articles_content_batch(
+                [a["url"] for a in new_articles]
+            )
+            content_count = sum(1 for v in content_map.values() if v)
+            rp.content_fetched = content_count
+            portal_logger.info(f"Got content for {content_count}/{len(new_articles)}")
+
+            await _store_articles_with_ner(db, portal, new_articles, content_map, portal_logger)
+            _update_last_scraped(portal, new_articles)
+
+        rp.status = "success"
+        return len(new_articles), True
+
+    except _PortalFeedUnavailable as e:
+        portal_logger.error(str(e))
+        rp.status = "failed"
+        rp.error_message = str(e)
+        return 0, False
+
+    except Exception as e:
+        portal_logger.exception(f"Error scraping portal: {e}")
+        rp.status = "failed"
+        rp.error_message = traceback.format_exc()
+        return 0, False
+
+    finally:
+        rp.log_output = log_buffer.getvalue()
+        db.add(rp)
+        portal_logger.removeHandler(handler)
+
+
+# ── Main entry point ──────────────────────────────────────────────────
+
+
+async def _get_active_portals(
+    db: AsyncSession,
+    portal_name: str | None = None,
+) -> list[Portal]:
+    """Load active portals to scrape, optionally filtered by name."""
+    q = select(Portal).where(Portal.is_active.is_(True))
+    if portal_name:
+        q = q.where(Portal.name == portal_name)
+    result = await db.execute(q)
+    portals = list(result.scalars().all())
+
+    if not portals:
+        filter_msg = f" matching '{portal_name}'" if portal_name else ""
+        raise ValueError(f"No active portals found{filter_msg}")
+
+    return portals
+
+
+def _determine_run_status(total_portals: int, total_errors: int) -> str:
+    """Derive overall run status from error counts."""
+    if total_errors >= total_portals:
+        return "failed"
+    if total_errors > 0:
+        return "partial"
+    return "success"
 
 
 async def run_scrape(
@@ -21,145 +225,37 @@ async def run_scrape(
     fetch_all: bool = False,
     trigger: str = "manual",
 ) -> ScrapeRun:
-    """Execute a scrape run. Returns the ScrapeRun record."""
+    """Execute a full scrape run across all active portals.
 
-    # Get portals to scrape
-    q = select(Portal).where(Portal.is_active == True)
-    if portal_name:
-        q = q.where(Portal.name == portal_name)
-    result = await db.execute(q)
-    portals = list(result.scalars().all())
+    Each portal is scraped in isolation — one portal failing never blocks the
+    others. NER is best-effort and never blocks the pipeline. Returns the
+    persisted ScrapeRun record.
+    """
+    portals = await _get_active_portals(db, portal_name)
 
-    if not portals:
-        raise ValueError(f"No active portals found{f' matching {portal_name}' if portal_name else ''}")
-
-    # Create run record
     run = ScrapeRun(
         status="running",
         trigger=trigger,
         total_portals=len(portals),
     )
     db.add(run)
-    await db.flush()
+    await db.commit()
 
     total_new = 0
     total_errors = 0
 
     for portal in portals:
-        log_buffer = io.StringIO()
-        handler = logging.StreamHandler(log_buffer)
-        handler.setFormatter(logging.Formatter("%(asctime)s %(message)s", datefmt="%H:%M:%S"))
-        portal_logger = logging.getLogger(f"scraper.portal.{portal.name}")
-        portal_logger.addHandler(handler)
-        portal_logger.setLevel(logging.INFO)
-
-        rp = ScrapeRunPortal(run_id=run.id, portal_id=portal.id)
-
-        try:
-            feed_url = portal.feed_url
-
-            # Health check
-            if not await verify_feed(feed_url):
-                portal_logger.warning(f"Feed URL not responding, re-discovering...")
-                new_feed, method = await discover_feed(portal.base_url)
-                if new_feed:
-                    feed_url = new_feed
-                    portal.feed_url = new_feed
-                    portal_logger.info(f"New feed URL: {new_feed} (via {method})")
-                else:
-                    portal_logger.error("Feed unavailable, skipping")
-                    rp.status = "failed"
-                    rp.error_message = "Feed URL not responding and re-discovery failed"
-                    rp.log_output = log_buffer.getvalue()
-                    db.add(rp)
-                    total_errors += 1
-                    continue
-
-            # Determine since timestamp
-            since = None
-            if not fetch_all and portal.last_scraped:
-                since = portal.last_scraped
-
-            portal_logger.info(
-                f"Fetching articles" + (f" since {since}" if since else " (all)")
-            )
-
-            # Fetch RSS
-            feed_articles = await fetch_articles_from_feed(feed_url, since=since)
-            rp.articles_found = len(feed_articles)
-            portal_logger.info(f"Feed returned {len(feed_articles)} articles")
-
-            # Deduplicate against existing DB articles
-            if feed_articles:
-                urls = [a["url"] for a in feed_articles]
-                existing = await db.execute(
-                    select(Article.url).where(Article.url.in_(urls))
-                )
-                existing_urls = {row[0] for row in existing}
-                new_articles = [a for a in feed_articles if a["url"] not in existing_urls]
-            else:
-                new_articles = []
-
-            rp.articles_new = len(new_articles)
-            portal_logger.info(f"{len(new_articles)} new articles after dedup")
-
-            # Fetch content
-            if new_articles:
-                content_map = await fetch_articles_content_batch(
-                    [a["url"] for a in new_articles]
-                )
-                content_count = sum(1 for v in content_map.values() if v)
-                rp.content_fetched = content_count
-                portal_logger.info(f"Got content for {content_count}/{len(new_articles)}")
-
-                # Insert articles and run NER
-                for a in new_articles:
-                    article = Article(
-                        portal_id=portal.id,
-                        title=a["title"],
-                        url=a["url"],
-                        published=a.get("published"),
-                        category=a.get("category"),
-                        summary=a.get("summary"),
-                        content=content_map.get(a["url"], ""),
-                    )
-                    db.add(article)
-                    await db.flush()
-
-                    # Best-effort NER
-                    if article.content:
-                        try:
-                            from app.scraper.ner_pipeline import process_article_ner
-                            await process_article_ner(db, article)
-                        except Exception:
-                            pass
-
-                # Update last_scraped
-                newest = max(new_articles, key=lambda a: a.get("published") or datetime.min.replace(tzinfo=timezone.utc))
-                if newest.get("published"):
-                    portal.last_scraped = newest["published"]
-
-            total_new += len(new_articles)
-            rp.status = "success"
-
-        except Exception as e:
-            portal_logger.exception(f"Error scraping portal: {e}")
-            rp.status = "failed"
-            rp.error_message = str(e)
+        new_count, success = await _scrape_portal(db, portal, run, fetch_all)
+        total_new += new_count
+        if not success:
             total_errors += 1
+        await db.commit()
 
-        finally:
-            rp.log_output = log_buffer.getvalue()
-            db.add(rp)
-            portal_logger.removeHandler(handler)
-
-    # Finalize run
+    # Finalize
     run.finished_at = datetime.now(timezone.utc)
     run.total_articles = total_new
     run.total_errors = total_errors
-    run.status = "failed" if total_errors == len(portals) else (
-        "partial" if total_errors > 0 else "success"
-    )
+    run.status = _determine_run_status(len(portals), total_errors)
     run.summary = f"{total_new} new articles from {len(portals)} portals ({total_errors} errors)"
 
     await db.commit()

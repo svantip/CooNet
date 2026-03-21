@@ -44,10 +44,14 @@ services:
       - ./backend:/app
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      target: dev
     restart: unless-stopped
     depends_on:
       - backend
+    environment:
+      VITE_API_URL: http://backend:8000
     ports:
       - "3000:3000"
     volumes:
@@ -55,6 +59,8 @@ services:
       - ./frontend/public:/app/public
       - ./frontend/index.html:/app/index.html
       - ./frontend/package.json:/app/package.json
+      - ./frontend/vite.config.ts:/app/vite.config.ts
+      - ./frontend/tsconfig.json:/app/tsconfig.json
 
 volumes:
   pgdata:

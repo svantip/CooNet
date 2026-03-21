@@ -1,11 +1,11 @@
 import asyncio
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from sqlalchemy import select, func, case, cast, Date
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db, async_session
-from app.models import Article, Portal, ScrapeRun
+from app.models import Article, Entity, Portal, ScrapeRun
 from app.schemas import HealthResponse, ScrapeRequest
 from app.scraper.worker import run_scrape
 
@@ -63,6 +63,65 @@ async def top_categories(limit: int = 10, db: AsyncSession = Depends(get_db)):
     )
     result = await db.execute(q)
     return [{"category": row[0], "articles": row[1]} for row in result]
+
+
+@router.get("/stats/entity-trends")
+async def entity_trends(
+    days: int = Query(30, ge=1, le=90),
+    entity_type: str | None = None,
+    limit: int = Query(8, ge=1, le=20),
+    db: AsyncSession = Depends(get_db),
+):
+    """Top entity mention counts per day for trend charts."""
+    from datetime import datetime, timedelta, timezone
+
+    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+
+    # Step 1: find the top N entities by total mentions in the period
+    top_q = (
+        select(Entity.entity_text, func.count().label("total"))
+        .join(Article, Entity.article_id == Article.id)
+        .where(Article.published >= cutoff)
+    )
+    if entity_type:
+        top_q = top_q.where(Entity.entity_type == entity_type)
+    top_q = top_q.group_by(Entity.entity_text).order_by(func.count().desc()).limit(limit)
+
+    top_rows = (await db.execute(top_q)).all()
+    top_names = [row[0] for row in top_rows]
+
+    if not top_names:
+        return {"entities": [], "series": []}
+
+    # Step 2: get daily counts for those entities
+    series_q = (
+        select(
+            cast(Article.published, Date).label("date"),
+            Entity.entity_text,
+            func.count().label("count"),
+        )
+        .join(Article, Entity.article_id == Article.id)
+        .where(Article.published >= cutoff, Entity.entity_text.in_(top_names))
+    )
+    if entity_type:
+        series_q = series_q.where(Entity.entity_type == entity_type)
+    series_q = series_q.group_by(
+        cast(Article.published, Date), Entity.entity_text
+    ).order_by(cast(Article.published, Date))
+
+    rows = (await db.execute(series_q)).all()
+
+    # Step 3: reshape into {date, entity1: count, entity2: count, ...}
+    date_map: dict[str, dict[str, int]] = {}
+    for date_val, entity_text, count in rows:
+        d = str(date_val)
+        if d not in date_map:
+            date_map[d] = {name: 0 for name in top_names}
+        date_map[d][entity_text] = count
+
+    series = [{"date": d, **counts} for d, counts in sorted(date_map.items())]
+
+    return {"entities": top_names, "series": series}
 
 
 async def _background_scrape(portal_name: str | None, fetch_all: bool):

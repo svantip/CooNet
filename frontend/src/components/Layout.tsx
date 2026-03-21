@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
   AppBar,
@@ -20,6 +20,7 @@ import DashboardIcon from "@mui/icons-material/Dashboard";
 import RssFeedIcon from "@mui/icons-material/RssFeed";
 import ArticleIcon from "@mui/icons-material/Article";
 import HistoryIcon from "@mui/icons-material/History";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import SettingsIcon from "@mui/icons-material/Settings";
 import DarkModeIcon from "@mui/icons-material/DarkMode";
 import LightModeIcon from "@mui/icons-material/LightMode";
@@ -32,6 +33,7 @@ const NAV_ITEMS = [
   { label: "Dashboard", path: "/", icon: <DashboardIcon /> },
   { label: "Portals", path: "/portals", icon: <RssFeedIcon /> },
   { label: "Articles", path: "/articles", icon: <ArticleIcon /> },
+  { label: "Trends", path: "/trends", icon: <TrendingUpIcon /> },
   { label: "Run History", path: "/runs", icon: <HistoryIcon /> },
   { label: "Settings", path: "/settings", icon: <SettingsIcon /> },
 ];

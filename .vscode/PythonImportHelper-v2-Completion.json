@@ -265,6 +265,22 @@
         "documentation": {}
     },
     {
+        "label": "select",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "select",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
         "label": "ARRAY",
         "importPath": "sqlalchemy.dialects.postgresql",
         "description": "sqlalchemy.dialects.postgresql",
@@ -459,6 +475,30 @@
         "documentation": {}
     },
     {
+        "label": "AsyncSession",
+        "importPath": "sqlalchemy.ext.asyncio",
+        "description": "sqlalchemy.ext.asyncio",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.ext.asyncio",
+        "documentation": {}
+    },
+    {
+        "label": "async_sessionmaker",
+        "importPath": "sqlalchemy.ext.asyncio",
+        "description": "sqlalchemy.ext.asyncio",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.ext.asyncio",
+        "documentation": {}
+    },
+    {
+        "label": "create_async_engine",
+        "importPath": "sqlalchemy.ext.asyncio",
+        "description": "sqlalchemy.ext.asyncio",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.ext.asyncio",
+        "documentation": {}
+    },
+    {
         "label": "settings",
         "importPath": "app.config",
         "description": "app.config",
@@ -587,6 +627,14 @@
         "documentation": {}
     },
     {
+        "label": "Entity",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
         "label": "Portal",
         "importPath": "app.models",
         "description": "app.models",
@@ -660,6 +708,102 @@
     },
     {
         "label": "AppSetting",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "Base",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "Portal",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "Article",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "Entity",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "ScrapeRun",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "ScrapeRunPortal",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "AppSetting",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "AppSetting",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "Portal",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "Article",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "ScrapeRun",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "ScrapeRunPortal",
         "importPath": "app.models",
         "description": "app.models",
         "isExtraImport": true,
@@ -796,6 +940,14 @@
     },
     {
         "label": "HTTPException",
+        "importPath": "fastapi",
+        "description": "fastapi",
+        "isExtraImport": true,
+        "detail": "fastapi",
+        "documentation": {}
+    },
+    {
+        "label": "Query",
         "importPath": "fastapi",
         "description": "fastapi",
         "isExtraImport": true,
@@ -1043,6 +1195,14 @@
         "documentation": {}
     },
     {
+        "label": "_is_valid_rss",
+        "importPath": "app.scraper.feed_discovery",
+        "description": "app.scraper.feed_discovery",
+        "isExtraImport": true,
+        "detail": "app.scraper.feed_discovery",
+        "documentation": {}
+    },
+    {
         "label": "re",
         "kind": 6,
         "isExtraImport": true,
@@ -1172,6 +1332,94 @@
         "description": "app.runtime_settings",
         "isExtraImport": true,
         "detail": "app.runtime_settings",
+        "documentation": {}
+    },
+    {
+        "label": "_env_default",
+        "importPath": "app.runtime_settings",
+        "description": "app.runtime_settings",
+        "isExtraImport": true,
+        "detail": "app.runtime_settings",
+        "documentation": {}
+    },
+    {
+        "label": "get_setting",
+        "importPath": "app.runtime_settings",
+        "description": "app.runtime_settings",
+        "isExtraImport": true,
+        "detail": "app.runtime_settings",
+        "documentation": {}
+    },
+    {
+        "label": "set_setting",
+        "importPath": "app.runtime_settings",
+        "description": "app.runtime_settings",
+        "isExtraImport": true,
+        "detail": "app.runtime_settings",
+        "documentation": {}
+    },
+    {
+        "label": "get_all_settings",
+        "importPath": "app.runtime_settings",
+        "description": "app.runtime_settings",
+        "isExtraImport": true,
+        "detail": "app.runtime_settings",
+        "documentation": {}
+    },
+    {
+        "label": "SENSITIVE_KEYS",
+        "importPath": "app.runtime_settings",
+        "description": "app.runtime_settings",
+        "isExtraImport": true,
+        "detail": "app.runtime_settings",
+        "documentation": {}
+    },
+    {
+        "label": "run_scrape",
+        "importPath": "app.scraper.worker",
+        "description": "app.scraper.worker",
+        "isExtraImport": true,
+        "detail": "app.scraper.worker",
+        "documentation": {}
+    },
+    {
+        "label": "_deduplicate_articles",
+        "importPath": "app.scraper.worker",
+        "description": "app.scraper.worker",
+        "isExtraImport": true,
+        "detail": "app.scraper.worker",
+        "documentation": {}
+    },
+    {
+        "label": "_determine_run_status",
+        "importPath": "app.scraper.worker",
+        "description": "app.scraper.worker",
+        "isExtraImport": true,
+        "detail": "app.scraper.worker",
+        "documentation": {}
+    },
+    {
+        "label": "_update_last_scraped",
+        "importPath": "app.scraper.worker",
+        "description": "app.scraper.worker",
+        "isExtraImport": true,
+        "detail": "app.scraper.worker",
+        "documentation": {}
+    },
+    {
+        "label": "_get_active_portals",
+        "importPath": "app.scraper.worker",
+        "description": "app.scraper.worker",
+        "isExtraImport": true,
+        "detail": "app.scraper.worker",
+        "documentation": {}
+    },
+    {
+        "label": "_store_articles_with_ner",
+        "importPath": "app.scraper.worker",
+        "description": "app.scraper.worker",
+        "isExtraImport": true,
+        "detail": "app.scraper.worker",
         "documentation": {}
     },
     {
@@ -1328,6 +1576,78 @@
         "documentation": {}
     },
     {
+        "label": "datetime",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "timezone",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "datetime",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "timezone",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "datetime",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "timezone",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "timedelta",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "datetime",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "timezone",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
         "label": "xml.etree.ElementTree",
         "kind": 6,
         "isExtraImport": true,
@@ -1378,6 +1698,15 @@
         "documentation": {}
     },
     {
+        "label": "traceback",
+        "kind": 6,
+        "isExtraImport": true,
+        "importPath": "traceback",
+        "description": "traceback",
+        "detail": "traceback",
+        "documentation": {}
+    },
+    {
         "label": "fetch_articles_content_batch",
         "importPath": "app.scraper.content_fetcher",
         "description": "app.scraper.content_fetcher",
@@ -1386,7 +1715,47 @@
         "documentation": {}
     },
     {
+        "label": "process_article_ner",
+        "importPath": "app.scraper.ner_pipeline",
+        "description": "app.scraper.ner_pipeline",
+        "isExtraImport": true,
+        "detail": "app.scraper.ner_pipeline",
+        "documentation": {}
+    },
+    {
         "label": "fetch_articles_from_feed",
+        "importPath": "app.scraper.rss_parser",
+        "description": "app.scraper.rss_parser",
+        "isExtraImport": true,
+        "detail": "app.scraper.rss_parser",
+        "documentation": {}
+    },
+    {
+        "label": "parse_rss_date",
+        "importPath": "app.scraper.rss_parser",
+        "description": "app.scraper.rss_parser",
+        "isExtraImport": true,
+        "detail": "app.scraper.rss_parser",
+        "documentation": {}
+    },
+    {
+        "label": "_is_media_url",
+        "importPath": "app.scraper.rss_parser",
+        "description": "app.scraper.rss_parser",
+        "isExtraImport": true,
+        "detail": "app.scraper.rss_parser",
+        "documentation": {}
+    },
+    {
+        "label": "_xml_text",
+        "importPath": "app.scraper.rss_parser",
+        "description": "app.scraper.rss_parser",
+        "isExtraImport": true,
+        "detail": "app.scraper.rss_parser",
+        "documentation": {}
+    },
+    {
+        "label": "_parse_feed_xml",
         "importPath": "app.scraper.rss_parser",
         "description": "app.scraper.rss_parser",
         "isExtraImport": true,
@@ -1455,6 +1824,103 @@
         "description": "app.api",
         "isExtraImport": true,
         "detail": "app.api",
+        "documentation": {}
+    },
+    {
+        "label": "pytest",
+        "kind": 6,
+        "isExtraImport": true,
+        "importPath": "pytest",
+        "description": "pytest",
+        "detail": "pytest",
+        "documentation": {}
+    },
+    {
+        "label": "SimpleNamespace",
+        "importPath": "types",
+        "description": "types",
+        "isExtraImport": true,
+        "detail": "types",
+        "documentation": {}
+    },
+    {
+        "label": "SimpleNamespace",
+        "importPath": "types",
+        "description": "types",
+        "isExtraImport": true,
+        "detail": "types",
+        "documentation": {}
+    },
+    {
+        "label": "AsyncMock",
+        "importPath": "unittest.mock",
+        "description": "unittest.mock",
+        "isExtraImport": true,
+        "detail": "unittest.mock",
+        "documentation": {}
+    },
+    {
+        "label": "patch",
+        "importPath": "unittest.mock",
+        "description": "unittest.mock",
+        "isExtraImport": true,
+        "detail": "unittest.mock",
+        "documentation": {}
+    },
+    {
+        "label": "patch",
+        "importPath": "unittest.mock",
+        "description": "unittest.mock",
+        "isExtraImport": true,
+        "detail": "unittest.mock",
+        "documentation": {}
+    },
+    {
+        "label": "AsyncMock",
+        "importPath": "unittest.mock",
+        "description": "unittest.mock",
+        "isExtraImport": true,
+        "detail": "unittest.mock",
+        "documentation": {}
+    },
+    {
+        "label": "patch",
+        "importPath": "unittest.mock",
+        "description": "unittest.mock",
+        "isExtraImport": true,
+        "detail": "unittest.mock",
+        "documentation": {}
+    },
+    {
+        "label": "_format_run_summary",
+        "importPath": "app.scraper.notifier",
+        "description": "app.scraper.notifier",
+        "isExtraImport": true,
+        "detail": "app.scraper.notifier",
+        "documentation": {}
+    },
+    {
+        "label": "notify_run_result",
+        "importPath": "app.scraper.notifier",
+        "description": "app.scraper.notifier",
+        "isExtraImport": true,
+        "detail": "app.scraper.notifier",
+        "documentation": {}
+    },
+    {
+        "label": "make_portal",
+        "importPath": "tests.conftest",
+        "description": "tests.conftest",
+        "isExtraImport": true,
+        "detail": "tests.conftest",
+        "documentation": {}
+    },
+    {
+        "label": "make_article",
+        "importPath": "tests.conftest",
+        "description": "tests.conftest",
+        "isExtraImport": true,
+        "detail": "tests.conftest",
         "documentation": {}
     },
     {
@@ -1861,11 +2327,47 @@
         "documentation": {}
     },
     {
+        "label": "_PortalFeedUnavailable",
+        "kind": 6,
+        "importPath": "backend.app.scraper.worker",
+        "description": "backend.app.scraper.worker",
+        "peekOfCode": "class _PortalFeedUnavailable(Exception):\n    \"\"\"Raised when a portal's feed cannot be reached or re-discovered.\"\"\"\n# ── Helper: per-portal log capture ────────────────────────────────────\ndef _create_portal_logger(portal_name: str) -> tuple[logging.Logger, io.StringIO, logging.Handler]:\n    \"\"\"Create a per-portal logger that captures output to a StringIO buffer.\"\"\"\n    log_buffer = io.StringIO()\n    handler = logging.StreamHandler(log_buffer)\n    handler.setFormatter(logging.Formatter(_LOG_FORMAT, datefmt=_LOG_DATEFMT))\n    portal_logger = logging.getLogger(f\"scraper.portal.{portal_name}\")\n    portal_logger.addHandler(handler)",
+        "detail": "backend.app.scraper.worker",
+        "documentation": {}
+    },
+    {
         "label": "logger",
         "kind": 5,
         "importPath": "backend.app.scraper.worker",
         "description": "backend.app.scraper.worker",
-        "peekOfCode": "logger = logging.getLogger(\"scraper.worker\")\nasync def run_scrape(\n    db: AsyncSession,\n    portal_name: str | None = None,\n    fetch_all: bool = False,\n    trigger: str = \"manual\",\n) -> ScrapeRun:\n    \"\"\"Execute a scrape run. Returns the ScrapeRun record.\"\"\"\n    # Get portals to scrape\n    q = select(Portal).where(Portal.is_active == True)",
+        "peekOfCode": "logger = logging.getLogger(\"scraper.worker\")\n_DATETIME_MIN_UTC = datetime.min.replace(tzinfo=timezone.utc)\n_LOG_FORMAT = \"%(asctime)s %(message)s\"\n_LOG_DATEFMT = \"%H:%M:%S\"\nclass _PortalFeedUnavailable(Exception):\n    \"\"\"Raised when a portal's feed cannot be reached or re-discovered.\"\"\"\n# ── Helper: per-portal log capture ────────────────────────────────────\ndef _create_portal_logger(portal_name: str) -> tuple[logging.Logger, io.StringIO, logging.Handler]:\n    \"\"\"Create a per-portal logger that captures output to a StringIO buffer.\"\"\"\n    log_buffer = io.StringIO()",
+        "detail": "backend.app.scraper.worker",
+        "documentation": {}
+    },
+    {
+        "label": "_DATETIME_MIN_UTC",
+        "kind": 5,
+        "importPath": "backend.app.scraper.worker",
+        "description": "backend.app.scraper.worker",
+        "peekOfCode": "_DATETIME_MIN_UTC = datetime.min.replace(tzinfo=timezone.utc)\n_LOG_FORMAT = \"%(asctime)s %(message)s\"\n_LOG_DATEFMT = \"%H:%M:%S\"\nclass _PortalFeedUnavailable(Exception):\n    \"\"\"Raised when a portal's feed cannot be reached or re-discovered.\"\"\"\n# ── Helper: per-portal log capture ────────────────────────────────────\ndef _create_portal_logger(portal_name: str) -> tuple[logging.Logger, io.StringIO, logging.Handler]:\n    \"\"\"Create a per-portal logger that captures output to a StringIO buffer.\"\"\"\n    log_buffer = io.StringIO()\n    handler = logging.StreamHandler(log_buffer)",
+        "detail": "backend.app.scraper.worker",
+        "documentation": {}
+    },
+    {
+        "label": "_LOG_FORMAT",
+        "kind": 5,
+        "importPath": "backend.app.scraper.worker",
+        "description": "backend.app.scraper.worker",
+        "peekOfCode": "_LOG_FORMAT = \"%(asctime)s %(message)s\"\n_LOG_DATEFMT = \"%H:%M:%S\"\nclass _PortalFeedUnavailable(Exception):\n    \"\"\"Raised when a portal's feed cannot be reached or re-discovered.\"\"\"\n# ── Helper: per-portal log capture ────────────────────────────────────\ndef _create_portal_logger(portal_name: str) -> tuple[logging.Logger, io.StringIO, logging.Handler]:\n    \"\"\"Create a per-portal logger that captures output to a StringIO buffer.\"\"\"\n    log_buffer = io.StringIO()\n    handler = logging.StreamHandler(log_buffer)\n    handler.setFormatter(logging.Formatter(_LOG_FORMAT, datefmt=_LOG_DATEFMT))",
+        "detail": "backend.app.scraper.worker",
+        "documentation": {}
+    },
+    {
+        "label": "_LOG_DATEFMT",
+        "kind": 5,
+        "importPath": "backend.app.scraper.worker",
+        "description": "backend.app.scraper.worker",
+        "peekOfCode": "_LOG_DATEFMT = \"%H:%M:%S\"\nclass _PortalFeedUnavailable(Exception):\n    \"\"\"Raised when a portal's feed cannot be reached or re-discovered.\"\"\"\n# ── Helper: per-portal log capture ────────────────────────────────────\ndef _create_portal_logger(portal_name: str) -> tuple[logging.Logger, io.StringIO, logging.Handler]:\n    \"\"\"Create a per-portal logger that captures output to a StringIO buffer.\"\"\"\n    log_buffer = io.StringIO()\n    handler = logging.StreamHandler(log_buffer)\n    handler.setFormatter(logging.Formatter(_LOG_FORMAT, datefmt=_LOG_DATEFMT))\n    portal_logger = logging.getLogger(f\"scraper.portal.{portal_name}\")",
         "detail": "backend.app.scraper.worker",
         "documentation": {}
     },
@@ -1919,7 +2421,7 @@
         "kind": 5,
         "importPath": "backend.app.main",
         "description": "backend.app.main",
-        "peekOfCode": "app = FastAPI(\n    title=\"CooNet API\",\n    version=\"0.1.0\",\n    lifespan=lifespan,\n)\napp.add_middleware(\n    CORSMiddleware,\n    allow_origins=settings.cors_origins.split(\",\"),\n    allow_credentials=True,\n    allow_methods=[\"*\"],",
+        "peekOfCode": "app = FastAPI(\n    title=\"CooNet API\",\n    version=\"0.1.0\",\n    lifespan=lifespan,\n)\napp.add_middleware(\n    CORSMiddleware,\n    allow_origins=settings.cors_origins.split(\",\"),\n    allow_credentials=True,\n    allow_methods=[\"GET\", \"POST\", \"PUT\", \"PATCH\", \"DELETE\"],",
         "detail": "backend.app.main",
         "documentation": {}
     },
@@ -2137,6 +2639,186 @@
         "description": "backend.app.schemas",
         "peekOfCode": "class HealthResponse(BaseModel):\n    status: str\n    portals: int\n    articles: int",
         "detail": "backend.app.schemas",
+        "documentation": {}
+    },
+    {
+        "label": "make_portal",
+        "kind": 2,
+        "importPath": "backend.tests.conftest",
+        "description": "backend.tests.conftest",
+        "peekOfCode": "def make_portal(**overrides) -> Portal:\n    \"\"\"Create a Portal instance with sensible defaults.\"\"\"\n    defaults = dict(\n        name=\"test-portal\",\n        base_url=\"https://test-portal.hr\",\n        feed_url=\"https://test-portal.hr/rss\",\n        is_active=True,\n        created_at=datetime.now(timezone.utc),\n    )\n    defaults.update(overrides)",
+        "detail": "backend.tests.conftest",
+        "documentation": {}
+    },
+    {
+        "label": "make_article",
+        "kind": 2,
+        "importPath": "backend.tests.conftest",
+        "description": "backend.tests.conftest",
+        "peekOfCode": "def make_article(portal_id: int, **overrides) -> Article:\n    \"\"\"Create an Article instance with sensible defaults.\"\"\"\n    defaults = dict(\n        portal_id=portal_id,\n        title=\"Test Article\",\n        url=\"https://test-portal.hr/article-1\",\n        published=datetime.now(timezone.utc),\n        category=\"Test\",\n        summary=\"A test article summary\",\n        content=\"This is the full article content for testing purposes.\",",
+        "detail": "backend.tests.conftest",
+        "documentation": {}
+    },
+    {
+        "label": "_TESTABLE_TABLES",
+        "kind": 5,
+        "importPath": "backend.tests.conftest",
+        "description": "backend.tests.conftest",
+        "peekOfCode": "_TESTABLE_TABLES = [\n    Portal.__table__,\n    Article.__table__,\n    Entity.__table__,\n    ScrapeRun.__table__,\n    ScrapeRunPortal.__table__,\n    AppSetting.__table__,\n]\n@pytest.fixture\nasync def db():",
+        "detail": "backend.tests.conftest",
+        "documentation": {}
+    },
+    {
+        "label": "TestIsValidRssShould",
+        "kind": 6,
+        "importPath": "backend.tests.test_feed_discovery",
+        "description": "backend.tests.test_feed_discovery",
+        "peekOfCode": "class TestIsValidRssShould:\n    def test_should_recognize_rss20_feed(self):\n        content = '<?xml version=\"1.0\"?><rss version=\"2.0\"><channel></channel></rss>'\n        assert _is_valid_rss(content) is True\n    def test_should_recognize_atom_feed(self):\n        content = '<?xml version=\"1.0\"?><feed xmlns=\"http://www.w3.org/2005/Atom\"></feed>'\n        assert _is_valid_rss(content) is True\n    def test_should_recognize_feed_with_atom_tag(self):\n        content = '<atom version=\"1.0\"><entry></entry></atom>'\n        assert _is_valid_rss(content) is True",
+        "detail": "backend.tests.test_feed_discovery",
+        "documentation": {}
+    },
+    {
+        "label": "TestFormatRunSummaryShould",
+        "kind": 6,
+        "importPath": "backend.tests.test_notifier",
+        "description": "backend.tests.test_notifier",
+        "peekOfCode": "class TestFormatRunSummaryShould:\n    def test_should_include_check_emoji_for_success(self):\n        run = _make_run(status=\"success\")\n        subject, body = _format_run_summary(run)\n        assert \"✅\" in subject\n    def test_should_include_warning_emoji_for_partial(self):\n        run = _make_run(status=\"partial\", total_errors=2)\n        subject, body = _format_run_summary(run)\n        assert \"⚠️\" in subject\n    def test_should_include_x_emoji_for_failed(self):",
+        "detail": "backend.tests.test_notifier",
+        "documentation": {}
+    },
+    {
+        "label": "TestNotifyRoutingShould",
+        "kind": 6,
+        "importPath": "backend.tests.test_notifier",
+        "description": "backend.tests.test_notifier",
+        "peekOfCode": "class TestNotifyRoutingShould:\n    async def test_should_send_notifications_on_failure(self):\n        run = _make_run(status=\"failed\")\n        with (\n            patch(\"app.scraper.notifier.send_discord\", new_callable=AsyncMock) as discord,\n            patch(\"app.scraper.notifier.send_email\", new_callable=AsyncMock) as email,\n        ):\n            await notify_run_result(run)\n            discord.assert_called_once_with(run)\n            email.assert_called_once_with(run)",
+        "detail": "backend.tests.test_notifier",
+        "documentation": {}
+    },
+    {
+        "label": "TestParseDateShould",
+        "kind": 6,
+        "importPath": "backend.tests.test_rss_parser",
+        "description": "backend.tests.test_rss_parser",
+        "peekOfCode": "class TestParseDateShould:\n    def test_should_parse_rfc2822_date(self):\n        result = parse_rss_date(\"Mon, 15 Jan 2024 10:30:00 +0100\")\n        assert result is not None\n        assert result.year == 2024 and result.month == 1 and result.day == 15\n    def test_should_parse_iso8601_with_offset(self):\n        result = parse_rss_date(\"2024-01-15T10:30:00+01:00\")\n        assert result is not None\n        assert result.year == 2024\n    def test_should_parse_iso8601_with_z_suffix(self):",
+        "detail": "backend.tests.test_rss_parser",
+        "documentation": {}
+    },
+    {
+        "label": "TestMediaUrlDetectionShould",
+        "kind": 6,
+        "importPath": "backend.tests.test_rss_parser",
+        "description": "backend.tests.test_rss_parser",
+        "peekOfCode": "class TestMediaUrlDetectionShould:\n    def test_should_detect_video_urls(self):\n        assert _is_media_url(\"https://cdn.example.com/clip.mp4\") is True\n        assert _is_media_url(\"https://cdn.example.com/clip.avi\") is True\n        assert _is_media_url(\"https://cdn.example.com/clip.mov\") is True\n    def test_should_detect_audio_urls(self):\n        assert _is_media_url(\"https://cdn.example.com/song.mp3\") is True\n        assert _is_media_url(\"https://cdn.example.com/song.wav\") is True\n    def test_should_detect_image_and_document_urls(self):\n        assert _is_media_url(\"https://cdn.example.com/photo.jpg\") is True",
+        "detail": "backend.tests.test_rss_parser",
+        "documentation": {}
+    },
+    {
+        "label": "TestXmlTextShould",
+        "kind": 6,
+        "importPath": "backend.tests.test_rss_parser",
+        "description": "backend.tests.test_rss_parser",
+        "peekOfCode": "class TestXmlTextShould:\n    def test_should_extract_text_content(self):\n        root = ET.fromstring(\"<root><title>Breaking News</title></root>\")\n        assert _xml_text(root, \"title\") == \"Breaking News\"\n    def test_should_return_empty_string_for_missing_element(self):\n        root = ET.fromstring(\"<root><other>x</other></root>\")\n        assert _xml_text(root, \"title\") == \"\"\n    def test_should_return_empty_string_for_self_closing_element(self):\n        root = ET.fromstring(\"<root><title/></root>\")\n        assert _xml_text(root, \"title\") == \"\"",
+        "detail": "backend.tests.test_rss_parser",
+        "documentation": {}
+    },
+    {
+        "label": "TestParseFeedXmlShould",
+        "kind": 6,
+        "importPath": "backend.tests.test_rss_parser",
+        "description": "backend.tests.test_rss_parser",
+        "peekOfCode": "class TestParseFeedXmlShould:\n    def test_should_parse_rss20_feed_with_all_fields(self):\n        xml = b\"\"\"<?xml version=\"1.0\"?>\n        <rss version=\"2.0\"><channel>\n          <item>\n            <title>Croatia wins match</title>\n            <link>https://news.hr/sport/croatia-wins</link>\n            <pubDate>Mon, 15 Jan 2024 10:30:00 +0000</pubDate>\n            <category>Sport</category>\n            <description>A great victory</description>",
+        "detail": "backend.tests.test_rss_parser",
+        "documentation": {}
+    },
+    {
+        "label": "TestSettingPriorityShould",
+        "kind": 6,
+        "importPath": "backend.tests.test_runtime_settings",
+        "description": "backend.tests.test_runtime_settings",
+        "peekOfCode": "class TestSettingPriorityShould:\n    async def test_should_return_db_value_when_it_exists(self, db):\n        db.add(AppSetting(key=\"scrape_cron_hour\", value=\"*/5\"))\n        await db.flush()\n        value = await get_setting(db, \"scrape_cron_hour\")\n        assert value == \"*/5\"\n    async def test_should_fallback_to_env_default_when_no_db_value(self, db):\n        mock_env = SimpleNamespace(scrape_cron_hour=\"*/1\")\n        with patch(\"app.runtime_settings.env_settings\", mock_env):\n            value = await get_setting(db, \"scrape_cron_hour\")",
+        "detail": "backend.tests.test_runtime_settings",
+        "documentation": {}
+    },
+    {
+        "label": "TestSetSettingShould",
+        "kind": 6,
+        "importPath": "backend.tests.test_runtime_settings",
+        "description": "backend.tests.test_runtime_settings",
+        "peekOfCode": "class TestSetSettingShould:\n    async def test_should_insert_new_setting(self, db):\n        await set_setting(db, \"smtp_email\", \"test@example.com\")\n        await db.flush()\n        result = await db.execute(\n            select(AppSetting.value).where(AppSetting.key == \"smtp_email\")\n        )\n        assert result.scalar_one() == \"test@example.com\"\n    async def test_should_update_existing_setting(self, db):\n        db.add(AppSetting(key=\"smtp_email\", value=\"old@example.com\"))",
+        "detail": "backend.tests.test_runtime_settings",
+        "documentation": {}
+    },
+    {
+        "label": "TestMaskingShould",
+        "kind": 6,
+        "importPath": "backend.tests.test_runtime_settings",
+        "description": "backend.tests.test_runtime_settings",
+        "peekOfCode": "class TestMaskingShould:\n    async def test_should_mask_sensitive_values_by_default(self, db):\n        db.add(AppSetting(key=\"smtp_password\", value=\"super_secret_password\"))\n        await db.flush()\n        all_settings = await get_all_settings(db, mask_sensitive=True)\n        assert all_settings[\"smtp_password\"] != \"super_secret_password\"\n        assert \"••••\" in all_settings[\"smtp_password\"]\n        assert all_settings[\"smtp_password\"].endswith(\"word\")\n    async def test_should_not_mask_non_sensitive_values(self, db):\n        db.add(AppSetting(key=\"scrape_cron_hour\", value=\"*/2\"))",
+        "detail": "backend.tests.test_runtime_settings",
+        "documentation": {}
+    },
+    {
+        "label": "TestEnvDefaultShould",
+        "kind": 6,
+        "importPath": "backend.tests.test_runtime_settings",
+        "description": "backend.tests.test_runtime_settings",
+        "peekOfCode": "class TestEnvDefaultShould:\n    def test_should_return_env_value_for_known_key(self):\n        mock_env = SimpleNamespace(scrape_cron_hour=\"*/3\")\n        with patch(\"app.runtime_settings.env_settings\", mock_env):\n            assert _env_default(\"scrape_cron_hour\") == \"*/3\"\n    def test_should_return_empty_for_unknown_key(self):\n        assert _env_default(\"totally_unknown_setting\") == \"\"",
+        "detail": "backend.tests.test_runtime_settings",
+        "documentation": {}
+    },
+    {
+        "label": "TestDeduplicationShould",
+        "kind": 6,
+        "importPath": "backend.tests.test_worker",
+        "description": "backend.tests.test_worker",
+        "peekOfCode": "class TestDeduplicationShould:\n    async def test_should_not_insert_articles_that_already_exist(self, db):\n        \"\"\"Core invariant: an article URL must never appear twice in the DB.\"\"\"\n        portal = make_portal()\n        db.add(portal)\n        await db.flush()\n        existing = make_article(portal.id, url=\"https://news.hr/existing-article\")\n        db.add(existing)\n        await db.flush()\n        feed_articles = [",
+        "detail": "backend.tests.test_worker",
+        "documentation": {}
+    },
+    {
+        "label": "TestRunStatusShould",
+        "kind": 6,
+        "importPath": "backend.tests.test_worker",
+        "description": "backend.tests.test_worker",
+        "peekOfCode": "class TestRunStatusShould:\n    def test_should_report_success_when_no_errors(self):\n        assert _determine_run_status(total_portals=5, total_errors=0) == \"success\"\n    def test_should_report_partial_when_some_portals_fail(self):\n        assert _determine_run_status(total_portals=5, total_errors=2) == \"partial\"\n    def test_should_report_failed_when_all_portals_fail(self):\n        assert _determine_run_status(total_portals=5, total_errors=5) == \"failed\"\n    def test_should_report_failed_when_errors_exceed_portals(self):\n        \"\"\"Edge case: should never happen, but must not crash.\"\"\"\n        assert _determine_run_status(total_portals=3, total_errors=5) == \"failed\"",
+        "detail": "backend.tests.test_worker",
+        "documentation": {}
+    },
+    {
+        "label": "TestLastScrapedShould",
+        "kind": 6,
+        "importPath": "backend.tests.test_worker",
+        "description": "backend.tests.test_worker",
+        "peekOfCode": "class TestLastScrapedShould:\n    def test_should_advance_to_newest_article_date(self):\n        portal = make_portal()\n        old = datetime(2024, 1, 1, tzinfo=timezone.utc)\n        new = datetime(2024, 1, 15, tzinfo=timezone.utc)\n        articles = [\n            {\"published\": old, \"url\": \"https://news.hr/old\"},\n            {\"published\": new, \"url\": \"https://news.hr/new\"},\n        ]\n        _update_last_scraped(portal, articles)",
+        "detail": "backend.tests.test_worker",
+        "documentation": {}
+    },
+    {
+        "label": "TestGetActivePortalsShould",
+        "kind": 6,
+        "importPath": "backend.tests.test_worker",
+        "description": "backend.tests.test_worker",
+        "peekOfCode": "class TestGetActivePortalsShould:\n    async def test_should_return_only_active_portals(self, db):\n        db.add(make_portal(name=\"active\", is_active=True))\n        db.add(make_portal(name=\"inactive\", is_active=False))\n        await db.flush()\n        portals = await _get_active_portals(db)\n        assert len(portals) == 1\n        assert portals[0].name == \"active\"\n    async def test_should_filter_by_name_when_specified(self, db):\n        db.add(make_portal(name=\"portal-a\", is_active=True))",
+        "detail": "backend.tests.test_worker",
+        "documentation": {}
+    },
+    {
+        "label": "TestNerResilienceShould",
+        "kind": 6,
+        "importPath": "backend.tests.test_worker",
+        "description": "backend.tests.test_worker",
+        "peekOfCode": "class TestNerResilienceShould:\n    async def test_should_save_articles_even_when_ner_fails(self, db):\n        \"\"\"Articles are the primary data; NER is an enrichment that may fail.\"\"\"\n        portal = make_portal()\n        db.add(portal)\n        await db.flush()\n        articles = [\n            {\n                \"title\": \"Article With NER Failure\",\n                \"url\": \"https://news.hr/ner-fail\",",
+        "detail": "backend.tests.test_worker",
+        "documentation": {}
+    },
+    {
+        "label": "TestRunScrapeShould",
+        "kind": 6,
+        "importPath": "backend.tests.test_worker",
+        "description": "backend.tests.test_worker",
+        "peekOfCode": "class TestRunScrapeShould:\n    async def test_should_create_scrape_run_record(self, db, monkeypatch):\n        db.add(make_portal(name=\"test-portal\"))\n        await db.flush()\n        _patch_worker_network(monkeypatch)\n        run = await run_scrape(db, trigger=\"test\")\n        assert run.id is not None\n        assert run.trigger == \"test\"\n        assert run.total_portals == 1\n    async def test_should_store_new_articles_from_successful_scrape(self, db, monkeypatch):",
+        "detail": "backend.tests.test_worker",
         "documentation": {}
     },
     {
