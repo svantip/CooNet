@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.env
+*.pyc
+__pycache__/
+*.egg-info/
+.vite/
+pgdata/
+articles.json
+articles.json.bak
+portals.json.bak
+scraper.py.bak
+package-lock.json
+
+CODE_REVIEW.md
+

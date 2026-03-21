@@ -1,0 +1,101 @@
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy import select, func, or_
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from app.database import get_db
+from app.models import Article, Entity, Portal
+from app.schemas import ArticleList, ArticleOut, EntityFacet, EntityFacetList
+
+router = APIRouter()
+
+
+@router.get("", response_model=ArticleList)
+async def list_articles(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    portal_id: int | None = None,
+    search: str | None = None,
+    category: str | None = None,
+    entity_type: str | None = None,
+    entity_text: str | None = None,
+    date_from: str | None = None,
+    date_to: str | None = None,
+    db: AsyncSession = Depends(get_db),
+):
+    q = select(Article).options(
+        selectinload(Article.portal), selectinload(Article.entities)
+    )
+
+    if portal_id:
+        q = q.where(Article.portal_id == portal_id)
+    if category:
+        q = q.where(Article.category == category)
+    if search:
+        pattern = f"%{search}%"
+        q = q.where(or_(Article.title.ilike(pattern), Article.content.ilike(pattern)))
+    if entity_type and entity_text:
+        q = q.where(
+            Article.id.in_(
+                select(Entity.article_id).where(
+                    Entity.entity_type == entity_type,
+                    Entity.entity_text == entity_text,
+                )
+            )
+        )
+    if date_from:
+        q = q.where(Article.published >= date_from)
+    if date_to:
+        q = q.where(Article.published <= date_to)
+
+    # Count
+    count_q = select(func.count()).select_from(q.subquery())
+    total = (await db.execute(count_q)).scalar() or 0
+
+    # Paginate
+    q = q.order_by(Article.published.desc())
+    q = q.offset((page - 1) * page_size).limit(page_size)
+    result = await db.execute(q)
+    articles = result.scalars().all()
+
+    items = []
+    for a in articles:
+        out = ArticleOut.model_validate(a)
+        out.portal_name = a.portal.name if a.portal else None
+        items.append(out)
+
+    return ArticleList(items=items, total=total, page=page, page_size=page_size)
+
+
+@router.get("/categories", response_model=list[str])
+async def list_categories(db: AsyncSession = Depends(get_db)):
+    result = await db.execute(
+        select(Article.category)
+        .where(Article.category.isnot(None), Article.category != "")
+        .distinct()
+        .order_by(Article.category)
+    )
+    return [row[0] for row in result]
+
+
+@router.get("/entities/facets", response_model=EntityFacetList)
+async def entity_facets(
+    entity_type: str | None = None,
+    limit: int = Query(50, ge=1, le=200),
+    db: AsyncSession = Depends(get_db),
+):
+    q = (
+        select(Entity.entity_type, Entity.entity_text, func.count().label("count"))
+        .group_by(Entity.entity_type, Entity.entity_text)
+        .order_by(func.count().desc())
+        .limit(limit)
+    )
+    if entity_type:
+        q = q.where(Entity.entity_type == entity_type)
+
+    result = await db.execute(q)
+    facets = [
+        EntityFacet(entity_type=row[0], entity_text=row[1], count=row[2])
+        for row in result
+    ]
+    return EntityFacetList(facets=facets)

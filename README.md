@@ -1,427 +1,445 @@
-# 📰 Smart Multi-Portal News Scraper
+# 📰 CooNet — Croatian News Aggregator
 
-A resilient, self-configuring news scraper for Croatian (and any RSS-enabled) news portals. Just provide a URL — the scraper automatically discovers the RSS feed, fetches articles incrementally based on timestamps, and extracts full article text.
+A resilient, full-stack news scraper and aggregation portal for Croatian (and any RSS-enabled) news portals. Includes a React + Material UI frontend, FastAPI backend, PostgreSQL database, NER-powered entity filters, scheduled scraping with Discord/email notifications, and Docker Compose deployment.
 
 ---
 
 ## Table of Contents
 
-- [Quick Start](#quick-start)
+- [Quick Start (Docker)](#quick-start-docker)
+- [Architecture](#architecture)
+- [Web Portal Features](#web-portal-features)
 - [How It Works](#how-it-works)
-  - [Architecture Overview](#architecture-overview)
-  - [1. Feed Discovery](#1-feed-discovery)
-  - [2. RSS Parsing](#2-rss-parsing)
-  - [3. Full Article Extraction](#3-full-article-extraction)
-  - [4. Incremental Scraping](#4-incremental-scraping)
-- [CLI Reference](#cli-reference)
-- [File Structure](#file-structure)
-- [Data Format](#data-format)
-- [Resilience Features](#resilience-features)
+  - [Feed Discovery](#1-feed-discovery)
+  - [RSS Parsing](#2-rss-parsing)
+  - [Full Article Extraction](#3-full-article-extraction)
+  - [NER Pipeline](#4-ner-pipeline)
+  - [Scheduled Scraping](#5-scheduled-scraping)
+  - [Notifications](#6-notifications)
+- [API Reference](#api-reference)
+- [Configuration](#configuration)
+- [CLI Scraper (Legacy)](#cli-scraper-legacy)
 - [Configured Portals](#configured-portals)
 - [Limitations & Known Quirks](#limitations--known-quirks)
-- [Automation with Cron](#automation-with-cron)
-- [Adding a New Portal](#adding-a-new-portal)
+- [Development](#development)
 - [Dependencies](#dependencies)
 
 ---
 
-## Quick Start
+## Quick Start (Docker)
 
 ```bash
-# 1. Install dependencies
-pip install -r requirements.txt
+# 1. Copy and configure environment variables
+cp .env.example .env
+# Edit .env to set your Discord webhook, SMTP credentials, etc.
 
-# 2. Add a news portal (auto-discovers RSS feed)
-python3 scraper.py add https://www.index.hr
+# 2. Start all services
+docker compose up --build -d
 
-# 3. Scrape all configured portals
-python3 scraper.py scrape
+# 3. Run database migrations
+docker compose exec backend alembic upgrade head
 
-# 4. See what's configured
-python3 scraper.py list
+# 4. Seed the 9 pre-configured Croatian portals
+docker compose exec backend python seed.py
+
+# 5. Open the web portal
+open http://localhost:3000
 ```
+
+The scraper runs automatically on a cron schedule (default: every 2 hours). You can also trigger a scrape manually from the Dashboard.
+
+---
+
+## Architecture
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                     Docker Compose                          │
+│                                                             │
+│  ┌──────────┐  ┌──────────────────────┐  ┌──────────────┐  │
+│  │ Frontend │  │      Backend         │  │  PostgreSQL  │  │
+│  │  React   │──│  FastAPI + Scheduler │──│    :5432     │  │
+│  │  :3000   │  │  + NER Pipeline      │  │              │  │
+│  │          │  │       :8000          │  │              │  │
+│  └──────────┘  └──────────────────────┘  └──────────────┘  │
+└─────────────────────────────────────────────────────────────┘
+                         │
+              ┌──────────┴──────────┐
+              │  Notifications      │
+              │  • Email (SMTP)     │
+              │  • Discord webhook  │
+              └─────────────────────┘
+```
+
+| Component | Technology | Purpose |
+|-----------|-----------|---------|
+| Frontend | React 19 + Vite + Material UI 6 | Dashboard, portal management, article search |
+| Backend | FastAPI (async) | REST API, scraper orchestration, scheduling |
+| Database | PostgreSQL + pg_trgm | Articles, portals, runs, NER entities, full-text search |
+| ORM | SQLAlchemy 2.0 + Alembic | Async sessions, schema migrations |
+| Scheduler | APScheduler | In-process cron, configurable from env vars |
+| NER | spaCy (hr_core_news_lg) | Croatian named entity recognition |
+| Extraction | trafilatura | Universal article text extraction |
+| Notifications | SMTP + Discord | Failure/partial run alerts |
+
+---
+
+## Web Portal Features
+
+### Dashboard
+- Total portals and articles at a glance
+- Last scrape run status and timing
+- "Run Scrape Now" button for manual triggers
+
+### Portals Management
+- Add new portals with live RSS feed discovery
+- Toggle portals active/inactive
+- Delete portals
+- View feed URLs and last scrape timestamps
+
+### Articles Browser
+- Server-side paginated DataGrid with sortable columns
+- Full-text search across titles and content (pg_trgm)
+- Filter by portal, category, or NER entity
+- NER entity chips (PERSON, ORG, LOC) displayed per article
+- Click entity chips to filter by that entity
+
+### Run History
+- List of all scrape runs with status, timing, article counts
+- Expandable per-portal logs showing success/failure details
+- Error messages for failed portals
+
+### Settings
+- Notification configuration reference (env-based)
+- Cron schedule display
 
 ---
 
 ## How It Works
 
-### Architecture Overview
-
-```
-┌──────────────┐     ┌──────────────┐     ┌──────────────────┐     ┌──────────────┐
-│  User runs   │     │   RSS Feed   │     │    trafilatura    │     │ articles.json│
-│  "add <url>" │────▶│  Discovery   │     │  Content Extract  │     │   (output)   │
-│              │     │  (3 strategies)    │                    │     │              │
-└──────────────┘     └──────┬───────┘     └────────▲──────────┘     └──────▲───────┘
-                            │                      │                       │
-                            ▼                      │                       │
-                     ┌──────────────┐     ┌────────┴──────────┐     ┌──────┴───────┐
-                     │ portals.json │     │  Parallel fetch   │     │  Atomic save │
-                     │  (config)    │────▶│  (8 workers)      │────▶│  + dedup     │
-                     │              │     │                   │     │              │
-                     └──────────────┘     └───────────────────┘     └──────────────┘
-```
-
-The scraper operates in two phases:
-
-1. **Setup phase** (`add` command) — discovers and saves the RSS feed URL for a portal.
-2. **Scrape phase** (`scrape` command) — fetches the RSS feed, filters by timestamp, downloads full article text, and saves everything.
-
----
-
 ### 1. Feed Discovery
 
-When you run `python3 scraper.py add <url>`, the scraper uses a **3-strategy fallback chain** to find the portal's RSS/Atom feed:
+When adding a portal (via UI or API), the system uses a **2-strategy fallback chain** to find the RSS/Atom feed:
 
 #### Strategy 1: HTML `<link>` Tags
 Fetches the portal's homepage and looks for standard RSS autodiscovery tags:
 ```html
 <link rel="alternate" type="application/rss+xml" href="/feed" />
 ```
-This is the most reliable method — most news sites include these tags in their `<head>`.
 
 #### Strategy 2: Common Feed Paths
-If no `<link>` tag is found, the scraper tries common RSS URL patterns:
+Tries common RSS URL patterns and validates each:
 ```
 /rss, /feed, /rss.xml, /feed.xml, /feeds/rss,
 /feeds/najnovije.xml, /feeds/latest, /atom.xml, /index.xml
 ```
-Each URL is fetched and validated (must return HTTP 200 with valid RSS/Atom XML).
 
-#### Strategy 3: LLM Fallback (Ollama)
-As a last resort, the scraper sends the portal's HTML `<link>` and `<meta>` tags to a local LLM (Ollama with llama3:8b) and asks it to identify the feed URL. The LLM's response is validated before use.
-
-> **Note:** The LLM is only used during feed *discovery* (the `add` command). Regular scraping does not use the LLM at all — it's pure RSS parsing.
-
-**Ollama requirement:** Only needed if strategies 1 and 2 fail. If you don't have Ollama installed, the scraper still works for any portal with standard RSS links or common feed paths (which is the vast majority).
+> The original CLI scraper also has a Strategy 3: LLM fallback via Ollama. The web portal omits this since it was never needed for any of the 9 configured portals.
 
 ---
 
 ### 2. RSS Parsing
 
-The scraper handles both **RSS 2.0** and **Atom** feed formats.
+The parser handles both **RSS 2.0** and **Atom** feed formats, extracting title, URL, date, category, and summary from each entry.
 
-#### RSS 2.0 Parsing
-Extracts from each `<item>`:
-| Field | XML Element | Notes |
-|---|---|---|
-| Title | `<title>` | Required |
-| URL | `<link>` | Required |
-| Date | `<pubDate>` | RFC 822 format, also checks `<publication_date>` |
-| Category | `<category>` | Optional |
-| Summary | `<description>` | HTML stripped, truncated to 300 chars |
-
-#### Atom Parsing
-Falls back to Atom namespace (`http://www.w3.org/2005/Atom`) if no RSS 2.0 items are found.
-
-#### Date Parsing
-Handles multiple date formats that different portals use:
-- **RFC 822**: `Thu, 13 Mar 2026 22:19:00 +0100` (standard RSS)
-- **ISO 8601**: `2026-03-13T22:19:00+01:00` (Atom, some RSS feeds)
-- **ISO variants**: with/without timezone, with/without microseconds
-
-#### Encoding Fix
-Some feeds (notably vlada.gov.hr) declare `encoding="utf-16"` in the XML header but actually serve UTF-8. The parser detects XML parse failures and retries with a forced UTF-8 encoding declaration.
-
-#### Media URL Filtering
-URLs pointing to media files (`.mp4`, `.mp3`, `.pdf`, `.jpg`, etc.) are automatically skipped — these are not scrapable article pages. This prevents failed extraction attempts on HRT's video CDN links.
+**Date handling** supports multiple formats (RFC 822, ISO 8601, with/without timezones). **Encoding fix** handles feeds that declare wrong encoding (utf-16 → utf-8). **Media URL filtering** skips `.mp4`, `.mp3`, `.pdf`, `.jpg` links that aren't article pages.
 
 ---
 
 ### 3. Full Article Extraction
 
-After collecting article metadata from RSS, the scraper downloads the **full text** of each article using [trafilatura](https://trafilatura.readthedocs.io/).
+After collecting metadata from RSS, the scraper downloads **full article text** using [trafilatura](https://trafilatura.readthedocs.io/). trafilatura identifies the main content area using DOM structure analysis, text density scoring, and boilerplate removal — no site-specific CSS selectors needed. Achieves ~98%+ success rate across all configured portals.
 
-#### How trafilatura works
-trafilatura is a Python library designed specifically for web article text extraction. Under the hood it:
-
-1. **Downloads** the HTML page
-2. **Identifies** the main content area using a combination of:
-   - DOM structure analysis (finds `<article>`, `<main>`, content `<div>`s)
-   - Text density scoring (paragraphs with more text are more likely content)
-   - Boilerplate removal (navigation, footers, sidebars, ads)
-   - Comparison against known templates
-3. **Extracts** clean text with optional metadata (author, date, categories)
-
-It works universally across news sites without needing site-specific CSS selectors — this is why it achieves ~98%+ success rate across all 8 configured portals.
-
-#### Two-attempt extraction
-Each article gets two chances:
-1. **Primary**: trafilatura's own fetcher (`trafilatura.fetch_url()` → `trafilatura.extract()`)
-2. **Fallback**: If the primary fails, re-fetch with the scraper's resilient HTTP session (which has retries and backoff), then pass the HTML to `trafilatura.extract()`
-
-#### Parallel fetching
-Content is fetched using a `ThreadPoolExecutor` with **8 workers** by default. This means 8 articles are downloaded simultaneously, dramatically reducing total scrape time (e.g., 383 articles in ~30 seconds vs ~5 minutes sequentially).
+Content is fetched concurrently with async HTTP (httpx with semaphore-limited concurrency of 10). If primary extraction fails, a fallback re-fetch is attempted.
 
 ---
 
-### 4. Incremental Scraping
+### 4. NER Pipeline
 
-The scraper tracks the **last scraped timestamp** per portal in `portals.json`:
+After article content is extracted, [spaCy](https://spacy.io/) with the `hr_core_news_lg` Croatian language model runs Named Entity Recognition on each article. Extracted entities (PERSON, ORG, LOC, MISC) are stored in the `entities` table and used to power the faceted filter sidebar in the Articles page.
 
-```json
-{
-  "portals": {
-    "index.hr": {
-      "base_url": "https://www.index.hr",
-      "feed_url": "https://www.index.hr/rss",
-      "last_scraped": "2026-03-13T22:27:00+01:00"
-    }
-  }
-}
+NER is **best-effort** — if the model isn't available or extraction fails for an article, the scrape continues without entities.
+
+---
+
+### 5. Scheduled Scraping
+
+[APScheduler](https://apscheduler.readthedocs.io/) runs inside the FastAPI process with a configurable cron trigger:
+
+```env
+SCRAPE_CRON_HOUR=*/2    # Every 2 hours (default)
+SCRAPE_CRON_MINUTE=0
 ```
 
-On each run:
-1. The RSS feed is fetched
-2. Articles with `pubDate` ≤ `last_scraped` are skipped
-3. Only new articles are processed and added to `articles.json`
-4. `last_scraped` is updated to the newest article's timestamp
-5. Articles are **deduplicated by URL** — the same article is never stored twice
+Each run creates a `scrape_runs` record with per-portal results in `scrape_run_portals`. The full pipeline per portal:
+1. Health-check the saved feed URL (re-discover if stale)
+2. Fetch and parse the RSS feed
+3. Filter by `last_scraped` timestamp (incremental)
+4. Deduplicate against existing articles by URL
+5. Fetch full content via trafilatura
+6. Run NER on content
+7. Save articles + entities to PostgreSQL
+8. Update portal's `last_scraped` timestamp
 
-Use `--all` to ignore timestamps and re-fetch everything:
+Portals are **isolated** — one portal failing doesn't stop the others.
+
+---
+
+### 6. Notifications
+
+On `failed` or `partial` scrape runs, the system sends alerts via:
+
+- **Discord**: Webhook POST with embedded run summary
+- **Email**: SMTP with HTML body
+
+Configure via environment variables (see [Configuration](#configuration)).
+
+---
+
+## API Reference
+
+All endpoints are prefixed with `/api`. Interactive docs at `http://localhost:8000/docs`.
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/api/portals` | List all portals |
+| `POST` | `/api/portals` | Add portal (triggers feed discovery) |
+| `PATCH` | `/api/portals/{id}` | Toggle active/inactive |
+| `DELETE` | `/api/portals/{id}` | Remove a portal |
+| `GET` | `/api/articles` | Search/filter/paginate articles |
+| `GET` | `/api/articles/categories` | List distinct categories |
+| `GET` | `/api/entities/facets` | NER entity facets (type + count) |
+| `GET` | `/api/runs` | Scrape run history |
+| `GET` | `/api/runs/{id}` | Run detail with per-portal results |
+| `POST` | `/api/scrape` | Trigger manual scrape |
+| `GET` | `/api/health` | Health check |
+
+### Article Search Parameters
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `q` | string | Full-text search (title + content, pg_trgm) |
+| `portal_id` | int | Filter by portal |
+| `category` | string | Filter by category |
+| `entity_text` | string | Filter by NER entity text |
+| `entity_type` | string | Filter by NER entity type (PERSON, ORG, LOC) |
+| `offset` | int | Pagination offset (default 0) |
+| `limit` | int | Page size (default 25, max 100) |
+
+---
+
+## Configuration
+
+All configuration is via environment variables (`.env` file):
+
+```env
+# Database
+POSTGRES_USER=scraper
+POSTGRES_PASSWORD=scraper_secret
+POSTGRES_DB=coonet
+
+# Scraper schedule (APScheduler cron)
+SCRAPE_CRON_HOUR=*/2
+SCRAPE_CRON_MINUTE=0
+
+# Discord notifications (optional)
+DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...
+
+# Email notifications (optional)
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=your@email.com
+SMTP_PASSWORD=app-password
+NOTIFY_EMAIL_TO=admin@example.com
+
+# Notification triggers
+NOTIFY_ON_FAILURE=true
+NOTIFY_ON_PARTIAL=true
+NOTIFY_ON_SUCCESS=false
+```
+
+---
+
+## Project Structure
+
+```
+coonet/
+├── docker-compose.yml          # PostgreSQL + FastAPI + React
+├── .env.example                # Environment variable template
+├── .gitignore
+│
+├── backend/
+│   ├── Dockerfile
+│   ├── requirements.txt        # FastAPI, SQLAlchemy, trafilatura, spaCy, etc.
+│   ├── alembic.ini
+│   ├── alembic/
+│   │   ├── env.py              # Async migration config
+│   │   └── versions/
+│   │       └── 001_initial_schema.py
+│   ├── seed.py                 # Seeds 9 Croatian portals
+│   └── app/
+│       ├── main.py             # FastAPI entry + lifespan (scheduler)
+│       ├── config.py           # Pydantic settings from env
+│       ├── database.py         # SQLAlchemy async engine + sessions
+│       ├── models.py           # ORM models (6 tables)
+│       ├── schemas.py          # Pydantic request/response schemas
+│       ├── api/
+│       │   ├── portals.py      # Portal CRUD + feed discovery
+│       │   ├── articles.py     # Search, filter, paginate, entity facets
+│       │   ├── runs.py         # Scrape run history
+│       │   └── system.py       # Health + trigger scrape
+│       └── scraper/
+│           ├── feed_discovery.py   # HTML link + common path strategies
+│           ├── rss_parser.py       # RSS/Atom parsing with date handling
+│           ├── content_fetcher.py  # Async trafilatura extraction
+│           ├── ner_pipeline.py     # spaCy NER processing
+│           ├── worker.py           # Main scrape orchestrator
+│           ├── scheduler.py        # APScheduler cron config
+│           └── notifier.py         # Discord + email alerts
+│
+├── frontend/
+│   ├── Dockerfile
+│   ├── package.json
+│   ├── vite.config.ts          # Dev proxy to backend
+│   ├── tsconfig.json
+│   └── src/
+│       ├── main.tsx            # React root + MUI theme
+│       ├── App.tsx             # Routes
+│       ├── api/client.ts       # Typed API client
+│       ├── components/
+│       │   └── Layout.tsx      # AppBar + sidebar navigation
+│       └── pages/
+│           ├── Dashboard.tsx   # Overview + manual scrape trigger
+│           ├── Portals.tsx     # Portal management
+│           ├── Articles.tsx    # DataGrid + NER filters
+│           ├── RunHistory.tsx  # Run logs
+│           └── Settings.tsx    # Config reference
+│
+└── scraper.py                  # Legacy CLI scraper (standalone)
+```
+
+---
+
+## CLI Scraper (Legacy)
+
+The original standalone CLI scraper (`scraper.py`) is preserved for quick ad-hoc use:
+
 ```bash
-python3 scraper.py scrape --all
+pip install -r requirements.txt
+
+python3 scraper.py add https://www.index.hr   # Discover and add portal
+python3 scraper.py scrape                       # Scrape all portals
+python3 scraper.py scrape --all                 # Ignore timestamps
+python3 scraper.py list                         # Show configured portals
 ```
 
----
-
-## CLI Reference
-
-### `add <url>`
-Auto-discover and register a new news portal.
-
-```bash
-python3 scraper.py add https://www.index.hr
-```
-
-- Discovers the RSS feed URL using the 3-strategy chain
-- Validates by fetching a sample of articles
-- Saves to `portals.json`
-- Does **not** scrape articles (run `scrape` separately)
-
-### `scrape [portal] [--all]`
-Fetch new articles from configured portals.
-
-```bash
-# Scrape all portals (incremental — only new articles)
-python3 scraper.py scrape
-
-# Scrape a specific portal
-python3 scraper.py scrape index.hr
-
-# Ignore timestamps, fetch everything
-python3 scraper.py scrape --all
-
-# Combine: all articles from one portal
-python3 scraper.py scrape index.hr --all
-```
-
-### `list`
-Show all configured portals with their feed URLs and last scrape timestamps.
-
-```bash
-python3 scraper.py list
-```
-
----
-
-## File Structure
-
-```
-.
-├── scraper.py          # Main scraper script (all logic in one file)
-├── portals.json        # Portal configuration (feed URLs, timestamps)
-├── portals.json.bak    # Automatic backup of config (updated each save)
-├── articles.json       # Scraped articles output
-├── articles.json.bak   # Automatic backup of articles (updated each save)
-├── requirements.txt    # Python dependencies
-└── README.md           # This file
-```
-
----
-
-## Data Format
-
-### portals.json
-```json
-{
-  "portals": {
-    "index.hr": {
-      "base_url": "https://www.index.hr",
-      "feed_url": "https://www.index.hr/rss",
-      "last_scraped": "2026-03-13T22:27:00+01:00"
-    }
-  }
-}
-```
-
-### articles.json
-Articles are sorted newest-first. Each article has:
-```json
-{
-  "title": "Naslov članka",
-  "url": "https://www.index.hr/vijesti/clanak/...",
-  "published": "2026-03-13T22:27:00+01:00",
-  "category": "Vijesti",
-  "summary": "First 300 characters of the RSS description...",
-  "portal": "index.hr",
-  "content": "Full article text extracted by trafilatura. Can be several thousand characters long..."
-}
-```
-
-| Field | Source | Notes |
-|---|---|---|
-| `title` | RSS `<title>` | Always present |
-| `url` | RSS `<link>` | Always present, used for deduplication |
-| `published` | RSS `<pubDate>` | ISO 8601 format |
-| `category` | RSS `<category>` | May be empty |
-| `summary` | RSS `<description>` | HTML stripped, max 300 chars |
-| `portal` | Derived from domain | e.g. `index.hr` |
-| `content` | trafilatura extraction | Full article text, empty string if extraction failed |
-
----
-
-## Resilience Features
-
-The scraper is designed to run unattended (e.g., via cron) without data loss or silent failures.
-
-### Network Resilience
-| Feature | Detail |
-|---|---|
-| **Automatic retries** | All HTTP requests retry 3× with exponential backoff (1s → 2s → 4s) |
-| **Retry on server errors** | Retries on HTTP 429, 500, 502, 503, 504 |
-| **Connection pooling** | Shared `requests.Session` with 10 pooled connections |
-| **Timeouts** | All requests have explicit timeouts (10–15s) |
-| **Two-attempt content fetch** | trafilatura fetcher → fallback to resilient session |
-
-### Feed Resilience
-| Feature | Detail |
-|---|---|
-| **Feed health check** | Before scraping, verifies the saved feed URL still works |
-| **Auto re-discovery** | If a feed URL stops responding, re-runs the 3-strategy discovery |
-| **Encoding auto-fix** | Handles feeds that declare wrong encoding (utf-16 → utf-8) |
-| **Media URL filtering** | Automatically skips `.mp4`, `.mp3`, `.pdf`, `.jpg`, etc. |
-| **Per-portal isolation** | One portal failing doesn't stop the others |
-
-### Data Resilience
-| Feature | Detail |
-|---|---|
-| **Atomic file writes** | Writes to temp file → `os.replace()` (no corrupt JSON on crash) |
-| **Automatic backups** | Creates `.bak` of both config and articles before every save |
-| **Corrupt JSON recovery** | If a JSON file is corrupted, automatically restores from `.bak` |
-| **URL deduplication** | Same article URL is never stored twice |
+The CLI scraper writes to `portals.json` and `articles.json` (file-based). It includes:
+- Retry with exponential backoff (3 attempts)
+- Atomic file writes (no corrupt JSON on crash)
+- Automatic `.bak` backups
+- Corrupt JSON auto-recovery
+- Feed health check with auto re-discovery
+- Per-portal error isolation
+- LLM fallback (Ollama) for feed discovery
 
 ---
 
 ## Configured Portals
 
-The 8 currently configured Croatian news portals:
+9 pre-configured Croatian news portals (seeded via `seed.py`):
 
 | Portal | Feed URL | Typical Feed Size |
 |---|---|---|
-| index.hr | `https://www.index.hr/rss` | ~150 articles |
-| 24sata.hr | `https://www.24sata.hr/feeds/najnovije.xml` | ~20 articles |
-| jutarnji.hr | `https://www.jutarnji.hr/feed` | ~50 articles |
-| dnevnik.hr | `https://dnevnik.hr/rss` | ~10 articles |
-| vijesti.hrt.hr | `https://vijesti.hrt.hr/feed.xml` | ~33 articles |
-| net.hr | `https://net.hr/feed` | ~50 articles |
-| n1info.hr | `https://n1info.hr/feed` | ~50 articles |
-| vecernji.hr | `https://www.vecernji.hr/feeds/latest` | ~20 articles |
+| index.hr | `/rss` | ~150 articles |
+| 24sata.hr | `/feeds/najnovije.xml` | ~20 articles |
+| jutarnji.hr | `/feed` | ~50 articles |
+| dnevnik.hr | `/rss` | ~10 articles |
+| vijesti.hrt.hr | `/feed.xml` | ~33 articles |
+| net.hr | `/feed` | ~50 articles |
+| n1info.hr | `/feed` | ~50 articles |
+| vecernji.hr | `/feeds/latest` | ~20 articles |
+| glasistre.hr | `/rss.xml` | unknown |
 
-> **Feed window:** Most feeds contain only today's articles (rolling window). HRT goes back ~2 weeks. To capture all articles, the scraper should run at least once daily.
+> **Feed window:** Most feeds contain only today's articles (rolling window). The scraper should run at least once daily.
 
 ---
 
 ## Limitations & Known Quirks
 
-### RSS Feed Coverage
-- Most Croatian news portals only expose the **latest ~10–150 articles** in their RSS feed (rolling window).
-- To build a historical archive, the scraper must run **at least once per day**. Articles that rotate out of the feed before a scrape are lost.
-
 ### Portals That Don't Work
-- **nacional.hr** — Behind Cloudflare, returns HTTP 403 on all RSS/API endpoints. No feed available.
-- **klik.hr** — Articles are JavaScript-rendered (SPA). trafilatura only extracts ~4% of content. Removed from config.
-- **vlada.gov.hr** — Feed declares `utf-16` encoding but serves `utf-8`. The encoding fix handles it, but was removed at user request.
+- **nacional.hr** — Cloudflare 403 on all feed paths
+- **klik.hr** — JS-rendered SPA, trafilatura only ~4% success
+- **vlada.gov.hr** — Wrong encoding declaration
+- **hina.hr** — Blazor SPA, paid news agency, no public RSS
 
 ### Content Extraction
-- trafilatura achieves **~98%+ success rate** on standard news article pages.
-- It may fail on pages that are entirely JavaScript-rendered (no server-side HTML).
-- Media URLs (`.mp4`, `.mp3`) in RSS feeds are filtered out since they have no article text.
+- trafilatura achieves ~98%+ success on standard server-rendered article pages
+- Fails on pure JavaScript SPAs and media-only URLs (.mp4, .mp3)
 
-### LLM (Ollama) Dependency
-- Ollama is **only used as a last-resort** during feed discovery (`add` command).
-- If Ollama is not running, the scraper still works — it just can't use the LLM fallback.
-- Regular `scrape` operations **never** use the LLM.
+### NER
+- Croatian NER model (`hr_core_news_lg`) is best-effort — accuracy varies
+- NER failures never block the scrape pipeline
 
 ---
 
-## Automation with Cron
+## Development
 
-To scrape all portals every hour:
+### Running without Docker
 
+**Backend:**
 ```bash
-# Edit crontab
-crontab -e
+cd backend
+pip install -r requirements.txt
+python -m spacy download hr_core_news_lg
 
-# Add this line (runs every hour at :00, logs output)
-0 * * * * cd /path/to/PlaywrightTest && python3 scraper.py scrape >> scrape.log 2>&1
+# Start PostgreSQL separately, then:
+export DATABASE_URL=postgresql+asyncpg://scraper:scraper_secret@localhost:5432/coonet
+alembic upgrade head
+python seed.py
+uvicorn app.main:app --reload --port 8000
 ```
 
-For daily scraping (sufficient for most portals):
+**Frontend:**
 ```bash
-# Run at 6 AM and 6 PM
-0 6,18 * * * cd /path/to/PlaywrightTest && python3 scraper.py scrape >> scrape.log 2>&1
+cd frontend
+npm install
+npm run dev   # Proxies /api to localhost:8000
 ```
 
----
-
-## Adding a New Portal
-
-Adding a new portal is a one-command operation:
+### Database Migrations
 
 ```bash
-python3 scraper.py add https://www.example-news.hr
-```
-
-**What happens behind the scenes:**
-1. The scraper fetches the portal's homepage
-2. Looks for `<link type="application/rss+xml">` tags → tries common paths → asks LLM
-3. Validates the discovered feed by parsing it
-4. Saves the portal config to `portals.json`
-
-**Requirements for a portal to work:**
-- Must have a publicly accessible RSS or Atom feed
-- Articles must be server-rendered HTML (not pure JavaScript SPAs)
-- Must not be behind aggressive bot protection (e.g., Cloudflare challenge pages)
-
-**If auto-discovery fails**, you can manually add a portal by editing `portals.json`:
-```json
-{
-  "portals": {
-    "my-portal.hr": {
-      "base_url": "https://www.my-portal.hr",
-      "feed_url": "https://www.my-portal.hr/custom/feed/path",
-      "last_scraped": null
-    }
-  }
-}
+cd backend
+alembic upgrade head       # Apply migrations
+alembic downgrade -1       # Rollback last migration
+alembic revision --autogenerate -m "description"  # New migration
 ```
 
 ---
 
 ## Dependencies
 
+### Backend
 | Package | Purpose |
 |---|---|
-| [requests](https://docs.python-requests.org/) | HTTP client with session pooling and retry support |
-| [trafilatura](https://trafilatura.readthedocs.io/) | Universal article text extraction from HTML |
-| [urllib3](https://urllib3.readthedocs.io/) | Retry/backoff strategy (used by requests adapter) |
+| fastapi + uvicorn | Async web framework + ASGI server |
+| sqlalchemy + asyncpg | Async ORM + PostgreSQL driver |
+| alembic | Database migrations |
+| trafilatura | Article text extraction |
+| httpx | Async HTTP client |
+| apscheduler | In-process cron scheduler |
+| spacy | Named entity recognition |
+| aiosmtplib | Async email sending |
+| pydantic-settings | Environment-based configuration |
 
-All other imports (`json`, `xml.etree.ElementTree`, `concurrent.futures`, `tempfile`, etc.) are Python standard library.
+### Frontend
+| Package | Purpose |
+|---|---|
+| react + react-dom | UI framework |
+| @mui/material + @mui/x-data-grid | Material UI components |
+| react-router-dom | Client-side routing |
+| axios | HTTP client |
+| vite | Build tool + dev server |
 
-**Python version:** 3.10+ required (uses `X | Y` union type syntax).
-
-Install all dependencies:
-```bash
-pip install -r requirements.txt
-```
+**Python version:** 3.12+  
+**Node version:** 20+

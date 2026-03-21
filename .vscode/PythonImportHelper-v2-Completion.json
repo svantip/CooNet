@@ -1,5 +1,1463 @@
 [
     {
+        "label": "Sequence",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Union",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Sequence",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Union",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Sequence",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "op",
+        "importPath": "alembic",
+        "description": "alembic",
+        "isExtraImport": true,
+        "detail": "alembic",
+        "documentation": {}
+    },
+    {
+        "label": "op",
+        "importPath": "alembic",
+        "description": "alembic",
+        "isExtraImport": true,
+        "detail": "alembic",
+        "documentation": {}
+    },
+    {
+        "label": "context",
+        "importPath": "alembic",
+        "description": "alembic",
+        "isExtraImport": true,
+        "detail": "alembic",
+        "documentation": {}
+    },
+    {
+        "label": "sqlalchemy",
+        "kind": 6,
+        "isExtraImport": true,
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "pool",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "select",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "func",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "or_",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "select",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "func",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "select",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "func",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "select",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "func",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "case",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "cast",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "Date",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "select",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "select",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "Boolean",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "DateTime",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "ForeignKey",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "Integer",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "String",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "Text",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "func",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "select",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "select",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "ARRAY",
+        "importPath": "sqlalchemy.dialects.postgresql",
+        "description": "sqlalchemy.dialects.postgresql",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.dialects.postgresql",
+        "documentation": {}
+    },
+    {
+        "label": "JSONB",
+        "importPath": "sqlalchemy.dialects.postgresql",
+        "description": "sqlalchemy.dialects.postgresql",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.dialects.postgresql",
+        "documentation": {}
+    },
+    {
+        "label": "ARRAY",
+        "importPath": "sqlalchemy.dialects.postgresql",
+        "description": "sqlalchemy.dialects.postgresql",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.dialects.postgresql",
+        "documentation": {}
+    },
+    {
+        "label": "JSONB",
+        "importPath": "sqlalchemy.dialects.postgresql",
+        "description": "sqlalchemy.dialects.postgresql",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.dialects.postgresql",
+        "documentation": {}
+    },
+    {
+        "label": "asyncio",
+        "kind": 6,
+        "isExtraImport": true,
+        "importPath": "asyncio",
+        "description": "asyncio",
+        "detail": "asyncio",
+        "documentation": {}
+    },
+    {
+        "label": "sys",
+        "kind": 6,
+        "isExtraImport": true,
+        "importPath": "sys",
+        "description": "sys",
+        "detail": "sys",
+        "documentation": {}
+    },
+    {
+        "label": "fileConfig",
+        "importPath": "logging.config",
+        "description": "logging.config",
+        "isExtraImport": true,
+        "detail": "logging.config",
+        "documentation": {}
+    },
+    {
+        "label": "Path",
+        "importPath": "pathlib",
+        "description": "pathlib",
+        "isExtraImport": true,
+        "detail": "pathlib",
+        "documentation": {}
+    },
+    {
+        "label": "Path",
+        "importPath": "pathlib",
+        "description": "pathlib",
+        "isExtraImport": true,
+        "detail": "pathlib",
+        "documentation": {}
+    },
+    {
+        "label": "async_engine_from_config",
+        "importPath": "sqlalchemy.ext.asyncio",
+        "description": "sqlalchemy.ext.asyncio",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.ext.asyncio",
+        "documentation": {}
+    },
+    {
+        "label": "AsyncSession",
+        "importPath": "sqlalchemy.ext.asyncio",
+        "description": "sqlalchemy.ext.asyncio",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.ext.asyncio",
+        "documentation": {}
+    },
+    {
+        "label": "AsyncSession",
+        "importPath": "sqlalchemy.ext.asyncio",
+        "description": "sqlalchemy.ext.asyncio",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.ext.asyncio",
+        "documentation": {}
+    },
+    {
+        "label": "AsyncSession",
+        "importPath": "sqlalchemy.ext.asyncio",
+        "description": "sqlalchemy.ext.asyncio",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.ext.asyncio",
+        "documentation": {}
+    },
+    {
+        "label": "AsyncSession",
+        "importPath": "sqlalchemy.ext.asyncio",
+        "description": "sqlalchemy.ext.asyncio",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.ext.asyncio",
+        "documentation": {}
+    },
+    {
+        "label": "AsyncSession",
+        "importPath": "sqlalchemy.ext.asyncio",
+        "description": "sqlalchemy.ext.asyncio",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.ext.asyncio",
+        "documentation": {}
+    },
+    {
+        "label": "AsyncSession",
+        "importPath": "sqlalchemy.ext.asyncio",
+        "description": "sqlalchemy.ext.asyncio",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.ext.asyncio",
+        "documentation": {}
+    },
+    {
+        "label": "AsyncSession",
+        "importPath": "sqlalchemy.ext.asyncio",
+        "description": "sqlalchemy.ext.asyncio",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.ext.asyncio",
+        "documentation": {}
+    },
+    {
+        "label": "AsyncSession",
+        "importPath": "sqlalchemy.ext.asyncio",
+        "description": "sqlalchemy.ext.asyncio",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.ext.asyncio",
+        "documentation": {}
+    },
+    {
+        "label": "async_sessionmaker",
+        "importPath": "sqlalchemy.ext.asyncio",
+        "description": "sqlalchemy.ext.asyncio",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.ext.asyncio",
+        "documentation": {}
+    },
+    {
+        "label": "create_async_engine",
+        "importPath": "sqlalchemy.ext.asyncio",
+        "description": "sqlalchemy.ext.asyncio",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.ext.asyncio",
+        "documentation": {}
+    },
+    {
+        "label": "AsyncSession",
+        "importPath": "sqlalchemy.ext.asyncio",
+        "description": "sqlalchemy.ext.asyncio",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.ext.asyncio",
+        "documentation": {}
+    },
+    {
+        "label": "AsyncSession",
+        "importPath": "sqlalchemy.ext.asyncio",
+        "description": "sqlalchemy.ext.asyncio",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.ext.asyncio",
+        "documentation": {}
+    },
+    {
+        "label": "async_sessionmaker",
+        "importPath": "sqlalchemy.ext.asyncio",
+        "description": "sqlalchemy.ext.asyncio",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.ext.asyncio",
+        "documentation": {}
+    },
+    {
+        "label": "create_async_engine",
+        "importPath": "sqlalchemy.ext.asyncio",
+        "description": "sqlalchemy.ext.asyncio",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.ext.asyncio",
+        "documentation": {}
+    },
+    {
+        "label": "settings",
+        "importPath": "app.config",
+        "description": "app.config",
+        "isExtraImport": true,
+        "detail": "app.config",
+        "documentation": {}
+    },
+    {
+        "label": "settings",
+        "importPath": "app.config",
+        "description": "app.config",
+        "isExtraImport": true,
+        "detail": "app.config",
+        "documentation": {}
+    },
+    {
+        "label": "settings",
+        "importPath": "app.config",
+        "description": "app.config",
+        "isExtraImport": true,
+        "detail": "app.config",
+        "documentation": {}
+    },
+    {
+        "label": "settings",
+        "importPath": "app.config",
+        "description": "app.config",
+        "isExtraImport": true,
+        "detail": "app.config",
+        "documentation": {}
+    },
+    {
+        "label": "settings",
+        "importPath": "app.config",
+        "description": "app.config",
+        "isExtraImport": true,
+        "detail": "app.config",
+        "documentation": {}
+    },
+    {
+        "label": "settings",
+        "importPath": "app.config",
+        "description": "app.config",
+        "isExtraImport": true,
+        "detail": "app.config",
+        "documentation": {}
+    },
+    {
+        "label": "Base",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "Article",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "Entity",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "Portal",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "Article",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "Portal",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "ScrapeRun",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "ScrapeRunPortal",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "Portal",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "Article",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "Portal",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "ScrapeRun",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "Article",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "Entity",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "ScrapeRun",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "Article",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "Portal",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "ScrapeRun",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "ScrapeRunPortal",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "AppSetting",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "Portal",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "APIRouter",
+        "importPath": "fastapi",
+        "description": "fastapi",
+        "isExtraImport": true,
+        "detail": "fastapi",
+        "documentation": {}
+    },
+    {
+        "label": "Depends",
+        "importPath": "fastapi",
+        "description": "fastapi",
+        "isExtraImport": true,
+        "detail": "fastapi",
+        "documentation": {}
+    },
+    {
+        "label": "Query",
+        "importPath": "fastapi",
+        "description": "fastapi",
+        "isExtraImport": true,
+        "detail": "fastapi",
+        "documentation": {}
+    },
+    {
+        "label": "APIRouter",
+        "importPath": "fastapi",
+        "description": "fastapi",
+        "isExtraImport": true,
+        "detail": "fastapi",
+        "documentation": {}
+    },
+    {
+        "label": "Depends",
+        "importPath": "fastapi",
+        "description": "fastapi",
+        "isExtraImport": true,
+        "detail": "fastapi",
+        "documentation": {}
+    },
+    {
+        "label": "HTTPException",
+        "importPath": "fastapi",
+        "description": "fastapi",
+        "isExtraImport": true,
+        "detail": "fastapi",
+        "documentation": {}
+    },
+    {
+        "label": "APIRouter",
+        "importPath": "fastapi",
+        "description": "fastapi",
+        "isExtraImport": true,
+        "detail": "fastapi",
+        "documentation": {}
+    },
+    {
+        "label": "Depends",
+        "importPath": "fastapi",
+        "description": "fastapi",
+        "isExtraImport": true,
+        "detail": "fastapi",
+        "documentation": {}
+    },
+    {
+        "label": "HTTPException",
+        "importPath": "fastapi",
+        "description": "fastapi",
+        "isExtraImport": true,
+        "detail": "fastapi",
+        "documentation": {}
+    },
+    {
+        "label": "Query",
+        "importPath": "fastapi",
+        "description": "fastapi",
+        "isExtraImport": true,
+        "detail": "fastapi",
+        "documentation": {}
+    },
+    {
+        "label": "APIRouter",
+        "importPath": "fastapi",
+        "description": "fastapi",
+        "isExtraImport": true,
+        "detail": "fastapi",
+        "documentation": {}
+    },
+    {
+        "label": "Depends",
+        "importPath": "fastapi",
+        "description": "fastapi",
+        "isExtraImport": true,
+        "detail": "fastapi",
+        "documentation": {}
+    },
+    {
+        "label": "APIRouter",
+        "importPath": "fastapi",
+        "description": "fastapi",
+        "isExtraImport": true,
+        "detail": "fastapi",
+        "documentation": {}
+    },
+    {
+        "label": "BackgroundTasks",
+        "importPath": "fastapi",
+        "description": "fastapi",
+        "isExtraImport": true,
+        "detail": "fastapi",
+        "documentation": {}
+    },
+    {
+        "label": "Depends",
+        "importPath": "fastapi",
+        "description": "fastapi",
+        "isExtraImport": true,
+        "detail": "fastapi",
+        "documentation": {}
+    },
+    {
+        "label": "HTTPException",
+        "importPath": "fastapi",
+        "description": "fastapi",
+        "isExtraImport": true,
+        "detail": "fastapi",
+        "documentation": {}
+    },
+    {
+        "label": "FastAPI",
+        "importPath": "fastapi",
+        "description": "fastapi",
+        "isExtraImport": true,
+        "detail": "fastapi",
+        "documentation": {}
+    },
+    {
+        "label": "selectinload",
+        "importPath": "sqlalchemy.orm",
+        "description": "sqlalchemy.orm",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.orm",
+        "documentation": {}
+    },
+    {
+        "label": "selectinload",
+        "importPath": "sqlalchemy.orm",
+        "description": "sqlalchemy.orm",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.orm",
+        "documentation": {}
+    },
+    {
+        "label": "selectinload",
+        "importPath": "sqlalchemy.orm",
+        "description": "sqlalchemy.orm",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.orm",
+        "documentation": {}
+    },
+    {
+        "label": "DeclarativeBase",
+        "importPath": "sqlalchemy.orm",
+        "description": "sqlalchemy.orm",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.orm",
+        "documentation": {}
+    },
+    {
+        "label": "Mapped",
+        "importPath": "sqlalchemy.orm",
+        "description": "sqlalchemy.orm",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.orm",
+        "documentation": {}
+    },
+    {
+        "label": "mapped_column",
+        "importPath": "sqlalchemy.orm",
+        "description": "sqlalchemy.orm",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.orm",
+        "documentation": {}
+    },
+    {
+        "label": "relationship",
+        "importPath": "sqlalchemy.orm",
+        "description": "sqlalchemy.orm",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.orm",
+        "documentation": {}
+    },
+    {
+        "label": "get_db",
+        "importPath": "app.database",
+        "description": "app.database",
+        "isExtraImport": true,
+        "detail": "app.database",
+        "documentation": {}
+    },
+    {
+        "label": "get_db",
+        "importPath": "app.database",
+        "description": "app.database",
+        "isExtraImport": true,
+        "detail": "app.database",
+        "documentation": {}
+    },
+    {
+        "label": "get_db",
+        "importPath": "app.database",
+        "description": "app.database",
+        "isExtraImport": true,
+        "detail": "app.database",
+        "documentation": {}
+    },
+    {
+        "label": "get_db",
+        "importPath": "app.database",
+        "description": "app.database",
+        "isExtraImport": true,
+        "detail": "app.database",
+        "documentation": {}
+    },
+    {
+        "label": "get_db",
+        "importPath": "app.database",
+        "description": "app.database",
+        "isExtraImport": true,
+        "detail": "app.database",
+        "documentation": {}
+    },
+    {
+        "label": "async_session",
+        "importPath": "app.database",
+        "description": "app.database",
+        "isExtraImport": true,
+        "detail": "app.database",
+        "documentation": {}
+    },
+    {
+        "label": "async_session",
+        "importPath": "app.database",
+        "description": "app.database",
+        "isExtraImport": true,
+        "detail": "app.database",
+        "documentation": {}
+    },
+    {
+        "label": "ArticleList",
+        "importPath": "app.schemas",
+        "description": "app.schemas",
+        "isExtraImport": true,
+        "detail": "app.schemas",
+        "documentation": {}
+    },
+    {
+        "label": "ArticleOut",
+        "importPath": "app.schemas",
+        "description": "app.schemas",
+        "isExtraImport": true,
+        "detail": "app.schemas",
+        "documentation": {}
+    },
+    {
+        "label": "EntityFacet",
+        "importPath": "app.schemas",
+        "description": "app.schemas",
+        "isExtraImport": true,
+        "detail": "app.schemas",
+        "documentation": {}
+    },
+    {
+        "label": "EntityFacetList",
+        "importPath": "app.schemas",
+        "description": "app.schemas",
+        "isExtraImport": true,
+        "detail": "app.schemas",
+        "documentation": {}
+    },
+    {
+        "label": "PortalCreate",
+        "importPath": "app.schemas",
+        "description": "app.schemas",
+        "isExtraImport": true,
+        "detail": "app.schemas",
+        "documentation": {}
+    },
+    {
+        "label": "PortalOut",
+        "importPath": "app.schemas",
+        "description": "app.schemas",
+        "isExtraImport": true,
+        "detail": "app.schemas",
+        "documentation": {}
+    },
+    {
+        "label": "PortalToggle",
+        "importPath": "app.schemas",
+        "description": "app.schemas",
+        "isExtraImport": true,
+        "detail": "app.schemas",
+        "documentation": {}
+    },
+    {
+        "label": "ScrapeRunList",
+        "importPath": "app.schemas",
+        "description": "app.schemas",
+        "isExtraImport": true,
+        "detail": "app.schemas",
+        "documentation": {}
+    },
+    {
+        "label": "ScrapeRunOut",
+        "importPath": "app.schemas",
+        "description": "app.schemas",
+        "isExtraImport": true,
+        "detail": "app.schemas",
+        "documentation": {}
+    },
+    {
+        "label": "ScrapeRunPortalOut",
+        "importPath": "app.schemas",
+        "description": "app.schemas",
+        "isExtraImport": true,
+        "detail": "app.schemas",
+        "documentation": {}
+    },
+    {
+        "label": "HealthResponse",
+        "importPath": "app.schemas",
+        "description": "app.schemas",
+        "isExtraImport": true,
+        "detail": "app.schemas",
+        "documentation": {}
+    },
+    {
+        "label": "ScrapeRequest",
+        "importPath": "app.schemas",
+        "description": "app.schemas",
+        "isExtraImport": true,
+        "detail": "app.schemas",
+        "documentation": {}
+    },
+    {
+        "label": "discover_feed",
+        "importPath": "app.scraper.feed_discovery",
+        "description": "app.scraper.feed_discovery",
+        "isExtraImport": true,
+        "detail": "app.scraper.feed_discovery",
+        "documentation": {}
+    },
+    {
+        "label": "discover_feed",
+        "importPath": "app.scraper.feed_discovery",
+        "description": "app.scraper.feed_discovery",
+        "isExtraImport": true,
+        "detail": "app.scraper.feed_discovery",
+        "documentation": {}
+    },
+    {
+        "label": "verify_feed",
+        "importPath": "app.scraper.feed_discovery",
+        "description": "app.scraper.feed_discovery",
+        "isExtraImport": true,
+        "detail": "app.scraper.feed_discovery",
+        "documentation": {}
+    },
+    {
+        "label": "re",
+        "kind": 6,
+        "isExtraImport": true,
+        "importPath": "re",
+        "description": "re",
+        "detail": "re",
+        "documentation": {}
+    },
+    {
+        "label": "logging",
+        "kind": 6,
+        "isExtraImport": true,
+        "importPath": "logging",
+        "description": "logging",
+        "detail": "logging",
+        "documentation": {}
+    },
+    {
+        "label": "httpx",
+        "kind": 6,
+        "isExtraImport": true,
+        "importPath": "httpx",
+        "description": "httpx",
+        "detail": "httpx",
+        "documentation": {}
+    },
+    {
+        "label": "aiosmtplib",
+        "kind": 6,
+        "isExtraImport": true,
+        "importPath": "aiosmtplib",
+        "description": "aiosmtplib",
+        "detail": "aiosmtplib",
+        "documentation": {}
+    },
+    {
+        "label": "MIMEText",
+        "importPath": "email.mime.text",
+        "description": "email.mime.text",
+        "isExtraImport": true,
+        "detail": "email.mime.text",
+        "documentation": {}
+    },
+    {
+        "label": "MIMEText",
+        "importPath": "email.mime.text",
+        "description": "email.mime.text",
+        "isExtraImport": true,
+        "detail": "email.mime.text",
+        "documentation": {}
+    },
+    {
+        "label": "MIMEMultipart",
+        "importPath": "email.mime.multipart",
+        "description": "email.mime.multipart",
+        "isExtraImport": true,
+        "detail": "email.mime.multipart",
+        "documentation": {}
+    },
+    {
+        "label": "MIMEMultipart",
+        "importPath": "email.mime.multipart",
+        "description": "email.mime.multipart",
+        "isExtraImport": true,
+        "detail": "email.mime.multipart",
+        "documentation": {}
+    },
+    {
+        "label": "BaseModel",
+        "importPath": "pydantic",
+        "description": "pydantic",
+        "isExtraImport": true,
+        "detail": "pydantic",
+        "documentation": {}
+    },
+    {
+        "label": "BaseModel",
+        "importPath": "pydantic",
+        "description": "pydantic",
+        "isExtraImport": true,
+        "detail": "pydantic",
+        "documentation": {}
+    },
+    {
+        "label": "HttpUrl",
+        "importPath": "pydantic",
+        "description": "pydantic",
+        "isExtraImport": true,
+        "detail": "pydantic",
+        "documentation": {}
+    },
+    {
+        "label": "CONFIGURABLE_KEYS",
+        "importPath": "app.runtime_settings",
+        "description": "app.runtime_settings",
+        "isExtraImport": true,
+        "detail": "app.runtime_settings",
+        "documentation": {}
+    },
+    {
+        "label": "get_all_settings",
+        "importPath": "app.runtime_settings",
+        "description": "app.runtime_settings",
+        "isExtraImport": true,
+        "detail": "app.runtime_settings",
+        "documentation": {}
+    },
+    {
+        "label": "get_setting_raw",
+        "importPath": "app.runtime_settings",
+        "description": "app.runtime_settings",
+        "isExtraImport": true,
+        "detail": "app.runtime_settings",
+        "documentation": {}
+    },
+    {
+        "label": "set_setting",
+        "importPath": "app.runtime_settings",
+        "description": "app.runtime_settings",
+        "isExtraImport": true,
+        "detail": "app.runtime_settings",
+        "documentation": {}
+    },
+    {
+        "label": "get_setting",
+        "importPath": "app.runtime_settings",
+        "description": "app.runtime_settings",
+        "isExtraImport": true,
+        "detail": "app.runtime_settings",
+        "documentation": {}
+    },
+    {
+        "label": "run_scrape",
+        "importPath": "app.scraper.worker",
+        "description": "app.scraper.worker",
+        "isExtraImport": true,
+        "detail": "app.scraper.worker",
+        "documentation": {}
+    },
+    {
+        "label": "ThreadPoolExecutor",
+        "importPath": "concurrent.futures",
+        "description": "concurrent.futures",
+        "isExtraImport": true,
+        "detail": "concurrent.futures",
+        "documentation": {}
+    },
+    {
+        "label": "ThreadPoolExecutor",
+        "importPath": "concurrent.futures",
+        "description": "concurrent.futures",
+        "isExtraImport": true,
+        "detail": "concurrent.futures",
+        "documentation": {}
+    },
+    {
+        "label": "as_completed",
+        "importPath": "concurrent.futures",
+        "description": "concurrent.futures",
+        "isExtraImport": true,
+        "detail": "concurrent.futures",
+        "documentation": {}
+    },
+    {
+        "label": "trafilatura",
+        "kind": 6,
+        "isExtraImport": true,
+        "importPath": "trafilatura",
+        "description": "trafilatura",
+        "detail": "trafilatura",
+        "documentation": {}
+    },
+    {
+        "label": "urljoin",
+        "importPath": "urllib.parse",
+        "description": "urllib.parse",
+        "isExtraImport": true,
+        "detail": "urllib.parse",
+        "documentation": {}
+    },
+    {
+        "label": "urlparse",
+        "importPath": "urllib.parse",
+        "description": "urllib.parse",
+        "isExtraImport": true,
+        "detail": "urllib.parse",
+        "documentation": {}
+    },
+    {
+        "label": "urlparse",
+        "importPath": "urllib.parse",
+        "description": "urllib.parse",
+        "isExtraImport": true,
+        "detail": "urllib.parse",
+        "documentation": {}
+    },
+    {
+        "label": "urljoin",
+        "importPath": "urllib.parse",
+        "description": "urllib.parse",
+        "isExtraImport": true,
+        "detail": "urllib.parse",
+        "documentation": {}
+    },
+    {
+        "label": "urlparse",
+        "importPath": "urllib.parse",
+        "description": "urllib.parse",
+        "isExtraImport": true,
+        "detail": "urllib.parse",
+        "documentation": {}
+    },
+    {
+        "label": "datetime",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "datetime",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "timezone",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "datetime",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "timezone",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "datetime",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "datetime",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "datetime",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "timezone",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "xml.etree.ElementTree",
+        "kind": 6,
+        "isExtraImport": true,
+        "importPath": "xml.etree.ElementTree",
+        "description": "xml.etree.ElementTree",
+        "detail": "xml.etree.ElementTree",
+        "documentation": {}
+    },
+    {
+        "label": "parsedate_to_datetime",
+        "importPath": "email.utils",
+        "description": "email.utils",
+        "isExtraImport": true,
+        "detail": "email.utils",
+        "documentation": {}
+    },
+    {
+        "label": "parsedate_to_datetime",
+        "importPath": "email.utils",
+        "description": "email.utils",
+        "isExtraImport": true,
+        "detail": "email.utils",
+        "documentation": {}
+    },
+    {
+        "label": "AsyncIOScheduler",
+        "importPath": "apscheduler.schedulers.asyncio",
+        "description": "apscheduler.schedulers.asyncio",
+        "isExtraImport": true,
+        "detail": "apscheduler.schedulers.asyncio",
+        "documentation": {}
+    },
+    {
+        "label": "CronTrigger",
+        "importPath": "apscheduler.triggers.cron",
+        "description": "apscheduler.triggers.cron",
+        "isExtraImport": true,
+        "detail": "apscheduler.triggers.cron",
+        "documentation": {}
+    },
+    {
+        "label": "io",
+        "kind": 6,
+        "isExtraImport": true,
+        "importPath": "io",
+        "description": "io",
+        "detail": "io",
+        "documentation": {}
+    },
+    {
+        "label": "fetch_articles_content_batch",
+        "importPath": "app.scraper.content_fetcher",
+        "description": "app.scraper.content_fetcher",
+        "isExtraImport": true,
+        "detail": "app.scraper.content_fetcher",
+        "documentation": {}
+    },
+    {
+        "label": "fetch_articles_from_feed",
+        "importPath": "app.scraper.rss_parser",
+        "description": "app.scraper.rss_parser",
+        "isExtraImport": true,
+        "detail": "app.scraper.rss_parser",
+        "documentation": {}
+    },
+    {
+        "label": "BaseSettings",
+        "importPath": "pydantic_settings",
+        "description": "pydantic_settings",
+        "isExtraImport": true,
+        "detail": "pydantic_settings",
+        "documentation": {}
+    },
+    {
+        "label": "asynccontextmanager",
+        "importPath": "contextlib",
+        "description": "contextlib",
+        "isExtraImport": true,
+        "detail": "contextlib",
+        "documentation": {}
+    },
+    {
+        "label": "CORSMiddleware",
+        "importPath": "fastapi.middleware.cors",
+        "description": "fastapi.middleware.cors",
+        "isExtraImport": true,
+        "detail": "fastapi.middleware.cors",
+        "documentation": {}
+    },
+    {
+        "label": "articles",
+        "importPath": "app.api",
+        "description": "app.api",
+        "isExtraImport": true,
+        "detail": "app.api",
+        "documentation": {}
+    },
+    {
+        "label": "portals",
+        "importPath": "app.api",
+        "description": "app.api",
+        "isExtraImport": true,
+        "detail": "app.api",
+        "documentation": {}
+    },
+    {
+        "label": "runs",
+        "importPath": "app.api",
+        "description": "app.api",
+        "isExtraImport": true,
+        "detail": "app.api",
+        "documentation": {}
+    },
+    {
+        "label": "system",
+        "importPath": "app.api",
+        "description": "app.api",
+        "isExtraImport": true,
+        "detail": "app.api",
+        "documentation": {}
+    },
+    {
+        "label": "settings",
+        "importPath": "app.api",
+        "description": "app.api",
+        "isExtraImport": true,
+        "detail": "app.api",
+        "documentation": {}
+    },
+    {
         "label": "json",
         "kind": 6,
         "isExtraImport": true,
@@ -18,30 +1476,12 @@
         "documentation": {}
     },
     {
-        "label": "re",
-        "kind": 6,
-        "isExtraImport": true,
-        "importPath": "re",
-        "description": "re",
-        "detail": "re",
-        "documentation": {}
-    },
-    {
         "label": "shutil",
         "kind": 6,
         "isExtraImport": true,
         "importPath": "shutil",
         "description": "shutil",
         "detail": "shutil",
-        "documentation": {}
-    },
-    {
-        "label": "sys",
-        "kind": 6,
-        "isExtraImport": true,
-        "importPath": "sys",
-        "description": "sys",
-        "detail": "sys",
         "documentation": {}
     },
     {
@@ -63,94 +1503,12 @@
         "documentation": {}
     },
     {
-        "label": "xml.etree.ElementTree",
-        "kind": 6,
-        "isExtraImport": true,
-        "importPath": "xml.etree.ElementTree",
-        "description": "xml.etree.ElementTree",
-        "detail": "xml.etree.ElementTree",
-        "documentation": {}
-    },
-    {
-        "label": "ThreadPoolExecutor",
-        "importPath": "concurrent.futures",
-        "description": "concurrent.futures",
-        "isExtraImport": true,
-        "detail": "concurrent.futures",
-        "documentation": {}
-    },
-    {
-        "label": "as_completed",
-        "importPath": "concurrent.futures",
-        "description": "concurrent.futures",
-        "isExtraImport": true,
-        "detail": "concurrent.futures",
-        "documentation": {}
-    },
-    {
-        "label": "datetime",
-        "importPath": "datetime",
-        "description": "datetime",
-        "isExtraImport": true,
-        "detail": "datetime",
-        "documentation": {}
-    },
-    {
-        "label": "timezone",
-        "importPath": "datetime",
-        "description": "datetime",
-        "isExtraImport": true,
-        "detail": "datetime",
-        "documentation": {}
-    },
-    {
-        "label": "parsedate_to_datetime",
-        "importPath": "email.utils",
-        "description": "email.utils",
-        "isExtraImport": true,
-        "detail": "email.utils",
-        "documentation": {}
-    },
-    {
-        "label": "Path",
-        "importPath": "pathlib",
-        "description": "pathlib",
-        "isExtraImport": true,
-        "detail": "pathlib",
-        "documentation": {}
-    },
-    {
-        "label": "urljoin",
-        "importPath": "urllib.parse",
-        "description": "urllib.parse",
-        "isExtraImport": true,
-        "detail": "urllib.parse",
-        "documentation": {}
-    },
-    {
-        "label": "urlparse",
-        "importPath": "urllib.parse",
-        "description": "urllib.parse",
-        "isExtraImport": true,
-        "detail": "urllib.parse",
-        "documentation": {}
-    },
-    {
         "label": "requests",
         "kind": 6,
         "isExtraImport": true,
         "importPath": "requests",
         "description": "requests",
         "detail": "requests",
-        "documentation": {}
-    },
-    {
-        "label": "trafilatura",
-        "kind": 6,
-        "isExtraImport": true,
-        "importPath": "trafilatura",
-        "description": "trafilatura",
-        "detail": "trafilatura",
         "documentation": {}
     },
     {
@@ -167,6 +1525,627 @@
         "description": "urllib3.util.retry",
         "isExtraImport": true,
         "detail": "urllib3.util.retry",
+        "documentation": {}
+    },
+    {
+        "label": "upgrade",
+        "kind": 2,
+        "importPath": "backend.alembic.versions.001_initial_schema",
+        "description": "backend.alembic.versions.001_initial_schema",
+        "peekOfCode": "def upgrade() -> None:\n    # pg_trgm extension for fuzzy text search\n    op.execute(\"CREATE EXTENSION IF NOT EXISTS pg_trgm\")\n    op.create_table(\n        \"portals\",\n        sa.Column(\"id\", sa.Integer, primary_key=True),\n        sa.Column(\"name\", sa.String(100), unique=True, nullable=False),\n        sa.Column(\"base_url\", sa.String(500), nullable=False),\n        sa.Column(\"feed_url\", sa.String(500)),\n        sa.Column(\"is_active\", sa.Boolean, default=True),",
+        "detail": "backend.alembic.versions.001_initial_schema",
+        "documentation": {}
+    },
+    {
+        "label": "downgrade",
+        "kind": 2,
+        "importPath": "backend.alembic.versions.001_initial_schema",
+        "description": "backend.alembic.versions.001_initial_schema",
+        "peekOfCode": "def downgrade() -> None:\n    op.drop_table(\"notification_config\")\n    op.drop_table(\"scrape_run_portals\")\n    op.drop_table(\"scrape_runs\")\n    op.drop_table(\"entities\")\n    op.drop_table(\"articles\")\n    op.drop_table(\"portals\")\n    op.execute(\"DROP EXTENSION IF EXISTS pg_trgm\")",
+        "detail": "backend.alembic.versions.001_initial_schema",
+        "documentation": {}
+    },
+    {
+        "label": "upgrade",
+        "kind": 2,
+        "importPath": "backend.alembic.versions.002_add_app_settings",
+        "description": "backend.alembic.versions.002_add_app_settings",
+        "peekOfCode": "def upgrade() -> None:\n    op.create_table(\n        \"app_settings\",\n        sa.Column(\"key\", sa.String(100), primary_key=True),\n        sa.Column(\"value\", sa.Text, nullable=False),\n    )\ndef downgrade() -> None:\n    op.drop_table(\"app_settings\")",
+        "detail": "backend.alembic.versions.002_add_app_settings",
+        "documentation": {}
+    },
+    {
+        "label": "downgrade",
+        "kind": 2,
+        "importPath": "backend.alembic.versions.002_add_app_settings",
+        "description": "backend.alembic.versions.002_add_app_settings",
+        "peekOfCode": "def downgrade() -> None:\n    op.drop_table(\"app_settings\")",
+        "detail": "backend.alembic.versions.002_add_app_settings",
+        "documentation": {}
+    },
+    {
+        "label": "run_migrations_offline",
+        "kind": 2,
+        "importPath": "backend.alembic.env",
+        "description": "backend.alembic.env",
+        "peekOfCode": "def run_migrations_offline() -> None:\n    url = config.get_main_option(\"sqlalchemy.url\")\n    context.configure(url=url, target_metadata=target_metadata, literal_binds=True)\n    with context.begin_transaction():\n        context.run_migrations()\ndef do_run_migrations(connection):\n    context.configure(connection=connection, target_metadata=target_metadata)\n    with context.begin_transaction():\n        context.run_migrations()\nasync def run_async_migrations():",
+        "detail": "backend.alembic.env",
+        "documentation": {}
+    },
+    {
+        "label": "do_run_migrations",
+        "kind": 2,
+        "importPath": "backend.alembic.env",
+        "description": "backend.alembic.env",
+        "peekOfCode": "def do_run_migrations(connection):\n    context.configure(connection=connection, target_metadata=target_metadata)\n    with context.begin_transaction():\n        context.run_migrations()\nasync def run_async_migrations():\n    connectable = async_engine_from_config(\n        config.get_section(config.config_ini_section, {}),\n        prefix=\"sqlalchemy.\",\n        poolclass=pool.NullPool,\n    )",
+        "detail": "backend.alembic.env",
+        "documentation": {}
+    },
+    {
+        "label": "run_migrations_online",
+        "kind": 2,
+        "importPath": "backend.alembic.env",
+        "description": "backend.alembic.env",
+        "peekOfCode": "def run_migrations_online() -> None:\n    asyncio.run(run_async_migrations())\nif context.is_offline_mode():\n    run_migrations_offline()\nelse:\n    run_migrations_online()",
+        "detail": "backend.alembic.env",
+        "documentation": {}
+    },
+    {
+        "label": "config",
+        "kind": 5,
+        "importPath": "backend.alembic.env",
+        "description": "backend.alembic.env",
+        "peekOfCode": "config = context.config\nconfig.set_main_option(\"sqlalchemy.url\", settings.database_url)\nif config.config_file_name is not None:\n    fileConfig(config.config_file_name)\ntarget_metadata = Base.metadata\ndef run_migrations_offline() -> None:\n    url = config.get_main_option(\"sqlalchemy.url\")\n    context.configure(url=url, target_metadata=target_metadata, literal_binds=True)\n    with context.begin_transaction():\n        context.run_migrations()",
+        "detail": "backend.alembic.env",
+        "documentation": {}
+    },
+    {
+        "label": "target_metadata",
+        "kind": 5,
+        "importPath": "backend.alembic.env",
+        "description": "backend.alembic.env",
+        "peekOfCode": "target_metadata = Base.metadata\ndef run_migrations_offline() -> None:\n    url = config.get_main_option(\"sqlalchemy.url\")\n    context.configure(url=url, target_metadata=target_metadata, literal_binds=True)\n    with context.begin_transaction():\n        context.run_migrations()\ndef do_run_migrations(connection):\n    context.configure(connection=connection, target_metadata=target_metadata)\n    with context.begin_transaction():\n        context.run_migrations()",
+        "detail": "backend.alembic.env",
+        "documentation": {}
+    },
+    {
+        "label": "router",
+        "kind": 5,
+        "importPath": "backend.app.api.articles",
+        "description": "backend.app.api.articles",
+        "peekOfCode": "router = APIRouter()\n@router.get(\"\", response_model=ArticleList)\nasync def list_articles(\n    page: int = Query(1, ge=1),\n    page_size: int = Query(20, ge=1, le=100),\n    portal_id: int | None = None,\n    search: str | None = None,\n    category: str | None = None,\n    entity_type: str | None = None,\n    entity_text: str | None = None,",
+        "detail": "backend.app.api.articles",
+        "documentation": {}
+    },
+    {
+        "label": "router",
+        "kind": 5,
+        "importPath": "backend.app.api.portals",
+        "description": "backend.app.api.portals",
+        "peekOfCode": "router = APIRouter()\n@router.get(\"\", response_model=list[PortalOut])\nasync def list_portals(db: AsyncSession = Depends(get_db)):\n    result = await db.execute(select(Portal).order_by(Portal.name))\n    return result.scalars().all()\n@router.post(\"\", response_model=PortalOut, status_code=201)\nasync def add_portal(body: PortalCreate, db: AsyncSession = Depends(get_db)):\n    from urllib.parse import urlparse\n    parsed = urlparse(body.url)\n    base_url = f\"{parsed.scheme}://{parsed.netloc}\"",
+        "detail": "backend.app.api.portals",
+        "documentation": {}
+    },
+    {
+        "label": "router",
+        "kind": 5,
+        "importPath": "backend.app.api.runs",
+        "description": "backend.app.api.runs",
+        "peekOfCode": "router = APIRouter()\n@router.get(\"\", response_model=ScrapeRunList)\nasync def list_runs(\n    page: int = Query(1, ge=1),\n    page_size: int = Query(20, ge=1, le=100),\n    db: AsyncSession = Depends(get_db),\n):\n    count_q = select(func.count(ScrapeRun.id))\n    total = (await db.execute(count_q)).scalar() or 0\n    q = (",
+        "detail": "backend.app.api.runs",
+        "documentation": {}
+    },
+    {
+        "label": "SettingsOut",
+        "kind": 6,
+        "importPath": "backend.app.api.settings",
+        "description": "backend.app.api.settings",
+        "peekOfCode": "class SettingsOut(BaseModel):\n    scrape_cron_hour: str = \"\"\n    scrape_cron_minute: str = \"\"\n    discord_webhook_url: str = \"\"\n    smtp_email: str = \"\"\n    smtp_password: str = \"\"\n    smtp_to: str = \"\"\nclass SettingsUpdate(BaseModel):\n    scrape_cron_hour: str | None = None\n    scrape_cron_minute: str | None = None",
+        "detail": "backend.app.api.settings",
+        "documentation": {}
+    },
+    {
+        "label": "SettingsUpdate",
+        "kind": 6,
+        "importPath": "backend.app.api.settings",
+        "description": "backend.app.api.settings",
+        "peekOfCode": "class SettingsUpdate(BaseModel):\n    scrape_cron_hour: str | None = None\n    scrape_cron_minute: str | None = None\n    discord_webhook_url: str | None = None\n    smtp_email: str | None = None\n    smtp_password: str | None = None\n    smtp_to: str | None = None\nclass TestResult(BaseModel):\n    ok: bool\n    message: str",
+        "detail": "backend.app.api.settings",
+        "documentation": {}
+    },
+    {
+        "label": "TestResult",
+        "kind": 6,
+        "importPath": "backend.app.api.settings",
+        "description": "backend.app.api.settings",
+        "peekOfCode": "class TestResult(BaseModel):\n    ok: bool\n    message: str\nclass TestDiscordBody(BaseModel):\n    webhook_url: str | None = None\nclass TestEmailBody(BaseModel):\n    smtp_email: str | None = None\n    smtp_password: str | None = None\n    smtp_to: str | None = None\n# ---------------------------------------------------------------------------",
+        "detail": "backend.app.api.settings",
+        "documentation": {}
+    },
+    {
+        "label": "TestDiscordBody",
+        "kind": 6,
+        "importPath": "backend.app.api.settings",
+        "description": "backend.app.api.settings",
+        "peekOfCode": "class TestDiscordBody(BaseModel):\n    webhook_url: str | None = None\nclass TestEmailBody(BaseModel):\n    smtp_email: str | None = None\n    smtp_password: str | None = None\n    smtp_to: str | None = None\n# ---------------------------------------------------------------------------\n# GET / PUT settings\n# ---------------------------------------------------------------------------\n@router.get(\"\", response_model=SettingsOut)",
+        "detail": "backend.app.api.settings",
+        "documentation": {}
+    },
+    {
+        "label": "TestEmailBody",
+        "kind": 6,
+        "importPath": "backend.app.api.settings",
+        "description": "backend.app.api.settings",
+        "peekOfCode": "class TestEmailBody(BaseModel):\n    smtp_email: str | None = None\n    smtp_password: str | None = None\n    smtp_to: str | None = None\n# ---------------------------------------------------------------------------\n# GET / PUT settings\n# ---------------------------------------------------------------------------\n@router.get(\"\", response_model=SettingsOut)\nasync def read_settings(db: AsyncSession = Depends(get_db)):\n    \"\"\"Return all configurable settings (sensitive values masked).\"\"\"",
+        "detail": "backend.app.api.settings",
+        "documentation": {}
+    },
+    {
+        "label": "router",
+        "kind": 5,
+        "importPath": "backend.app.api.settings",
+        "description": "backend.app.api.settings",
+        "peekOfCode": "router = APIRouter()\nlogger = logging.getLogger(\"coonet.settings\")\n# ---------------------------------------------------------------------------\n# Models\n# ---------------------------------------------------------------------------\nclass SettingsOut(BaseModel):\n    scrape_cron_hour: str = \"\"\n    scrape_cron_minute: str = \"\"\n    discord_webhook_url: str = \"\"\n    smtp_email: str = \"\"",
+        "detail": "backend.app.api.settings",
+        "documentation": {}
+    },
+    {
+        "label": "logger",
+        "kind": 5,
+        "importPath": "backend.app.api.settings",
+        "description": "backend.app.api.settings",
+        "peekOfCode": "logger = logging.getLogger(\"coonet.settings\")\n# ---------------------------------------------------------------------------\n# Models\n# ---------------------------------------------------------------------------\nclass SettingsOut(BaseModel):\n    scrape_cron_hour: str = \"\"\n    scrape_cron_minute: str = \"\"\n    discord_webhook_url: str = \"\"\n    smtp_email: str = \"\"\n    smtp_password: str = \"\"",
+        "detail": "backend.app.api.settings",
+        "documentation": {}
+    },
+    {
+        "label": "_DISCORD_WEBHOOK_RE",
+        "kind": 5,
+        "importPath": "backend.app.api.settings",
+        "description": "backend.app.api.settings",
+        "peekOfCode": "_DISCORD_WEBHOOK_RE = re.compile(\n    r\"^https://discord(?:app)?\\.com/api/webhooks/\\d+/.+$\"\n)\n@router.post(\"/test-discord\", response_model=TestResult)\nasync def test_discord(body: TestDiscordBody, db: AsyncSession = Depends(get_db)):\n    \"\"\"Validate and ping a Discord webhook. Uses saved URL if none provided.\"\"\"\n    url = body.webhook_url\n    # If caller sent the masked placeholder (or nothing), resolve from DB\n    if not url or url.startswith(\"••••\"):\n        url = await get_setting_raw(db, \"discord_webhook_url\")",
+        "detail": "backend.app.api.settings",
+        "documentation": {}
+    },
+    {
+        "label": "_EMAIL_RE",
+        "kind": 5,
+        "importPath": "backend.app.api.settings",
+        "description": "backend.app.api.settings",
+        "peekOfCode": "_EMAIL_RE = re.compile(r\"^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$\")\n@router.post(\"/test-email\", response_model=TestResult)\nasync def test_email(body: TestEmailBody, db: AsyncSession = Depends(get_db)):\n    \"\"\"Validate SMTP settings and send a test email. Auto-discovers SMTP host from email domain.\"\"\"\n    async def _resolve(key: str, provided: str | None) -> str:\n        if provided and not provided.startswith(\"••••\"):\n            return provided\n        return await get_setting_raw(db, key)\n    email = await _resolve(\"smtp_email\", body.smtp_email)\n    password = await _resolve(\"smtp_password\", body.smtp_password)",
+        "detail": "backend.app.api.settings",
+        "documentation": {}
+    },
+    {
+        "label": "router",
+        "kind": 5,
+        "importPath": "backend.app.api.system",
+        "description": "backend.app.api.system",
+        "peekOfCode": "router = APIRouter()\n@router.get(\"/health\", response_model=HealthResponse)\nasync def health(db: AsyncSession = Depends(get_db)):\n    portals = (await db.execute(select(func.count(Portal.id)))).scalar() or 0\n    articles = (await db.execute(select(func.count(Article.id)))).scalar() or 0\n    return HealthResponse(status=\"ok\", portals=portals, articles=articles)\n@router.get(\"/stats/articles-by-portal\")\nasync def articles_by_portal(db: AsyncSession = Depends(get_db)):\n    \"\"\"Article counts per portal for bar chart.\"\"\"\n    q = (",
+        "detail": "backend.app.api.system",
+        "documentation": {}
+    },
+    {
+        "label": "_client",
+        "kind": 5,
+        "importPath": "backend.app.scraper.content_fetcher",
+        "description": "backend.app.scraper.content_fetcher",
+        "peekOfCode": "_client = httpx.AsyncClient(\n    timeout=15,\n    headers={\"User-Agent\": \"Mozilla/5.0\"},\n    follow_redirects=True,\n)\n_executor = ThreadPoolExecutor(max_workers=8)\ndef _extract_sync(html: str) -> str:\n    \"\"\"Run trafilatura extraction (CPU-bound) synchronously.\"\"\"\n    text = trafilatura.extract(html, include_comments=False, include_tables=False)\n    return text if text and len(text) > 50 else \"\"",
+        "detail": "backend.app.scraper.content_fetcher",
+        "documentation": {}
+    },
+    {
+        "label": "_executor",
+        "kind": 5,
+        "importPath": "backend.app.scraper.content_fetcher",
+        "description": "backend.app.scraper.content_fetcher",
+        "peekOfCode": "_executor = ThreadPoolExecutor(max_workers=8)\ndef _extract_sync(html: str) -> str:\n    \"\"\"Run trafilatura extraction (CPU-bound) synchronously.\"\"\"\n    text = trafilatura.extract(html, include_comments=False, include_tables=False)\n    return text if text and len(text) > 50 else \"\"\nasync def fetch_article_content(url: str) -> str:\n    \"\"\"Extract full article text with fallback.\"\"\"\n    loop = asyncio.get_event_loop()\n    # Attempt 1: trafilatura's own fetcher (in thread pool — it's blocking)\n    try:",
+        "detail": "backend.app.scraper.content_fetcher",
+        "documentation": {}
+    },
+    {
+        "label": "COMMON_FEED_PATHS",
+        "kind": 5,
+        "importPath": "backend.app.scraper.feed_discovery",
+        "description": "backend.app.scraper.feed_discovery",
+        "peekOfCode": "COMMON_FEED_PATHS = [\n    \"/rss\", \"/feed\", \"/rss.xml\", \"/feed.xml\", \"/feeds/rss\",\n    \"/feeds/najnovije.xml\", \"/feeds/latest\", \"/atom.xml\", \"/index.xml\",\n]\n_client = httpx.AsyncClient(\n    timeout=15,\n    headers={\"User-Agent\": \"NewsBot/1.0\"},\n    follow_redirects=True,\n)\ndef _is_valid_rss(text: str) -> bool:",
+        "detail": "backend.app.scraper.feed_discovery",
+        "documentation": {}
+    },
+    {
+        "label": "_client",
+        "kind": 5,
+        "importPath": "backend.app.scraper.feed_discovery",
+        "description": "backend.app.scraper.feed_discovery",
+        "peekOfCode": "_client = httpx.AsyncClient(\n    timeout=15,\n    headers={\"User-Agent\": \"NewsBot/1.0\"},\n    follow_redirects=True,\n)\ndef _is_valid_rss(text: str) -> bool:\n    return bool(text.strip()) and (\n        \"<rss\" in text[:500] or \"<feed\" in text[:500] or \"<atom\" in text[:500]\n    )\nasync def _try_feed_url(url: str) -> str | None:",
+        "detail": "backend.app.scraper.feed_discovery",
+        "documentation": {}
+    },
+    {
+        "label": "extract_entities",
+        "kind": 2,
+        "importPath": "backend.app.scraper.ner_pipeline",
+        "description": "backend.app.scraper.ner_pipeline",
+        "peekOfCode": "def extract_entities(text: str) -> list[dict]:\n    \"\"\"Extract named entities from text, lemmatized and deduplicated.\"\"\"\n    if not text or len(text) < 20:\n        return []\n    nlp = _get_nlp()\n    max_len = 100_000\n    if len(text) > max_len:\n        text = text[:max_len]\n    doc = nlp(text)\n    entities = []",
+        "detail": "backend.app.scraper.ner_pipeline",
+        "documentation": {}
+    },
+    {
+        "label": "logger",
+        "kind": 5,
+        "importPath": "backend.app.scraper.ner_pipeline",
+        "description": "backend.app.scraper.ner_pipeline",
+        "peekOfCode": "logger = logging.getLogger(\"scraper.ner\")\n# Lazy-loaded spaCy model\n_nlp = None\ndef _get_nlp():\n    global _nlp\n    if _nlp is None:\n        import spacy\n        try:\n            _nlp = spacy.load(\"hr_core_news_lg\")\n            logger.info(\"Loaded spaCy model: hr_core_news_lg\")",
+        "detail": "backend.app.scraper.ner_pipeline",
+        "documentation": {}
+    },
+    {
+        "label": "_nlp",
+        "kind": 5,
+        "importPath": "backend.app.scraper.ner_pipeline",
+        "description": "backend.app.scraper.ner_pipeline",
+        "peekOfCode": "_nlp = None\ndef _get_nlp():\n    global _nlp\n    if _nlp is None:\n        import spacy\n        try:\n            _nlp = spacy.load(\"hr_core_news_lg\")\n            logger.info(\"Loaded spaCy model: hr_core_news_lg\")\n        except OSError:\n            try:",
+        "detail": "backend.app.scraper.ner_pipeline",
+        "documentation": {}
+    },
+    {
+        "label": "logger",
+        "kind": 5,
+        "importPath": "backend.app.scraper.notifier",
+        "description": "backend.app.scraper.notifier",
+        "peekOfCode": "logger = logging.getLogger(\"scraper.notifier\")\nasync def _get_notifier_settings() -> dict[str, str]:\n    \"\"\"Load notification settings from DB (with env fallback).\"\"\"\n    from app.database import async_session\n    from app.runtime_settings import get_setting_raw\n    async with async_session() as db:\n        keys = [\"discord_webhook_url\", \"smtp_email\", \"smtp_password\", \"smtp_to\"]\n        return {k: await get_setting_raw(db, k) for k in keys}\ndef _format_run_summary(run: ScrapeRun) -> tuple[str, str]:\n    \"\"\"Returns (subject, body) for a notification.\"\"\"",
+        "detail": "backend.app.scraper.notifier",
+        "documentation": {}
+    },
+    {
+        "label": "parse_rss_date",
+        "kind": 2,
+        "importPath": "backend.app.scraper.rss_parser",
+        "description": "backend.app.scraper.rss_parser",
+        "peekOfCode": "def parse_rss_date(date_str: str) -> datetime | None:\n    if not date_str:\n        return None\n    date_str = date_str.strip()\n    try:\n        return parsedate_to_datetime(date_str)\n    except Exception:\n        pass\n    for fmt in [\n        \"%Y-%m-%dT%H:%M:%S%z\",",
+        "detail": "backend.app.scraper.rss_parser",
+        "documentation": {}
+    },
+    {
+        "label": "MEDIA_EXTENSIONS",
+        "kind": 5,
+        "importPath": "backend.app.scraper.rss_parser",
+        "description": "backend.app.scraper.rss_parser",
+        "peekOfCode": "MEDIA_EXTENSIONS = {\".mp4\", \".mp3\", \".wav\", \".avi\", \".mov\", \".pdf\", \".jpg\", \".png\", \".gif\"}\n_client = httpx.AsyncClient(\n    timeout=15,\n    headers={\"User-Agent\": \"NewsBot/1.0\"},\n    follow_redirects=True,\n)\ndef parse_rss_date(date_str: str) -> datetime | None:\n    if not date_str:\n        return None\n    date_str = date_str.strip()",
+        "detail": "backend.app.scraper.rss_parser",
+        "documentation": {}
+    },
+    {
+        "label": "_client",
+        "kind": 5,
+        "importPath": "backend.app.scraper.rss_parser",
+        "description": "backend.app.scraper.rss_parser",
+        "peekOfCode": "_client = httpx.AsyncClient(\n    timeout=15,\n    headers={\"User-Agent\": \"NewsBot/1.0\"},\n    follow_redirects=True,\n)\ndef parse_rss_date(date_str: str) -> datetime | None:\n    if not date_str:\n        return None\n    date_str = date_str.strip()\n    try:",
+        "detail": "backend.app.scraper.rss_parser",
+        "documentation": {}
+    },
+    {
+        "label": "start_scheduler",
+        "kind": 2,
+        "importPath": "backend.app.scraper.scheduler",
+        "description": "backend.app.scraper.scheduler",
+        "peekOfCode": "def start_scheduler():\n    \"\"\"Start the APScheduler with cron trigger from settings.\"\"\"\n    trigger = CronTrigger(\n        hour=settings.scrape_cron_hour,\n        minute=settings.scrape_cron_minute,\n    )\n    scheduler.add_job(\n        scheduled_scrape,\n        trigger=trigger,\n        id=\"main_scrape\",",
+        "detail": "backend.app.scraper.scheduler",
+        "documentation": {}
+    },
+    {
+        "label": "stop_scheduler",
+        "kind": 2,
+        "importPath": "backend.app.scraper.scheduler",
+        "description": "backend.app.scraper.scheduler",
+        "peekOfCode": "def stop_scheduler():\n    if scheduler.running:\n        scheduler.shutdown(wait=False)\n        logger.info(\"Scheduler stopped\")",
+        "detail": "backend.app.scraper.scheduler",
+        "documentation": {}
+    },
+    {
+        "label": "logger",
+        "kind": 5,
+        "importPath": "backend.app.scraper.scheduler",
+        "description": "backend.app.scraper.scheduler",
+        "peekOfCode": "logger = logging.getLogger(\"scraper.scheduler\")\nscheduler = AsyncIOScheduler()\nasync def scheduled_scrape():\n    \"\"\"Called by APScheduler on cron schedule.\"\"\"\n    from app.scraper.worker import run_scrape\n    from app.scraper.notifier import notify_run_result\n    logger.info(\"Scheduled scrape starting...\")\n    async with async_session() as db:\n        try:\n            run = await run_scrape(db, trigger=\"scheduled\")",
+        "detail": "backend.app.scraper.scheduler",
+        "documentation": {}
+    },
+    {
+        "label": "scheduler",
+        "kind": 5,
+        "importPath": "backend.app.scraper.scheduler",
+        "description": "backend.app.scraper.scheduler",
+        "peekOfCode": "scheduler = AsyncIOScheduler()\nasync def scheduled_scrape():\n    \"\"\"Called by APScheduler on cron schedule.\"\"\"\n    from app.scraper.worker import run_scrape\n    from app.scraper.notifier import notify_run_result\n    logger.info(\"Scheduled scrape starting...\")\n    async with async_session() as db:\n        try:\n            run = await run_scrape(db, trigger=\"scheduled\")\n            await notify_run_result(run)",
+        "detail": "backend.app.scraper.scheduler",
+        "documentation": {}
+    },
+    {
+        "label": "logger",
+        "kind": 5,
+        "importPath": "backend.app.scraper.worker",
+        "description": "backend.app.scraper.worker",
+        "peekOfCode": "logger = logging.getLogger(\"scraper.worker\")\nasync def run_scrape(\n    db: AsyncSession,\n    portal_name: str | None = None,\n    fetch_all: bool = False,\n    trigger: str = \"manual\",\n) -> ScrapeRun:\n    \"\"\"Execute a scrape run. Returns the ScrapeRun record.\"\"\"\n    # Get portals to scrape\n    q = select(Portal).where(Portal.is_active == True)",
+        "detail": "backend.app.scraper.worker",
+        "documentation": {}
+    },
+    {
+        "label": "Settings",
+        "kind": 6,
+        "importPath": "backend.app.config",
+        "description": "backend.app.config",
+        "peekOfCode": "class Settings(BaseSettings):\n    database_url: str = \"postgresql+asyncpg://newscraper:newscraper_dev@db:5432/newscraper\"\n    secret_key: str = \"change-me\"\n    cors_origins: str = \"http://localhost:3000\"\n    scrape_cron_hour: str = \"*/1\"\n    scrape_cron_minute: str = \"0\"\n    smtp_email: str = \"\"\n    smtp_password: str = \"\"\n    smtp_to: str = \"\"\n    discord_webhook_url: str = \"\"",
+        "detail": "backend.app.config",
+        "documentation": {}
+    },
+    {
+        "label": "settings",
+        "kind": 5,
+        "importPath": "backend.app.config",
+        "description": "backend.app.config",
+        "peekOfCode": "settings = Settings()",
+        "detail": "backend.app.config",
+        "documentation": {}
+    },
+    {
+        "label": "engine",
+        "kind": 5,
+        "importPath": "backend.app.database",
+        "description": "backend.app.database",
+        "peekOfCode": "engine = create_async_engine(settings.database_url, echo=False, pool_size=10, max_overflow=20)\nasync_session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)\nasync def get_db():\n    async with async_session() as session:\n        yield session",
+        "detail": "backend.app.database",
+        "documentation": {}
+    },
+    {
+        "label": "async_session",
+        "kind": 5,
+        "importPath": "backend.app.database",
+        "description": "backend.app.database",
+        "peekOfCode": "async_session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)\nasync def get_db():\n    async with async_session() as session:\n        yield session",
+        "detail": "backend.app.database",
+        "documentation": {}
+    },
+    {
+        "label": "logger",
+        "kind": 5,
+        "importPath": "backend.app.main",
+        "description": "backend.app.main",
+        "peekOfCode": "logger = logging.getLogger(\"coonet\")\n@asynccontextmanager\nasync def lifespan(app: FastAPI):\n    # Startup: run migrations, seed, start scheduler\n    await _run_migrations()\n    await _seed_portals()\n    from app.scraper.scheduler import start_scheduler, stop_scheduler\n    start_scheduler()\n    yield\n    # Shutdown",
+        "detail": "backend.app.main",
+        "documentation": {}
+    },
+    {
+        "label": "app",
+        "kind": 5,
+        "importPath": "backend.app.main",
+        "description": "backend.app.main",
+        "peekOfCode": "app = FastAPI(\n    title=\"CooNet API\",\n    version=\"0.1.0\",\n    lifespan=lifespan,\n)\napp.add_middleware(\n    CORSMiddleware,\n    allow_origins=settings.cors_origins.split(\",\"),\n    allow_credentials=True,\n    allow_methods=[\"*\"],",
+        "detail": "backend.app.main",
+        "documentation": {}
+    },
+    {
+        "label": "Base",
+        "kind": 6,
+        "importPath": "backend.app.models",
+        "description": "backend.app.models",
+        "peekOfCode": "class Base(DeclarativeBase):\n    pass\nclass Portal(Base):\n    __tablename__ = \"portals\"\n    id: Mapped[int] = mapped_column(primary_key=True)\n    name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)\n    base_url: Mapped[str] = mapped_column(String(500), nullable=False)\n    feed_url: Mapped[str | None] = mapped_column(String(500))\n    is_active: Mapped[bool] = mapped_column(Boolean, default=True)\n    last_scraped: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))",
+        "detail": "backend.app.models",
+        "documentation": {}
+    },
+    {
+        "label": "Portal",
+        "kind": 6,
+        "importPath": "backend.app.models",
+        "description": "backend.app.models",
+        "peekOfCode": "class Portal(Base):\n    __tablename__ = \"portals\"\n    id: Mapped[int] = mapped_column(primary_key=True)\n    name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)\n    base_url: Mapped[str] = mapped_column(String(500), nullable=False)\n    feed_url: Mapped[str | None] = mapped_column(String(500))\n    is_active: Mapped[bool] = mapped_column(Boolean, default=True)\n    last_scraped: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))\n    created_at: Mapped[datetime] = mapped_column(\n        DateTime(timezone=True), server_default=func.now()",
+        "detail": "backend.app.models",
+        "documentation": {}
+    },
+    {
+        "label": "Article",
+        "kind": 6,
+        "importPath": "backend.app.models",
+        "description": "backend.app.models",
+        "peekOfCode": "class Article(Base):\n    __tablename__ = \"articles\"\n    id: Mapped[int] = mapped_column(primary_key=True)\n    portal_id: Mapped[int] = mapped_column(ForeignKey(\"portals.id\", ondelete=\"CASCADE\"), nullable=False)\n    title: Mapped[str] = mapped_column(Text, nullable=False)\n    url: Mapped[str] = mapped_column(String(1000), unique=True, nullable=False)\n    published: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))\n    category: Mapped[str | None] = mapped_column(String(200))\n    summary: Mapped[str | None] = mapped_column(Text)\n    content: Mapped[str | None] = mapped_column(Text)",
+        "detail": "backend.app.models",
+        "documentation": {}
+    },
+    {
+        "label": "Entity",
+        "kind": 6,
+        "importPath": "backend.app.models",
+        "description": "backend.app.models",
+        "peekOfCode": "class Entity(Base):\n    __tablename__ = \"entities\"\n    id: Mapped[int] = mapped_column(primary_key=True)\n    article_id: Mapped[int] = mapped_column(\n        ForeignKey(\"articles.id\", ondelete=\"CASCADE\"), nullable=False\n    )\n    entity_type: Mapped[str] = mapped_column(String(50), nullable=False)\n    entity_text: Mapped[str] = mapped_column(String(500), nullable=False)\n    start_char: Mapped[int | None] = mapped_column(Integer)\n    end_char: Mapped[int | None] = mapped_column(Integer)",
+        "detail": "backend.app.models",
+        "documentation": {}
+    },
+    {
+        "label": "ScrapeRun",
+        "kind": 6,
+        "importPath": "backend.app.models",
+        "description": "backend.app.models",
+        "peekOfCode": "class ScrapeRun(Base):\n    __tablename__ = \"scrape_runs\"\n    id: Mapped[int] = mapped_column(primary_key=True)\n    started_at: Mapped[datetime] = mapped_column(\n        DateTime(timezone=True), server_default=func.now()\n    )\n    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))\n    status: Mapped[str] = mapped_column(String(20), default=\"running\")\n    trigger: Mapped[str] = mapped_column(String(20), default=\"scheduled\")\n    total_portals: Mapped[int] = mapped_column(Integer, default=0)",
+        "detail": "backend.app.models",
+        "documentation": {}
+    },
+    {
+        "label": "ScrapeRunPortal",
+        "kind": 6,
+        "importPath": "backend.app.models",
+        "description": "backend.app.models",
+        "peekOfCode": "class ScrapeRunPortal(Base):\n    __tablename__ = \"scrape_run_portals\"\n    id: Mapped[int] = mapped_column(primary_key=True)\n    run_id: Mapped[int] = mapped_column(\n        ForeignKey(\"scrape_runs.id\", ondelete=\"CASCADE\"), nullable=False\n    )\n    portal_id: Mapped[int] = mapped_column(ForeignKey(\"portals.id\", ondelete=\"CASCADE\"), nullable=False)\n    status: Mapped[str | None] = mapped_column(String(20))\n    articles_found: Mapped[int] = mapped_column(Integer, default=0)\n    articles_new: Mapped[int] = mapped_column(Integer, default=0)",
+        "detail": "backend.app.models",
+        "documentation": {}
+    },
+    {
+        "label": "NotificationConfig",
+        "kind": 6,
+        "importPath": "backend.app.models",
+        "description": "backend.app.models",
+        "peekOfCode": "class NotificationConfig(Base):\n    __tablename__ = \"notification_config\"\n    id: Mapped[int] = mapped_column(primary_key=True)\n    type: Mapped[str] = mapped_column(String(20), nullable=False)\n    config: Mapped[dict] = mapped_column(JSONB, nullable=False)\n    is_active: Mapped[bool] = mapped_column(Boolean, default=True)\n    notify_on: Mapped[list[str]] = mapped_column(\n        ARRAY(String), default=[\"failure\"]\n    )\nclass AppSetting(Base):",
+        "detail": "backend.app.models",
+        "documentation": {}
+    },
+    {
+        "label": "AppSetting",
+        "kind": 6,
+        "importPath": "backend.app.models",
+        "description": "backend.app.models",
+        "peekOfCode": "class AppSetting(Base):\n    \"\"\"Key-value runtime settings that override env defaults.\"\"\"\n    __tablename__ = \"app_settings\"\n    key: Mapped[str] = mapped_column(String(100), primary_key=True)\n    value: Mapped[str] = mapped_column(Text, nullable=False)",
+        "detail": "backend.app.models",
+        "documentation": {}
+    },
+    {
+        "label": "SENSITIVE_KEYS",
+        "kind": 5,
+        "importPath": "backend.app.runtime_settings",
+        "description": "backend.app.runtime_settings",
+        "peekOfCode": "SENSITIVE_KEYS = {\"smtp_password\", \"discord_webhook_url\"}\ndef _env_default(key: str) -> str:\n    \"\"\"Get the env/default value for a setting key.\"\"\"\n    field = CONFIGURABLE_KEYS.get(key)\n    if field and hasattr(env_settings, field):\n        return str(getattr(env_settings, field))\n    return \"\"\nasync def get_setting(db: AsyncSession, key: str) -> str:\n    \"\"\"Get a single setting value: DB override → env default.\"\"\"\n    row = await db.execute(select(AppSetting.value).where(AppSetting.key == key))",
+        "detail": "backend.app.runtime_settings",
+        "documentation": {}
+    },
+    {
+        "label": "PortalCreate",
+        "kind": 6,
+        "importPath": "backend.app.schemas",
+        "description": "backend.app.schemas",
+        "peekOfCode": "class PortalCreate(BaseModel):\n    url: str\nclass PortalOut(BaseModel):\n    id: int\n    name: str\n    base_url: str\n    feed_url: str | None\n    is_active: bool\n    last_scraped: datetime | None\n    created_at: datetime",
+        "detail": "backend.app.schemas",
+        "documentation": {}
+    },
+    {
+        "label": "PortalOut",
+        "kind": 6,
+        "importPath": "backend.app.schemas",
+        "description": "backend.app.schemas",
+        "peekOfCode": "class PortalOut(BaseModel):\n    id: int\n    name: str\n    base_url: str\n    feed_url: str | None\n    is_active: bool\n    last_scraped: datetime | None\n    created_at: datetime\n    model_config = {\"from_attributes\": True}\nclass PortalToggle(BaseModel):",
+        "detail": "backend.app.schemas",
+        "documentation": {}
+    },
+    {
+        "label": "PortalToggle",
+        "kind": 6,
+        "importPath": "backend.app.schemas",
+        "description": "backend.app.schemas",
+        "peekOfCode": "class PortalToggle(BaseModel):\n    is_active: bool\n# ── Article schemas ──────────────────────────────────\nclass EntityOut(BaseModel):\n    id: int\n    entity_type: str\n    entity_text: str\n    model_config = {\"from_attributes\": True}\nclass ArticleOut(BaseModel):\n    id: int",
+        "detail": "backend.app.schemas",
+        "documentation": {}
+    },
+    {
+        "label": "EntityOut",
+        "kind": 6,
+        "importPath": "backend.app.schemas",
+        "description": "backend.app.schemas",
+        "peekOfCode": "class EntityOut(BaseModel):\n    id: int\n    entity_type: str\n    entity_text: str\n    model_config = {\"from_attributes\": True}\nclass ArticleOut(BaseModel):\n    id: int\n    portal_id: int\n    portal_name: str | None = None\n    title: str",
+        "detail": "backend.app.schemas",
+        "documentation": {}
+    },
+    {
+        "label": "ArticleOut",
+        "kind": 6,
+        "importPath": "backend.app.schemas",
+        "description": "backend.app.schemas",
+        "peekOfCode": "class ArticleOut(BaseModel):\n    id: int\n    portal_id: int\n    portal_name: str | None = None\n    title: str\n    url: str\n    published: datetime | None\n    category: str | None\n    summary: str | None\n    content: str | None",
+        "detail": "backend.app.schemas",
+        "documentation": {}
+    },
+    {
+        "label": "ArticleList",
+        "kind": 6,
+        "importPath": "backend.app.schemas",
+        "description": "backend.app.schemas",
+        "peekOfCode": "class ArticleList(BaseModel):\n    items: list[ArticleOut]\n    total: int\n    page: int\n    page_size: int\n# ── Scrape run schemas ──────────────────────────────\nclass ScrapeRunPortalOut(BaseModel):\n    id: int\n    portal_id: int\n    portal_name: str | None = None",
+        "detail": "backend.app.schemas",
+        "documentation": {}
+    },
+    {
+        "label": "ScrapeRunPortalOut",
+        "kind": 6,
+        "importPath": "backend.app.schemas",
+        "description": "backend.app.schemas",
+        "peekOfCode": "class ScrapeRunPortalOut(BaseModel):\n    id: int\n    portal_id: int\n    portal_name: str | None = None\n    status: str | None\n    articles_found: int\n    articles_new: int\n    content_fetched: int\n    error_message: str | None\n    log_output: str | None",
+        "detail": "backend.app.schemas",
+        "documentation": {}
+    },
+    {
+        "label": "ScrapeRunOut",
+        "kind": 6,
+        "importPath": "backend.app.schemas",
+        "description": "backend.app.schemas",
+        "peekOfCode": "class ScrapeRunOut(BaseModel):\n    id: int\n    started_at: datetime\n    finished_at: datetime | None\n    status: str\n    trigger: str\n    total_portals: int\n    total_articles: int\n    total_errors: int\n    summary: str | None",
+        "detail": "backend.app.schemas",
+        "documentation": {}
+    },
+    {
+        "label": "ScrapeRunList",
+        "kind": 6,
+        "importPath": "backend.app.schemas",
+        "description": "backend.app.schemas",
+        "peekOfCode": "class ScrapeRunList(BaseModel):\n    items: list[ScrapeRunOut]\n    total: int\n    page: int\n    page_size: int\n# ── Notification schemas ────────────────────────────\nclass NotificationConfigCreate(BaseModel):\n    type: str\n    config: dict\n    is_active: bool = True",
+        "detail": "backend.app.schemas",
+        "documentation": {}
+    },
+    {
+        "label": "NotificationConfigCreate",
+        "kind": 6,
+        "importPath": "backend.app.schemas",
+        "description": "backend.app.schemas",
+        "peekOfCode": "class NotificationConfigCreate(BaseModel):\n    type: str\n    config: dict\n    is_active: bool = True\n    notify_on: list[str] = [\"failure\"]\nclass NotificationConfigOut(BaseModel):\n    id: int\n    type: str\n    config: dict\n    is_active: bool",
+        "detail": "backend.app.schemas",
+        "documentation": {}
+    },
+    {
+        "label": "NotificationConfigOut",
+        "kind": 6,
+        "importPath": "backend.app.schemas",
+        "description": "backend.app.schemas",
+        "peekOfCode": "class NotificationConfigOut(BaseModel):\n    id: int\n    type: str\n    config: dict\n    is_active: bool\n    notify_on: list[str]\n    model_config = {\"from_attributes\": True}\n# ── Entity facets ────────────────────────────────────\nclass EntityFacet(BaseModel):\n    entity_type: str",
+        "detail": "backend.app.schemas",
+        "documentation": {}
+    },
+    {
+        "label": "EntityFacet",
+        "kind": 6,
+        "importPath": "backend.app.schemas",
+        "description": "backend.app.schemas",
+        "peekOfCode": "class EntityFacet(BaseModel):\n    entity_type: str\n    entity_text: str\n    count: int\nclass EntityFacetList(BaseModel):\n    facets: list[EntityFacet]\n# ── System ───────────────────────────────────────────\nclass ScrapeRequest(BaseModel):\n    portal_name: str | None = None\n    fetch_all: bool = False",
+        "detail": "backend.app.schemas",
+        "documentation": {}
+    },
+    {
+        "label": "EntityFacetList",
+        "kind": 6,
+        "importPath": "backend.app.schemas",
+        "description": "backend.app.schemas",
+        "peekOfCode": "class EntityFacetList(BaseModel):\n    facets: list[EntityFacet]\n# ── System ───────────────────────────────────────────\nclass ScrapeRequest(BaseModel):\n    portal_name: str | None = None\n    fetch_all: bool = False\nclass HealthResponse(BaseModel):\n    status: str\n    portals: int\n    articles: int",
+        "detail": "backend.app.schemas",
+        "documentation": {}
+    },
+    {
+        "label": "ScrapeRequest",
+        "kind": 6,
+        "importPath": "backend.app.schemas",
+        "description": "backend.app.schemas",
+        "peekOfCode": "class ScrapeRequest(BaseModel):\n    portal_name: str | None = None\n    fetch_all: bool = False\nclass HealthResponse(BaseModel):\n    status: str\n    portals: int\n    articles: int",
+        "detail": "backend.app.schemas",
+        "documentation": {}
+    },
+    {
+        "label": "HealthResponse",
+        "kind": 6,
+        "importPath": "backend.app.schemas",
+        "description": "backend.app.schemas",
+        "peekOfCode": "class HealthResponse(BaseModel):\n    status: str\n    portals: int\n    articles: int",
+        "detail": "backend.app.schemas",
+        "documentation": {}
+    },
+    {
+        "label": "PORTALS",
+        "kind": 5,
+        "importPath": "backend.seed",
+        "description": "backend.seed",
+        "peekOfCode": "PORTALS = [\n    {\"name\": \"index.hr\",       \"base_url\": \"https://www.index.hr\",      \"feed_url\": \"https://www.index.hr/rss\"},\n    {\"name\": \"24sata.hr\",      \"base_url\": \"https://www.24sata.hr\",     \"feed_url\": \"https://www.24sata.hr/feeds/najnovije.xml\"},\n    {\"name\": \"jutarnji.hr\",    \"base_url\": \"https://www.jutarnji.hr\",   \"feed_url\": \"https://www.jutarnji.hr/feed\"},\n    {\"name\": \"dnevnik.hr\",     \"base_url\": \"https://dnevnik.hr\",        \"feed_url\": \"https://dnevnik.hr/rss\"},\n    {\"name\": \"vijesti.hrt.hr\", \"base_url\": \"https://vijesti.hrt.hr\",    \"feed_url\": \"https://vijesti.hrt.hr/feed.xml\"},\n    {\"name\": \"net.hr\",         \"base_url\": \"https://net.hr\",            \"feed_url\": \"https://net.hr/feed\"},\n    {\"name\": \"n1info.hr\",      \"base_url\": \"https://n1info.hr\",         \"feed_url\": \"https://n1info.hr/feed\"},\n    {\"name\": \"vecernji.hr\",    \"base_url\": \"https://www.vecernji.hr\",   \"feed_url\": \"https://www.vecernji.hr/feeds/latest\"},\n    {\"name\": \"glasistre.hr\",   \"base_url\": \"https://www.glasistre.hr\",  \"feed_url\": \"https://www.glasistre.hr/rss.xml\"},",
+        "detail": "backend.seed",
         "documentation": {}
     },
     {

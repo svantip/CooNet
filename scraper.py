@@ -1,5 +1,5 @@
 """
-Smart multi-portal news scraper.
+CooNet — Smart multi-portal news scraper.
 
 Discovers RSS feeds automatically (with LLM assist via Ollama), then uses
 them for fast incremental scraping based on timestamps. Full article text
