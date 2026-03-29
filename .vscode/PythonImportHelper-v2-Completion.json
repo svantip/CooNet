@@ -40,6 +40,22 @@
         "documentation": {}
     },
     {
+        "label": "Union",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "op",
+        "importPath": "alembic",
+        "description": "alembic",
+        "isExtraImport": true,
+        "detail": "alembic",
+        "documentation": {}
+    },
+    {
         "label": "op",
         "importPath": "alembic",
         "description": "alembic",
@@ -186,6 +202,22 @@
     },
     {
         "label": "select",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "select",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "func",
         "importPath": "sqlalchemy",
         "description": "sqlalchemy",
         "isExtraImport": true,
@@ -707,6 +739,30 @@
         "documentation": {}
     },
     {
+        "label": "Article",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "Entity",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
+        "label": "Portal",
+        "importPath": "app.models",
+        "description": "app.models",
+        "isExtraImport": true,
+        "detail": "app.models",
+        "documentation": {}
+    },
+    {
         "label": "AppSetting",
         "importPath": "app.models",
         "description": "app.models",
@@ -987,6 +1043,22 @@
         "documentation": {}
     },
     {
+        "label": "load_only",
+        "importPath": "sqlalchemy.orm",
+        "description": "sqlalchemy.orm",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.orm",
+        "documentation": {}
+    },
+    {
+        "label": "selectinload",
+        "importPath": "sqlalchemy.orm",
+        "description": "sqlalchemy.orm",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.orm",
+        "documentation": {}
+    },
+    {
         "label": "DeclarativeBase",
         "importPath": "sqlalchemy.orm",
         "description": "sqlalchemy.orm",
@@ -1052,6 +1124,14 @@
     },
     {
         "label": "get_db",
+        "importPath": "app.database",
+        "description": "app.database",
+        "isExtraImport": true,
+        "detail": "app.database",
+        "documentation": {}
+    },
+    {
+        "label": "async_session",
         "importPath": "app.database",
         "description": "app.database",
         "isExtraImport": true,
@@ -1171,7 +1251,7 @@
         "documentation": {}
     },
     {
-        "label": "discover_feed",
+        "label": "discover_all",
         "importPath": "app.scraper.feed_discovery",
         "description": "app.scraper.feed_discovery",
         "isExtraImport": true,
@@ -1180,6 +1260,14 @@
     },
     {
         "label": "discover_feed",
+        "importPath": "app.scraper.feed_discovery",
+        "description": "app.scraper.feed_discovery",
+        "isExtraImport": true,
+        "detail": "app.scraper.feed_discovery",
+        "documentation": {}
+    },
+    {
+        "label": "discover_sitemap",
         "importPath": "app.scraper.feed_discovery",
         "description": "app.scraper.feed_discovery",
         "isExtraImport": true,
@@ -1431,6 +1519,22 @@
         "documentation": {}
     },
     {
+        "label": "reprocess_all_entities",
+        "importPath": "app.scraper.ner_pipeline",
+        "description": "app.scraper.ner_pipeline",
+        "isExtraImport": true,
+        "detail": "app.scraper.ner_pipeline",
+        "documentation": {}
+    },
+    {
+        "label": "process_article_ner",
+        "importPath": "app.scraper.ner_pipeline",
+        "description": "app.scraper.ner_pipeline",
+        "isExtraImport": true,
+        "detail": "app.scraper.ner_pipeline",
+        "documentation": {}
+    },
+    {
         "label": "ThreadPoolExecutor",
         "importPath": "concurrent.futures",
         "description": "concurrent.futures",
@@ -1529,6 +1633,46 @@
     },
     {
         "label": "datetime",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "timezone",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "datetime",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "timezone",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "datetime",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "timedelta",
         "importPath": "datetime",
         "description": "datetime",
         "isExtraImport": true,
@@ -1689,37 +1833,11 @@
         "documentation": {}
     },
     {
-        "label": "io",
-        "kind": 6,
+        "label": "parse_rss_date",
+        "importPath": "app.scraper.rss_parser",
+        "description": "app.scraper.rss_parser",
         "isExtraImport": true,
-        "importPath": "io",
-        "description": "io",
-        "detail": "io",
-        "documentation": {}
-    },
-    {
-        "label": "traceback",
-        "kind": 6,
-        "isExtraImport": true,
-        "importPath": "traceback",
-        "description": "traceback",
-        "detail": "traceback",
-        "documentation": {}
-    },
-    {
-        "label": "fetch_articles_content_batch",
-        "importPath": "app.scraper.content_fetcher",
-        "description": "app.scraper.content_fetcher",
-        "isExtraImport": true,
-        "detail": "app.scraper.content_fetcher",
-        "documentation": {}
-    },
-    {
-        "label": "process_article_ner",
-        "importPath": "app.scraper.ner_pipeline",
-        "description": "app.scraper.ner_pipeline",
-        "isExtraImport": true,
-        "detail": "app.scraper.ner_pipeline",
+        "detail": "app.scraper.rss_parser",
         "documentation": {}
     },
     {
@@ -1760,6 +1878,48 @@
         "description": "app.scraper.rss_parser",
         "isExtraImport": true,
         "detail": "app.scraper.rss_parser",
+        "documentation": {}
+    },
+    {
+        "label": "io",
+        "kind": 6,
+        "isExtraImport": true,
+        "importPath": "io",
+        "description": "io",
+        "detail": "io",
+        "documentation": {}
+    },
+    {
+        "label": "traceback",
+        "kind": 6,
+        "isExtraImport": true,
+        "importPath": "traceback",
+        "description": "traceback",
+        "detail": "traceback",
+        "documentation": {}
+    },
+    {
+        "label": "fetch_articles_content_batch",
+        "importPath": "app.scraper.content_fetcher",
+        "description": "app.scraper.content_fetcher",
+        "isExtraImport": true,
+        "detail": "app.scraper.content_fetcher",
+        "documentation": {}
+    },
+    {
+        "label": "fetch_articles_from_sitemap",
+        "importPath": "app.scraper.sitemap_parser",
+        "description": "app.scraper.sitemap_parser",
+        "isExtraImport": true,
+        "detail": "app.scraper.sitemap_parser",
+        "documentation": {}
+    },
+    {
+        "label": "verify_sitemap",
+        "importPath": "app.scraper.sitemap_parser",
+        "description": "app.scraper.sitemap_parser",
+        "isExtraImport": true,
+        "detail": "app.scraper.sitemap_parser",
         "documentation": {}
     },
     {
@@ -1824,6 +1984,22 @@
         "description": "app.api",
         "isExtraImport": true,
         "detail": "app.api",
+        "documentation": {}
+    },
+    {
+        "label": "mcp",
+        "importPath": "app.mcp_server",
+        "description": "app.mcp_server",
+        "isExtraImport": true,
+        "detail": "app.mcp_server",
+        "documentation": {}
+    },
+    {
+        "label": "FastMCP",
+        "importPath": "fastmcp",
+        "description": "fastmcp",
+        "isExtraImport": true,
+        "detail": "fastmcp",
         "documentation": {}
     },
     {
@@ -2030,6 +2206,24 @@
         "documentation": {}
     },
     {
+        "label": "upgrade",
+        "kind": 2,
+        "importPath": "backend.alembic.versions.003_add_sitemap_support",
+        "description": "backend.alembic.versions.003_add_sitemap_support",
+        "peekOfCode": "def upgrade() -> None:\n    op.add_column(\"portals\", sa.Column(\"sitemap_url\", sa.String(500)))\n    op.add_column(\"portals\", sa.Column(\"feed_type\", sa.String(20), server_default=\"rss\"))\ndef downgrade() -> None:\n    op.drop_column(\"portals\", \"feed_type\")\n    op.drop_column(\"portals\", \"sitemap_url\")",
+        "detail": "backend.alembic.versions.003_add_sitemap_support",
+        "documentation": {}
+    },
+    {
+        "label": "downgrade",
+        "kind": 2,
+        "importPath": "backend.alembic.versions.003_add_sitemap_support",
+        "description": "backend.alembic.versions.003_add_sitemap_support",
+        "peekOfCode": "def downgrade() -> None:\n    op.drop_column(\"portals\", \"feed_type\")\n    op.drop_column(\"portals\", \"sitemap_url\")",
+        "detail": "backend.alembic.versions.003_add_sitemap_support",
+        "documentation": {}
+    },
+    {
         "label": "run_migrations_offline",
         "kind": 2,
         "importPath": "backend.alembic.env",
@@ -2080,6 +2274,15 @@
         "importPath": "backend.app.api.articles",
         "description": "backend.app.api.articles",
         "peekOfCode": "router = APIRouter()\n@router.get(\"\", response_model=ArticleList)\nasync def list_articles(\n    page: int = Query(1, ge=1),\n    page_size: int = Query(20, ge=1, le=100),\n    portal_id: int | None = None,\n    search: str | None = None,\n    category: str | None = None,\n    entity_type: str | None = None,\n    entity_text: str | None = None,",
+        "detail": "backend.app.api.articles",
+        "documentation": {}
+    },
+    {
+        "label": "_ALLOWED_ENTITY_TYPES",
+        "kind": 5,
+        "importPath": "backend.app.api.articles",
+        "description": "backend.app.api.articles",
+        "peekOfCode": "_ALLOWED_ENTITY_TYPES = (\"PER\", \"ORG\", \"LOC\")\n@router.get(\"/entities/facets\", response_model=EntityFacetList)\nasync def entity_facets(\n    entity_type: str | None = None,\n    search: str | None = None,\n    limit: int = Query(10, ge=1, le=100),\n    db: AsyncSession = Depends(get_db),\n):\n    q = (\n        select(Entity.entity_type, Entity.entity_text, func.count().label(\"count\"))",
         "detail": "backend.app.api.articles",
         "documentation": {}
     },
@@ -2223,7 +2426,16 @@
         "kind": 5,
         "importPath": "backend.app.scraper.feed_discovery",
         "description": "backend.app.scraper.feed_discovery",
-        "peekOfCode": "_client = httpx.AsyncClient(\n    timeout=15,\n    headers={\"User-Agent\": \"NewsBot/1.0\"},\n    follow_redirects=True,\n)\ndef _is_valid_rss(text: str) -> bool:\n    return bool(text.strip()) and (\n        \"<rss\" in text[:500] or \"<feed\" in text[:500] or \"<atom\" in text[:500]\n    )\nasync def _try_feed_url(url: str) -> str | None:",
+        "peekOfCode": "_client = httpx.AsyncClient(\n    timeout=15,\n    headers={\"User-Agent\": \"NewsBot/1.0\"},\n    follow_redirects=True,\n)\ndef _is_valid_rss(text: str) -> bool:\n    return bool(text.strip()) and (\n        \"<rss\" in text[:500] or \"<feed\" in text[:500] or \"<atom\" in text[:500]\n    )\ndef _is_valid_news_sitemap(text: str) -> bool:",
+        "detail": "backend.app.scraper.feed_discovery",
+        "documentation": {}
+    },
+    {
+        "label": "COMMON_SITEMAP_PATHS",
+        "kind": 5,
+        "importPath": "backend.app.scraper.feed_discovery",
+        "description": "backend.app.scraper.feed_discovery",
+        "peekOfCode": "COMMON_SITEMAP_PATHS = [\n    \"/news-sitemap.xml\", \"/sitemap-news.xml\",\n    \"/sitemap/sitemap_news_1.xml\", \"/sitemaps/articles-news.xml\",\n]\nasync def discover_sitemap(base_url: str) -> tuple[str | None, str]:\n    \"\"\"Discover a Google News sitemap. Returns (sitemap_url, discovery_method).\"\"\"\n    # Strategy 1: robots.txt\n    sitemap = await discover_sitemap_from_robots(base_url)\n    if sitemap:\n        return sitemap, \"robots_txt\"",
         "detail": "backend.app.scraper.feed_discovery",
         "documentation": {}
     },
@@ -2232,7 +2444,7 @@
         "kind": 2,
         "importPath": "backend.app.scraper.ner_pipeline",
         "description": "backend.app.scraper.ner_pipeline",
-        "peekOfCode": "def extract_entities(text: str) -> list[dict]:\n    \"\"\"Extract named entities from text, lemmatized and deduplicated.\"\"\"\n    if not text or len(text) < 20:\n        return []\n    nlp = _get_nlp()\n    max_len = 100_000\n    if len(text) > max_len:\n        text = text[:max_len]\n    doc = nlp(text)\n    entities = []",
+        "peekOfCode": "def extract_entities(text: str) -> list[dict]:\n    \"\"\"Extract named entities from text, normalized, ranked by frequency, capped.\"\"\"\n    if not text or len(text) < 20:\n        return []\n    nlp = _get_nlp()\n    max_len = 100_000\n    if len(text) > max_len:\n        text = text[:max_len]\n    doc = nlp(text)\n    # First pass: collect all valid entity occurrences and count frequency",
         "detail": "backend.app.scraper.ner_pipeline",
         "documentation": {}
     },
@@ -2241,7 +2453,79 @@
         "kind": 5,
         "importPath": "backend.app.scraper.ner_pipeline",
         "description": "backend.app.scraper.ner_pipeline",
-        "peekOfCode": "logger = logging.getLogger(\"scraper.ner\")\n# Lazy-loaded spaCy model\n_nlp = None\ndef _get_nlp():\n    global _nlp\n    if _nlp is None:\n        import spacy\n        try:\n            _nlp = spacy.load(\"hr_core_news_lg\")\n            logger.info(\"Loaded spaCy model: hr_core_news_lg\")",
+        "peekOfCode": "logger = logging.getLogger(\"scraper.ner\")\n# Only keep these spaCy entity types — MISC and DERIV_PER are too noisy\nALLOWED_ENTITY_TYPES = {\"PER\", \"ORG\", \"LOC\"}\n# Maximum entities to keep per article (ranked by mention frequency)\nMAX_ENTITIES_PER_ARTICLE = 15\n# Exact-match blocklist (lowercased): portal boilerplate, social platforms, news agencies\n# that appear as entities but carry no analytical value.\n_BLOCKLIST_EXACT = {\n    # Croatian portal boilerplate\n    \"izdvojeno\", \"pogledajte video\", \"pogledajte\", \"pročitajte više\",",
+        "detail": "backend.app.scraper.ner_pipeline",
+        "documentation": {}
+    },
+    {
+        "label": "ALLOWED_ENTITY_TYPES",
+        "kind": 5,
+        "importPath": "backend.app.scraper.ner_pipeline",
+        "description": "backend.app.scraper.ner_pipeline",
+        "peekOfCode": "ALLOWED_ENTITY_TYPES = {\"PER\", \"ORG\", \"LOC\"}\n# Maximum entities to keep per article (ranked by mention frequency)\nMAX_ENTITIES_PER_ARTICLE = 15\n# Exact-match blocklist (lowercased): portal boilerplate, social platforms, news agencies\n# that appear as entities but carry no analytical value.\n_BLOCKLIST_EXACT = {\n    # Croatian portal boilerplate\n    \"izdvojeno\", \"pogledajte video\", \"pogledajte\", \"pročitajte više\",\n    \"pročitajte\", \"foto\", \"video\", \"galerija\", \"vijest\", \"vijesti\",\n    \"hrt © hrvatska radiotelevizija\", \"vijest hrt-a\", \"hrt\",",
+        "detail": "backend.app.scraper.ner_pipeline",
+        "documentation": {}
+    },
+    {
+        "label": "MAX_ENTITIES_PER_ARTICLE",
+        "kind": 5,
+        "importPath": "backend.app.scraper.ner_pipeline",
+        "description": "backend.app.scraper.ner_pipeline",
+        "peekOfCode": "MAX_ENTITIES_PER_ARTICLE = 15\n# Exact-match blocklist (lowercased): portal boilerplate, social platforms, news agencies\n# that appear as entities but carry no analytical value.\n_BLOCKLIST_EXACT = {\n    # Croatian portal boilerplate\n    \"izdvojeno\", \"pogledajte video\", \"pogledajte\", \"pročitajte više\",\n    \"pročitajte\", \"foto\", \"video\", \"galerija\", \"vijest\", \"vijesti\",\n    \"hrt © hrvatska radiotelevizija\", \"vijest hrt-a\", \"hrt\",\n    \"opširnije\",\n    # Social media & tech platforms",
+        "detail": "backend.app.scraper.ner_pipeline",
+        "documentation": {}
+    },
+    {
+        "label": "_BLOCKLIST_EXACT",
+        "kind": 5,
+        "importPath": "backend.app.scraper.ner_pipeline",
+        "description": "backend.app.scraper.ner_pipeline",
+        "peekOfCode": "_BLOCKLIST_EXACT = {\n    # Croatian portal boilerplate\n    \"izdvojeno\", \"pogledajte video\", \"pogledajte\", \"pročitajte više\",\n    \"pročitajte\", \"foto\", \"video\", \"galerija\", \"vijest\", \"vijesti\",\n    \"hrt © hrvatska radiotelevizija\", \"vijest hrt-a\", \"hrt\",\n    \"opširnije\",\n    # Social media & tech platforms\n    \"facebook\", \"instagram\", \"twitter\", \"youtube\", \"tiktok\", \"linkedin\",\n    \"whatsapp\", \"telegram\", \"android\", \"ios\", \"iphone\", \"google\",\n    \"apple\", \"microsoft\", \"amazon\", \"netflix\",",
+        "detail": "backend.app.scraper.ner_pipeline",
+        "documentation": {}
+    },
+    {
+        "label": "_BLOCKLIST_PATTERNS",
+        "kind": 5,
+        "importPath": "backend.app.scraper.ner_pipeline",
+        "description": "backend.app.scraper.ner_pipeline",
+        "peekOfCode": "_BLOCKLIST_PATTERNS = [\n    re.compile(r\"^(©|®|™)\"),                       # copyright symbols\n    re.compile(r\"^\\d+[\\.,]\\d*\\s*%?$\"),             # pure numbers / percentages\n    re.compile(r\"^\\d{1,2}\\.\\s*\\w\"),                # \"1. something\" (list items)\n    re.compile(r\"http[s]?://\"),                     # URLs\n    re.compile(r\"^[A-ZŠĐČĆŽ\\s]{8,}$\"),            # ALL-CAPS strings ≥8 chars\n]\n# Minimum character length for an entity to be stored\n_MIN_ENTITY_LEN = 3\n# ---------------------------------------------------------------------------",
+        "detail": "backend.app.scraper.ner_pipeline",
+        "documentation": {}
+    },
+    {
+        "label": "_MIN_ENTITY_LEN",
+        "kind": 5,
+        "importPath": "backend.app.scraper.ner_pipeline",
+        "description": "backend.app.scraper.ner_pipeline",
+        "peekOfCode": "_MIN_ENTITY_LEN = 3\n# ---------------------------------------------------------------------------\n# Post-processing normalization\n# ---------------------------------------------------------------------------\n# Strip Croatian case suffixes from ALL-CAPS acronyms:\n# NATO-a → NATO, EU-a → EU, HDZ-a → HDZ, SAD-u → SAD, USKOK-a → USKOK\n_ACRONYM_SUFFIX_RE = re.compile(r\"^([A-ZŠĐČĆŽ]{2,})-[a-zšđčćž]+\\.?$\")\n# Known bad lemmas → canonical form (lowercased key → correct form)\n_CANONICAL_MAP = {\n    # Wrong lemmatizations from spaCy Croatian model",
+        "detail": "backend.app.scraper.ner_pipeline",
+        "documentation": {}
+    },
+    {
+        "label": "_ACRONYM_SUFFIX_RE",
+        "kind": 5,
+        "importPath": "backend.app.scraper.ner_pipeline",
+        "description": "backend.app.scraper.ner_pipeline",
+        "peekOfCode": "_ACRONYM_SUFFIX_RE = re.compile(r\"^([A-ZŠĐČĆŽ]{2,})-[a-zšđčćž]+\\.?$\")\n# Known bad lemmas → canonical form (lowercased key → correct form)\n_CANONICAL_MAP = {\n    # Wrong lemmatizations from spaCy Croatian model\n    \"dinam\": \"Dinamo\",\n    \"brazilo\": \"Brazil\",\n    \"donaldo trump\": \"Trump\",\n    \"donaldo trumpa\": \"Trump\",\n    \"donald trumpa\": \"Trump\",\n    \"donald trump\": \"Trump\",",
+        "detail": "backend.app.scraper.ner_pipeline",
+        "documentation": {}
+    },
+    {
+        "label": "_CANONICAL_MAP",
+        "kind": 5,
+        "importPath": "backend.app.scraper.ner_pipeline",
+        "description": "backend.app.scraper.ner_pipeline",
+        "peekOfCode": "_CANONICAL_MAP = {\n    # Wrong lemmatizations from spaCy Croatian model\n    \"dinam\": \"Dinamo\",\n    \"brazilo\": \"Brazil\",\n    \"donaldo trump\": \"Trump\",\n    \"donaldo trumpa\": \"Trump\",\n    \"donald trumpa\": \"Trump\",\n    \"donald trump\": \"Trump\",\n    \"orland\": \"Orlando\",\n    \"orlandu\": \"Orlando\",",
+        "detail": "backend.app.scraper.ner_pipeline",
+        "documentation": {}
+    },
+    {
+        "label": "_SYNONYM_MAP",
+        "kind": 5,
+        "importPath": "backend.app.scraper.ner_pipeline",
+        "description": "backend.app.scraper.ner_pipeline",
+        "peekOfCode": "_SYNONYM_MAP = {\n    \"sjedinjen država\": \"SAD\",\n    \"sjedinjene države\": \"SAD\",\n    \"amerika\": \"SAD\",\n    \"sad-a\": \"SAD\",\n    \"sad-u\": \"SAD\",\n    \"sad-om\": \"SAD\",\n    \"sad-a.\": \"SAD\",\n    \"uae-a\": \"UAE\",\n    \"uae-a.\": \"UAE\",",
         "detail": "backend.app.scraper.ner_pipeline",
         "documentation": {}
     },
@@ -2324,6 +2608,24 @@
         "description": "backend.app.scraper.scheduler",
         "peekOfCode": "scheduler = AsyncIOScheduler()\nasync def scheduled_scrape():\n    \"\"\"Called by APScheduler on cron schedule.\"\"\"\n    from app.scraper.worker import run_scrape\n    from app.scraper.notifier import notify_run_result\n    logger.info(\"Scheduled scrape starting...\")\n    async with async_session() as db:\n        try:\n            run = await run_scrape(db, trigger=\"scheduled\")\n            await notify_run_result(run)",
         "detail": "backend.app.scraper.scheduler",
+        "documentation": {}
+    },
+    {
+        "label": "_NS",
+        "kind": 5,
+        "importPath": "backend.app.scraper.sitemap_parser",
+        "description": "backend.app.scraper.sitemap_parser",
+        "peekOfCode": "_NS = {\n    \"sm\": \"http://www.sitemaps.org/schemas/sitemap/0.9\",\n    \"news\": \"http://www.google.com/schemas/sitemap-news/0.9\",\n}\n_client = httpx.AsyncClient(\n    timeout=15,\n    headers={\"User-Agent\": \"NewsBot/1.0\"},\n    follow_redirects=True,\n)\ndef _parse_sitemap_xml(content: bytes, since: datetime | None = None) -> list[dict]:",
+        "detail": "backend.app.scraper.sitemap_parser",
+        "documentation": {}
+    },
+    {
+        "label": "_client",
+        "kind": 5,
+        "importPath": "backend.app.scraper.sitemap_parser",
+        "description": "backend.app.scraper.sitemap_parser",
+        "peekOfCode": "_client = httpx.AsyncClient(\n    timeout=15,\n    headers={\"User-Agent\": \"NewsBot/1.0\"},\n    follow_redirects=True,\n)\ndef _parse_sitemap_xml(content: bytes, since: datetime | None = None) -> list[dict]:\n    try:\n        root = ET.fromstring(content)\n    except ET.ParseError:\n        return []",
+        "detail": "backend.app.scraper.sitemap_parser",
         "documentation": {}
     },
     {
@@ -2426,11 +2728,20 @@
         "documentation": {}
     },
     {
+        "label": "mcp",
+        "kind": 5,
+        "importPath": "backend.app.mcp_server",
+        "description": "backend.app.mcp_server",
+        "peekOfCode": "mcp = FastMCP(\"CooNet News Intelligence\")\n@mcp.tool()\nasync def get_stats() -> dict:\n    \"\"\"Get overall database statistics: total articles, portals, latest article date, and recent activity.\"\"\"\n    async with async_session() as db:\n        total_articles = (await db.execute(select(func.count(Article.id)))).scalar() or 0\n        total_portals = (await db.execute(select(func.count(Portal.id)))).scalar() or 0\n        active_portals = (\n            await db.execute(select(func.count(Portal.id)).where(Portal.is_active.is_(True)))\n        ).scalar() or 0",
+        "detail": "backend.app.mcp_server",
+        "documentation": {}
+    },
+    {
         "label": "Base",
         "kind": 6,
         "importPath": "backend.app.models",
         "description": "backend.app.models",
-        "peekOfCode": "class Base(DeclarativeBase):\n    pass\nclass Portal(Base):\n    __tablename__ = \"portals\"\n    id: Mapped[int] = mapped_column(primary_key=True)\n    name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)\n    base_url: Mapped[str] = mapped_column(String(500), nullable=False)\n    feed_url: Mapped[str | None] = mapped_column(String(500))\n    is_active: Mapped[bool] = mapped_column(Boolean, default=True)\n    last_scraped: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))",
+        "peekOfCode": "class Base(DeclarativeBase):\n    pass\nclass Portal(Base):\n    __tablename__ = \"portals\"\n    id: Mapped[int] = mapped_column(primary_key=True)\n    name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)\n    base_url: Mapped[str] = mapped_column(String(500), nullable=False)\n    feed_url: Mapped[str | None] = mapped_column(String(500))\n    sitemap_url: Mapped[str | None] = mapped_column(String(500))\n    feed_type: Mapped[str] = mapped_column(String(20), default=\"rss\")",
         "detail": "backend.app.models",
         "documentation": {}
     },
@@ -2439,7 +2750,7 @@
         "kind": 6,
         "importPath": "backend.app.models",
         "description": "backend.app.models",
-        "peekOfCode": "class Portal(Base):\n    __tablename__ = \"portals\"\n    id: Mapped[int] = mapped_column(primary_key=True)\n    name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)\n    base_url: Mapped[str] = mapped_column(String(500), nullable=False)\n    feed_url: Mapped[str | None] = mapped_column(String(500))\n    is_active: Mapped[bool] = mapped_column(Boolean, default=True)\n    last_scraped: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))\n    created_at: Mapped[datetime] = mapped_column(\n        DateTime(timezone=True), server_default=func.now()",
+        "peekOfCode": "class Portal(Base):\n    __tablename__ = \"portals\"\n    id: Mapped[int] = mapped_column(primary_key=True)\n    name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)\n    base_url: Mapped[str] = mapped_column(String(500), nullable=False)\n    feed_url: Mapped[str | None] = mapped_column(String(500))\n    sitemap_url: Mapped[str | None] = mapped_column(String(500))\n    feed_type: Mapped[str] = mapped_column(String(20), default=\"rss\")\n    is_active: Mapped[bool] = mapped_column(Boolean, default=True)\n    last_scraped: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))",
         "detail": "backend.app.models",
         "documentation": {}
     },
@@ -2511,7 +2822,7 @@
         "kind": 6,
         "importPath": "backend.app.schemas",
         "description": "backend.app.schemas",
-        "peekOfCode": "class PortalCreate(BaseModel):\n    url: str\nclass PortalOut(BaseModel):\n    id: int\n    name: str\n    base_url: str\n    feed_url: str | None\n    is_active: bool\n    last_scraped: datetime | None\n    created_at: datetime",
+        "peekOfCode": "class PortalCreate(BaseModel):\n    url: str\nclass PortalOut(BaseModel):\n    id: int\n    name: str\n    base_url: str\n    feed_url: str | None\n    sitemap_url: str | None\n    feed_type: str\n    is_active: bool",
         "detail": "backend.app.schemas",
         "documentation": {}
     },
@@ -2520,7 +2831,7 @@
         "kind": 6,
         "importPath": "backend.app.schemas",
         "description": "backend.app.schemas",
-        "peekOfCode": "class PortalOut(BaseModel):\n    id: int\n    name: str\n    base_url: str\n    feed_url: str | None\n    is_active: bool\n    last_scraped: datetime | None\n    created_at: datetime\n    model_config = {\"from_attributes\": True}\nclass PortalToggle(BaseModel):",
+        "peekOfCode": "class PortalOut(BaseModel):\n    id: int\n    name: str\n    base_url: str\n    feed_url: str | None\n    sitemap_url: str | None\n    feed_type: str\n    is_active: bool\n    last_scraped: datetime | None\n    created_at: datetime",
         "detail": "backend.app.schemas",
         "documentation": {}
     },
@@ -2826,7 +3137,7 @@
         "kind": 5,
         "importPath": "backend.seed",
         "description": "backend.seed",
-        "peekOfCode": "PORTALS = [\n    {\"name\": \"index.hr\",       \"base_url\": \"https://www.index.hr\",      \"feed_url\": \"https://www.index.hr/rss\"},\n    {\"name\": \"24sata.hr\",      \"base_url\": \"https://www.24sata.hr\",     \"feed_url\": \"https://www.24sata.hr/feeds/najnovije.xml\"},\n    {\"name\": \"jutarnji.hr\",    \"base_url\": \"https://www.jutarnji.hr\",   \"feed_url\": \"https://www.jutarnji.hr/feed\"},\n    {\"name\": \"dnevnik.hr\",     \"base_url\": \"https://dnevnik.hr\",        \"feed_url\": \"https://dnevnik.hr/rss\"},\n    {\"name\": \"vijesti.hrt.hr\", \"base_url\": \"https://vijesti.hrt.hr\",    \"feed_url\": \"https://vijesti.hrt.hr/feed.xml\"},\n    {\"name\": \"net.hr\",         \"base_url\": \"https://net.hr\",            \"feed_url\": \"https://net.hr/feed\"},\n    {\"name\": \"n1info.hr\",      \"base_url\": \"https://n1info.hr\",         \"feed_url\": \"https://n1info.hr/feed\"},\n    {\"name\": \"vecernji.hr\",    \"base_url\": \"https://www.vecernji.hr\",   \"feed_url\": \"https://www.vecernji.hr/feeds/latest\"},\n    {\"name\": \"glasistre.hr\",   \"base_url\": \"https://www.glasistre.hr\",  \"feed_url\": \"https://www.glasistre.hr/rss.xml\"},",
+        "peekOfCode": "PORTALS = [\n    {\"name\": \"index.hr\",       \"base_url\": \"https://www.index.hr\",      \"feed_url\": \"https://www.index.hr/rss\",                   \"sitemap_url\": None,                                               \"feed_type\": \"rss\"},\n    {\"name\": \"24sata.hr\",      \"base_url\": \"https://www.24sata.hr\",     \"feed_url\": \"https://www.24sata.hr/feeds/najnovije.xml\",   \"sitemap_url\": \"https://www.24sata.hr/news-sitemap.xml\",           \"feed_type\": \"sitemap\"},\n    {\"name\": \"jutarnji.hr\",    \"base_url\": \"https://www.jutarnji.hr\",   \"feed_url\": \"https://www.jutarnji.hr/feed\",                \"sitemap_url\": None,                                               \"feed_type\": \"rss\"},\n    {\"name\": \"dnevnik.hr\",     \"base_url\": \"https://dnevnik.hr\",        \"feed_url\": \"https://dnevnik.hr/rss\",                      \"sitemap_url\": \"https://dnevnik.hr/services/sitemaps/news\",        \"feed_type\": \"sitemap\"},\n    {\"name\": \"vijesti.hrt.hr\", \"base_url\": \"https://vijesti.hrt.hr\",    \"feed_url\": \"https://vijesti.hrt.hr/feed.xml\",             \"sitemap_url\": \"https://vijesti.hrt.hr/sitemaps/articles-news.xml\", \"feed_type\": \"sitemap\"},\n    {\"name\": \"net.hr\",         \"base_url\": \"https://net.hr\",            \"feed_url\": \"https://net.hr/feed\",                         \"sitemap_url\": \"https://net.hr/news-sitemap.xml\",                  \"feed_type\": \"sitemap\"},\n    {\"name\": \"n1info.hr\",      \"base_url\": \"https://n1info.hr\",         \"feed_url\": \"https://n1info.hr/feed\",                      \"sitemap_url\": \"https://n1info.hr/sitemap/sitemap_news_1.xml\",     \"feed_type\": \"sitemap\"},\n    {\"name\": \"vecernji.hr\",    \"base_url\": \"https://www.vecernji.hr\",   \"feed_url\": \"https://www.vecernji.hr/feeds/latest\",        \"sitemap_url\": None,                                               \"feed_type\": \"rss\"},\n    {\"name\": \"glasistre.hr\",   \"base_url\": \"https://www.glasistre.hr\",  \"feed_url\": \"https://www.glasistre.hr/rss.xml\",            \"sitemap_url\": None,                                               \"feed_type\": \"rss\"},",
         "detail": "backend.seed",
         "documentation": {}
     },

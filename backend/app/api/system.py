@@ -8,6 +8,7 @@ from app.database import get_db, async_session
 from app.models import Article, Entity, Portal, ScrapeRun
 from app.schemas import HealthResponse, ScrapeRequest
 from app.scraper.worker import run_scrape
+from app.scraper.ner_pipeline import reprocess_all_entities
 
 router = APIRouter()
 
@@ -70,6 +71,7 @@ async def entity_trends(
     days: int = Query(30, ge=1, le=90),
     entity_type: str | None = None,
     limit: int = Query(8, ge=1, le=20),
+    entities: str | None = None,  # comma-separated specific entity names to plot
     db: AsyncSession = Depends(get_db),
 ):
     """Top entity mention counts per day for trend charts."""
@@ -77,18 +79,27 @@ async def entity_trends(
 
     cutoff = datetime.now(timezone.utc) - timedelta(days=days)
 
-    # Step 1: find the top N entities by total mentions in the period
-    top_q = (
-        select(Entity.entity_text, func.count().label("total"))
-        .join(Article, Entity.article_id == Article.id)
-        .where(Article.published >= cutoff)
-    )
-    if entity_type:
-        top_q = top_q.where(Entity.entity_type == entity_type)
-    top_q = top_q.group_by(Entity.entity_text).order_by(func.count().desc()).limit(limit)
+    _ALLOWED = ("PER", "ORG", "LOC")
 
-    top_rows = (await db.execute(top_q)).all()
-    top_names = [row[0] for row in top_rows]
+    # Step 1: resolve which entity names to plot
+    if entities:
+        # Caller supplied specific names — use them directly (max 8)
+        top_names = [e.strip() for e in entities.split(",") if e.strip()][:8]
+    else:
+        # Find the top N entities by total mentions in the period
+        top_q = (
+            select(Entity.entity_text, func.count().label("total"))
+            .join(Article, Entity.article_id == Article.id)
+            .where(Article.published >= cutoff)
+            .where(Entity.entity_type.in_(_ALLOWED))
+        )
+        if entity_type:
+            top_q = top_q.where(Entity.entity_type == entity_type)
+        top_q = top_q.group_by(Entity.entity_text).order_by(
+            func.count().desc()).limit(limit)
+
+        top_rows = (await db.execute(top_q)).all()
+        top_names = [row[0] for row in top_rows]
 
     if not top_names:
         return {"entities": [], "series": []}
@@ -138,7 +149,6 @@ async def _background_reprocess_ner():
     import logging
     logger = logging.getLogger("scraper.api")
     try:
-        from app.scraper.ner_pipeline import reprocess_all_entities
         async with async_session() as db:
             count = await reprocess_all_entities(db)
             logger.info(f"NER reprocessing complete: {count} articles")
@@ -151,7 +161,8 @@ async def trigger_scrape(
     body: ScrapeRequest,
     background_tasks: BackgroundTasks,
 ):
-    background_tasks.add_task(_background_scrape, body.portal_name, body.fetch_all)
+    background_tasks.add_task(
+        _background_scrape, body.portal_name, body.fetch_all)
     return {"message": "Scrape started", "portal": body.portal_name or "all"}
 
 

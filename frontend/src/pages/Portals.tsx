@@ -26,6 +26,8 @@ import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import LinkIcon from "@mui/icons-material/Link";
+import RssFeedIcon from "@mui/icons-material/RssFeed";
+import MapIcon from "@mui/icons-material/Map";
 import {
   getPortals,
   addPortal,
@@ -67,7 +69,7 @@ export default function Portals() {
       const p = await addPortal(newUrl);
       setDialogOpen(false);
       setNewUrl("");
-      setSnack(`Added ${p.name} with feed: ${p.feed_url}`);
+      setSnack(`Added ${p.name} (${p.feed_type === "sitemap" ? "sitemap" : "RSS"})`);
       await load();
     } catch (e: any) {
       setError(
@@ -114,7 +116,7 @@ export default function Portals() {
         <Box>
           <Typography variant="h4">Portals</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            Manage your RSS news feed sources
+            Manage your news feed sources
           </Typography>
         </Box>
         <Box sx={{ display: "flex", gap: 1 }}>
@@ -209,11 +211,21 @@ export default function Portals() {
                       size="small"
                       variant={p.is_active ? "filled" : "outlined"}
                     />
+                    <Chip
+                      icon={p.feed_type === "sitemap" ? <MapIcon /> : <RssFeedIcon />}
+                      label={p.feed_type === "sitemap" ? "Sitemap" : "RSS"}
+                      color={p.feed_type === "sitemap" ? "info" : "warning"}
+                      size="small"
+                      variant="outlined"
+                    />
                   </Box>
                 }
                 secondary={
                   <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                    Feed: {p.feed_url ?? "Not discovered"} · Last scraped:{" "}
+                    {p.feed_type === "sitemap"
+                      ? `Sitemap: ${p.sitemap_url ?? "Not discovered"}`
+                      : `Feed: ${p.feed_url ?? "Not discovered"}`}
+                    {" · "}Last scraped:{" "}
                     {p.last_scraped ? new Date(p.last_scraped).toLocaleString() : "Never"}
                   </Typography>
                 }
@@ -247,7 +259,7 @@ export default function Portals() {
         <DialogTitle sx={{ fontWeight: 700 }}>Add News Portal</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            Enter the portal URL. The RSS feed will be discovered automatically.
+            Enter the portal URL. A news sitemap or RSS feed will be discovered automatically.
           </Typography>
           <TextField
             autoFocus
@@ -268,7 +280,7 @@ export default function Portals() {
             <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mt: 2 }}>
               <CircularProgress size={20} />
               <Typography variant="body2" color="text.secondary">
-                Discovering RSS feed…
+                Discovering feed sources…
               </Typography>
             </Box>
           )}
@@ -278,7 +290,7 @@ export default function Portals() {
             Cancel
           </Button>
           <Button variant="contained" onClick={handleAdd} disabled={adding || !newUrl}>
-            {adding ? "Discovering…" : "Add"}
+            {adding ? "Discovering..." : "Add"}
           </Button>
         </DialogActions>
       </Dialog>

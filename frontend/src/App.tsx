@@ -7,6 +7,7 @@ import Articles from "./pages/Articles";
 import Trends from "./pages/Trends";
 import RunHistory from "./pages/RunHistory";
 import Settings from "./pages/Settings";
+import McpConnect from "./pages/McpConnect";
 
 export default function App() {
   return (
@@ -19,6 +20,7 @@ export default function App() {
           <Route path="/trends" element={<Trends />} />
           <Route path="/runs" element={<RunHistory />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/mcp-connect" element={<McpConnect />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
       </Layout>

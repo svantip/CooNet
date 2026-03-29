@@ -1,7 +1,7 @@
 """NER pipeline — extract named entities from article content using spaCy."""
 
 import logging
-from typing import Sequence
+import re
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -9,6 +9,135 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import Article, Entity
 
 logger = logging.getLogger("scraper.ner")
+
+# Only keep these spaCy entity types — MISC and DERIV_PER are too noisy
+ALLOWED_ENTITY_TYPES = {"PER", "ORG", "LOC"}
+
+# Maximum entities to keep per article (ranked by mention frequency)
+MAX_ENTITIES_PER_ARTICLE = 15
+
+# Exact-match blocklist (lowercased): portal boilerplate, social platforms, news agencies
+# that appear as entities but carry no analytical value.
+_BLOCKLIST_EXACT = {
+    # Croatian portal boilerplate
+    "izdvojeno", "pogledajte video", "pogledajte", "pročitajte više",
+    "pročitajte", "foto", "video", "galerija", "vijest", "vijesti",
+    "hrt © hrvatska radiotelevizija", "vijest hrt-a", "hrt",
+    "opširnije",
+    # Social media & tech platforms
+    "facebook", "instagram", "twitter", "youtube", "tiktok", "linkedin",
+    "whatsapp", "telegram", "android", "ios", "iphone", "google",
+    "apple", "microsoft", "amazon", "netflix",
+    # News agencies / wire services (appear as boilerplate attribution)
+    "reuters", "ap", "afp", "hina", "beta",
+    # Croatian demonyms that get tagged as PER
+    "hrvat", "hrvati", "srbin", "srbi", "bosanac", "bosanci",
+    "amerikanac", "amerikanci", "nijemac", "nijemci",
+    "talijan", "talijani", "francuz", "francuzi",
+    "rus", "rusi", "iranac", "iranci",
+    "britanac", "britanci", "australac", "australci",
+    # Religious / generic terms misclassified as entities
+    "bog", "bože", "uskrs", "uskrse",
+    # Generic nouns / adverbs the Croatian model tags as PROPN
+    "taman", "agresor",
+    # Known persistent misclassifications the POS filter doesn't catch
+    # (spaCy Croatian model tags these as PROPN instead of NOUN)
+    "zabe", "žabe", "žaba",
+    # Photo/streaming services (not newsworthy entities)
+    "pexels", "voyo",
+}
+
+# Regex patterns for blocklist (lowercased match)
+_BLOCKLIST_PATTERNS = [
+    re.compile(r"^(©|®|™)"),                       # copyright symbols
+    re.compile(r"^\d+[\.,]\d*\s*%?$"),             # pure numbers / percentages
+    re.compile(r"^\d{1,2}\.\s*\w"),                # "1. something" (list items)
+    re.compile(r"http[s]?://"),                     # URLs
+    re.compile(r"^[A-ZŠĐČĆŽ\s]{8,}$"),            # ALL-CAPS strings ≥8 chars
+]
+
+# Minimum character length for an entity to be stored
+_MIN_ENTITY_LEN = 3
+
+# ---------------------------------------------------------------------------
+# Post-processing normalization
+# ---------------------------------------------------------------------------
+
+# Strip Croatian case suffixes from ALL-CAPS acronyms:
+# NATO-a → NATO, EU-a → EU, HDZ-a → HDZ, SAD-u → SAD, USKOK-a → USKOK
+_ACRONYM_SUFFIX_RE = re.compile(r"^([A-ZŠĐČĆŽ]{2,})-[a-zšđčćž]+\.?$")
+
+# Known bad lemmas → canonical form (lowercased key → correct form)
+_CANONICAL_MAP = {
+    # Wrong lemmatizations from spaCy Croatian model
+    "dinam": "Dinamo",
+    "brazilo": "Brazil",
+    "donaldo trump": "Trump",
+    "donaldo trumpa": "Trump",
+    "donald trumpa": "Trump",
+    "donald trump": "Trump",
+    "orland": "Orlando",
+    "orlandu": "Orlando",
+    "trumpu": "Trump",
+    "trumpa": "Trump",
+    "konzum - biti": "Konzum",
+    # Hormuz strait forms misclassified as PER
+    "hormuški": "Hormuz",
+    "hormuškim": "Hormuz",
+    "hormušk": "Hormuz",
+    # Possessive / genitive forms the lemmatizer misses
+    "hajduka": "Hajduk",
+    "hajdukov": "Hajduk",
+    "dinamov": "Dinamo",
+    "vladin": "Vlada",
+    "kauflandu": "Kaufland",
+    # Variant spellings → pick one canonical form
+    "hezbollah": "Hezbolah",
+    "hezbollaha": "Hezbolah",
+    "hezbolaha": "Hezbolah",
+}
+
+# Synonym groups: multiple surface forms → single canonical name (lowercased keys)
+_SYNONYM_MAP = {
+    "sjedinjen država": "SAD",
+    "sjedinjene države": "SAD",
+    "amerika": "SAD",
+    "sad-a": "SAD",
+    "sad-u": "SAD",
+    "sad-om": "SAD",
+    "sad-a.": "SAD",
+    "uae-a": "UAE",
+    "uae-a.": "UAE",
+    "uae-u": "UAE",
+    "ujedinjeni arapski emirati": "UAE",
+    "ujedinjenim arapskim emiratima": "UAE",
+    "bosna i hercegovina": "BiH",
+}
+
+
+def _normalize_entity(text: str) -> str:
+    """Apply post-processing normalization to an entity text."""
+    stripped = text.strip()
+    lower = stripped.lower()
+
+    # 1. Check synonym map first (exact match)
+    if lower in _SYNONYM_MAP:
+        return _SYNONYM_MAP[lower]
+
+    # 2. Check canonical corrections
+    if lower in _CANONICAL_MAP:
+        return _CANONICAL_MAP[lower]
+
+    # 3. Strip Croatian case suffixes from acronyms (NATO-a → NATO)
+    m = _ACRONYM_SUFFIX_RE.match(stripped)
+    if m:
+        return m.group(1)
+
+    # 4. Remove trailing period from acronyms (EU-a. already handled above, but catch others)
+    if stripped.endswith(".") and len(stripped) > 2 and stripped[:-1].isupper():
+        return stripped[:-1]
+
+    return stripped
 
 # Lazy-loaded spaCy model
 _nlp = None
@@ -34,8 +163,46 @@ def _get_nlp():
     return _nlp
 
 
+def _deduplicate_subnames(entities: list[dict]) -> list[dict]:
+    """If a shorter entity's text appears as a whole word inside a longer entity
+    of the same type, drop the longer one and keep the shorter (canonical) form.
+
+    E.g. "Trump" + "Donald Trump" → keeps "Trump".
+         "Plenković" + "Andrej Plenković" → keeps "Plenković".
+    """
+    result = []
+    texts_by_type: dict[str, list[str]] = {}
+    for e in entities:
+        texts_by_type.setdefault(e["entity_type"], []).append(e["entity_text"])
+
+    for e in entities:
+        etype = e["entity_type"]
+        etext = e["entity_text"]
+        ewords = set(etext.lower().split())
+        # Check if any *shorter* entity of the same type is fully contained in this one
+        dominated = any(
+            other != etext
+            and set(other.lower().split()).issubset(ewords)
+            for other in texts_by_type.get(etype, [])
+        )
+        if not dominated:
+            result.append(e)
+    return result
+
+
+def _is_blocked(text: str) -> bool:
+    """Return True if the entity should be discarded."""
+    lower = text.lower().strip()
+    if lower in _BLOCKLIST_EXACT:
+        return True
+    for pattern in _BLOCKLIST_PATTERNS:
+        if pattern.search(lower):
+            return True
+    return False
+
+
 def extract_entities(text: str) -> list[dict]:
-    """Extract named entities from text, lemmatized and deduplicated."""
+    """Extract named entities from text, normalized, ranked by frequency, capped."""
     if not text or len(text) < 20:
         return []
 
@@ -47,24 +214,64 @@ def extract_entities(text: str) -> list[dict]:
 
     doc = nlp(text)
 
-    entities = []
-    seen = set()
+    # First pass: collect all valid entity occurrences and count frequency
+    freq: dict[tuple[str, str], int] = {}        # (type, normalized_lower) → count
+    first_pos: dict[tuple[str, str], int] = {}   # (type, normalized_lower) → first char offset
+    display: dict[tuple[str, str], str] = {}     # (type, normalized_lower) → display text
     for ent in doc.ents:
+        if ent.label_ not in ALLOWED_ENTITY_TYPES:
+            continue
+
         # Use lemma for canonical form, fall back to surface text
         lemma = (ent.lemma_ or ent.text).strip()
-        # Title-case for consistency (e.g. "hrvatska" → "Hrvatska")
         if lemma:
             lemma = lemma[0].upper() + lemma[1:]
-        key = (ent.label_, lemma.lower())
-        if key in seen:
+
+        if len(lemma) < _MIN_ENTITY_LEN:
             continue
-        seen.add(key)
+
+        if ent.root.pos_ == "NOUN":
+            continue
+
+        # Apply post-processing normalization
+        normalized = _normalize_entity(lemma)
+
+        if len(normalized) < _MIN_ENTITY_LEN:
+            continue
+
+        if _is_blocked(normalized):
+            continue
+
+        key = (ent.label_, normalized.lower())
+        freq[key] = freq.get(key, 0) + 1
+        if key not in first_pos:
+            first_pos[key] = ent.start_char
+            # Keep the normalized form as display text (preserves original casing)
+            display[key] = normalized
+
+    # Build deduplicated entity list with frequency info
+    entities = []
+    for (etype, lower_text), count in freq.items():
         entities.append({
-            "entity_type": ent.label_,
-            "entity_text": lemma,
-            "start_char": ent.start_char,
-            "end_char": ent.end_char,
+            "entity_type": etype,
+            "entity_text": display[(etype, lower_text)],
+            "start_char": first_pos[(etype, lower_text)],
+            "end_char": first_pos[(etype, lower_text)] + len(display[(etype, lower_text)]),
+            "_freq": count,
         })
+
+    # Deduplicate subnames (e.g. "Trump" + "Donald Trump" → keep "Trump")
+    entities = _deduplicate_subnames(entities)
+
+    # Rank by mention frequency (desc), break ties by position (earlier = more important)
+    entities.sort(key=lambda e: (-e["_freq"], e["start_char"]))
+
+    # Cap at MAX_ENTITIES_PER_ARTICLE
+    entities = entities[:MAX_ENTITIES_PER_ARTICLE]
+
+    # Remove internal frequency field before returning
+    for e in entities:
+        del e["_freq"]
 
     return entities
 
@@ -76,14 +283,16 @@ async def process_article_ner(db: AsyncSession, article: Article):
 
     entities = extract_entities(article.content)
 
+    from sqlalchemy.dialects.postgresql import insert as pg_insert
     for e in entities:
-        db.add(Entity(
+        stmt = pg_insert(Entity).values(
             article_id=article.id,
             entity_type=e["entity_type"],
             entity_text=e["entity_text"],
             start_char=e["start_char"],
             end_char=e["end_char"],
-        ))
+        ).on_conflict_do_nothing(constraint="uq_entity_per_article")
+        await db.execute(stmt)
 
 
 async def process_untagged_articles(db: AsyncSession, batch_size: int = 50):

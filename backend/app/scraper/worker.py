@@ -10,9 +10,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Article, Portal, ScrapeRun, ScrapeRunPortal
 from app.scraper.content_fetcher import fetch_articles_content_batch
-from app.scraper.feed_discovery import discover_feed, verify_feed
+from app.scraper.feed_discovery import discover_feed, discover_sitemap, verify_feed
 from app.scraper.ner_pipeline import process_article_ner
 from app.scraper.rss_parser import fetch_articles_from_feed
+from app.scraper.sitemap_parser import fetch_articles_from_sitemap, verify_sitemap
 
 logger = logging.getLogger("scraper.worker")
 
@@ -42,27 +43,45 @@ def _create_portal_logger(portal_name: str) -> tuple[logging.Logger, io.StringIO
 # ── Helper: feed health check + re-discovery ──────────────────────────
 
 
-async def _ensure_healthy_feed(
+async def _ensure_healthy_source(
     portal: Portal,
     portal_logger: logging.Logger,
-) -> str:
-    """Verify the portal's feed URL; re-discover if stale. Returns a working feed URL.
+) -> tuple[str, str]:
+    """Verify the portal's feed source; re-discover if stale.
 
-    Raises _PortalFeedUnavailable if the feed cannot be reached or re-discovered.
+    Returns (url, source_type) where source_type is 'sitemap' or 'rss'.
+    Prefers sitemap when available.
+    Raises _PortalFeedUnavailable if no source can be reached.
     """
-    feed_url = portal.feed_url
+    # Try sitemap first
+    if portal.sitemap_url:
+        if await verify_sitemap(portal.sitemap_url):
+            return portal.sitemap_url, "sitemap"
+        portal_logger.warning("Sitemap URL not responding, trying RSS fallback...")
 
-    if await verify_feed(feed_url):
-        return feed_url
+    # Try RSS
+    if portal.feed_url:
+        if await verify_feed(portal.feed_url):
+            return portal.feed_url, "rss"
+        portal_logger.warning("Feed URL not responding, re-discovering...")
 
-    portal_logger.warning("Feed URL not responding, re-discovering...")
+    # Re-discover sitemap
+    new_sitemap, method = await discover_sitemap(portal.base_url)
+    if new_sitemap:
+        portal.sitemap_url = new_sitemap
+        portal.feed_type = "sitemap"
+        portal_logger.info(f"New sitemap URL: {new_sitemap} (via {method})")
+        return new_sitemap, "sitemap"
+
+    # Re-discover RSS
     new_feed, method = await discover_feed(portal.base_url)
     if new_feed:
         portal.feed_url = new_feed
+        portal.feed_type = "rss"
         portal_logger.info(f"New feed URL: {new_feed} (via {method})")
-        return new_feed
+        return new_feed, "rss"
 
-    raise _PortalFeedUnavailable("Feed URL not responding and re-discovery failed")
+    raise _PortalFeedUnavailable("No feed source available and re-discovery failed")
 
 
 # ── Helper: deduplicate articles against DB ───────────────────────────
@@ -139,17 +158,25 @@ async def _scrape_portal(
     rp = ScrapeRunPortal(run_id=run.id, portal_id=portal.id)
 
     try:
-        feed_url = await _ensure_healthy_feed(portal, portal_logger)
+        source_url, source_type = await _ensure_healthy_source(portal, portal_logger)
 
         since = None
         if not fetch_all and portal.last_scraped:
             since = portal.last_scraped
-        portal_logger.info(f"Fetching articles{f' since {since}' if since else ' (all)'}")
+        portal_logger.info(f"Fetching articles via {source_type}{f' since {since}' if since else ' (all)'}")
 
-        # Fetch & parse RSS
-        feed_articles = await fetch_articles_from_feed(feed_url, since=since)
+        # Fetch & parse from the appropriate source
+        if source_type == "sitemap":
+            feed_articles = await fetch_articles_from_sitemap(source_url, since=since)
+        else:
+            feed_articles = await fetch_articles_from_feed(source_url, since=since)
+
+        # Update feed_type if it changed
+        if portal.feed_type != source_type:
+            portal.feed_type = source_type
+
         rp.articles_found = len(feed_articles)
-        portal_logger.info(f"Feed returned {len(feed_articles)} articles")
+        portal_logger.info(f"{source_type.capitalize()} returned {len(feed_articles)} articles")
 
         # Deduplicate
         new_articles = await _deduplicate_articles(db, feed_articles)

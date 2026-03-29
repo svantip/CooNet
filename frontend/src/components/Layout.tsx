@@ -22,6 +22,7 @@ import ArticleIcon from "@mui/icons-material/Article";
 import HistoryIcon from "@mui/icons-material/History";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import SettingsIcon from "@mui/icons-material/Settings";
+import CableIcon from "@mui/icons-material/Cable";
 import DarkModeIcon from "@mui/icons-material/DarkMode";
 import LightModeIcon from "@mui/icons-material/LightMode";
 import CooNetLogo from "./CooNetLogo";
@@ -35,6 +36,7 @@ const NAV_ITEMS = [
   { label: "Articles", path: "/articles", icon: <ArticleIcon /> },
   { label: "Trends", path: "/trends", icon: <TrendingUpIcon /> },
   { label: "Run History", path: "/runs", icon: <HistoryIcon /> },
+  { label: "MCP Connect", path: "/mcp-connect", icon: <CableIcon /> },
   { label: "Settings", path: "/settings", icon: <SettingsIcon /> },
 ];
 

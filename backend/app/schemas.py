@@ -14,6 +14,8 @@ class PortalOut(BaseModel):
     name: str
     base_url: str
     feed_url: str | None
+    sitemap_url: str | None
+    feed_type: str
     is_active: bool
     last_scraped: datetime | None
     created_at: datetime

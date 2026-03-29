@@ -16,6 +16,8 @@ class Portal(Base):
     name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
     base_url: Mapped[str] = mapped_column(String(500), nullable=False)
     feed_url: Mapped[str | None] = mapped_column(String(500))
+    sitemap_url: Mapped[str | None] = mapped_column(String(500))
+    feed_type: Mapped[str] = mapped_column(String(20), default="rss")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     last_scraped: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(

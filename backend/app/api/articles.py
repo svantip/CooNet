@@ -78,20 +78,27 @@ async def list_categories(db: AsyncSession = Depends(get_db)):
     return [row[0] for row in result]
 
 
+_ALLOWED_ENTITY_TYPES = ("PER", "ORG", "LOC")
+
+
 @router.get("/entities/facets", response_model=EntityFacetList)
 async def entity_facets(
     entity_type: str | None = None,
-    limit: int = Query(50, ge=1, le=200),
+    search: str | None = None,
+    limit: int = Query(10, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
 ):
     q = (
         select(Entity.entity_type, Entity.entity_text, func.count().label("count"))
+        .where(Entity.entity_type.in_(_ALLOWED_ENTITY_TYPES))
         .group_by(Entity.entity_type, Entity.entity_text)
         .order_by(func.count().desc())
         .limit(limit)
     )
     if entity_type:
         q = q.where(Entity.entity_type == entity_type)
+    if search:
+        q = q.where(Entity.entity_text.ilike(f"%{search}%"))
 
     result = await db.execute(q)
     facets = [

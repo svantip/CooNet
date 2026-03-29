@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CooNet Sentiment Analysis</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  :root {
+    --bg-primary: #0f1117;
+    --bg-card: #1a1d27;
+    --bg-card-hover: #222633;
+    --text-primary: #e8eaf0;
+    --text-secondary: #9ba1b0;
+    --text-muted: #6b7280;
+    --accent-green: #34d399;
+    --accent-yellow: #fbbf24;
+    --accent-red: #f87171;
+    --accent-blue: #60a5fa;
+    --border: #2a2e3d;
+    --shadow: rgba(0,0,0,0.4);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 3rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .header h1 {
+    font-size: 2.2rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--accent-blue), var(--accent-green));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 0.5rem;
+  }
+  .header .subtitle {
+    color: var(--text-secondary);
+    font-size: 1rem;
+  }
+  .header .methodology {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    margin-top: 0.75rem;
+    max-width: 700px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 3rem;
+  }
+
+  .politician-card {
+    background: var(--bg-card);
+    border-radius: 16px;
+    padding: 1.75rem;
+    border: 1px solid var(--border);
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: transform 0.2s, box-shadow 0.2s;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .politician-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 32px var(--shadow);
+    background: var(--bg-card-hover);
+  }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+  .card-header h2 {
+    font-size: 1.5rem;
+    font-weight: 600;
+  }
+  .score-badge {
+    font-size: 1.5rem;
+    font-weight: 700;
+    padding: 0.35rem 0.9rem;
+    border-radius: 10px;
+    min-width: 80px;
+    text-align: center;
+  }
+  .score-positive { background: rgba(52,211,153,0.15); color: var(--accent-green); }
+  .score-neutral { background: rgba(251,191,36,0.15); color: var(--accent-yellow); }
+  .score-negative { background: rgba(248,113,113,0.15); color: var(--accent-red); }
+
+  .card-meta {
+    display: flex;
+    gap: 1.5rem;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+  }
+  .card-meta span { display: flex; align-items: center; gap: 0.3rem; }
+
+  .card-chart {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+  }
+  .card-chart canvas { max-width: 110px; max-height: 110px; }
+  .chart-legend {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+  }
+  .legend-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 6px;
+  }
+
+  .comparison-section {
+    background: var(--bg-card);
+    border-radius: 16px;
+    padding: 2rem;
+    border: 1px solid var(--border);
+    box-shadow: 0 4px 24px var(--shadow);
+    margin-bottom: 3rem;
+  }
+  .comparison-section h2 {
+    font-size: 1.3rem;
+    margin-bottom: 1.5rem;
+    color: var(--text-primary);
+  }
+  .comparison-chart-container {
+    max-width: 700px;
+    margin: 0 auto;
+    height: 180px;
+  }
+
+  .detail-section {
+    margin-bottom: 2rem;
+  }
+  .detail-toggle {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem 1.5rem;
+    width: 100%;
+    text-align: left;
+    color: var(--text-primary);
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: background 0.2s;
+  }
+  .detail-toggle:hover { background: var(--bg-card-hover); }
+  .detail-toggle .arrow { transition: transform 0.3s; font-size: 1.2rem; color: var(--text-muted); }
+  .detail-toggle.open .arrow { transform: rotate(180deg); }
+
+  .detail-content {
+    display: none;
+    padding: 0.5rem 0;
+  }
+  .detail-content.open { display: block; }
+
+  .article-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem 1.5rem;
+    margin-top: 0.75rem;
+    transition: background 0.2s;
+  }
+  .article-card:hover { background: var(--bg-card-hover); }
+
+  .article-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .article-title {
+    font-weight: 600;
+    font-size: 1rem;
+    flex: 1;
+    min-width: 200px;
+  }
+  .article-title a { color: var(--text-primary); text-decoration: none; }
+  .article-title a:hover { text-decoration: underline; color: var(--accent-blue); }
+
+  .article-score {
+    font-weight: 700;
+    font-size: 0.9rem;
+    padding: 0.2rem 0.7rem;
+    border-radius: 8px;
+    white-space: nowrap;
+  }
+
+  .article-meta {
+    display: flex;
+    gap: 1rem;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    margin-bottom: 0.6rem;
+    flex-wrap: wrap;
+  }
+
+  .article-reasoning {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    margin-bottom: 0.5rem;
+  }
+
+  blockquote {
+    border-left: 3px solid var(--accent-blue);
+    padding: 0.5rem 1rem;
+    margin: 0.5rem 0 0;
+    color: var(--text-muted);
+    font-style: italic;
+    font-size: 0.85rem;
+    background: rgba(96,165,250,0.05);
+    border-radius: 0 8px 8px 0;
+  }
+
+  .footer {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--border);
+  }
+
+  @media (max-width: 600px) {
+    .container { padding: 1rem; }
+    .header h1 { font-size: 1.6rem; }
+    .card-grid { grid-template-columns: 1fr; }
+    .card-header { flex-direction: column; gap: 0.5rem; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>CooNet Sentiment Analysis</h1>
+    <div class="subtitle">March 2026 &middot; 11 unique articles analyzed across 9 Croatian news portals</div>
+    <div class="methodology">
+      Sentiment scored from &minus;1.0 (very negative) to +1.0 (very positive) based on article tone toward each politician.
+      Duplicate stories across portals are counted once. Articles where the politician is only mentioned in passing score 0.0 (neutral).
+    </div>
+  </div>
+
+  <!-- Politician Cards -->
+  <div class="card-grid">
+
+    <!-- Milanovic Card -->
+    <div class="politician-card">
+      <div class="card-header">
+        <h2>Zoran Milanovi&#263;</h2>
+        <div class="score-badge score-neutral">+0.12</div>
+      </div>
+      <div class="card-meta">
+        <span>Neutral</span>
+        <span>5 unique articles</span>
+        <span>191 total mentions</span>
+      </div>
+      <div class="card-chart">
+        <canvas id="donutMilanovic" width="110" height="110"></canvas>
+        <div class="chart-legend">
+          <div><span class="legend-dot" style="background:var(--accent-green)"></span>Positive: 2 (40%)</div>
+          <div><span class="legend-dot" style="background:var(--accent-yellow)"></span>Neutral: 2 (40%)</div>
+          <div><span class="legend-dot" style="background:var(--accent-red)"></span>Negative: 1 (20%)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Plenkovic Card -->
+    <div class="politician-card">
+      <div class="card-header">
+        <h2>Andrej Plenkovi&#263;</h2>
+        <div class="score-badge score-neutral">&minus;0.03</div>
+      </div>
+      <div class="card-meta">
+        <span>Neutral</span>
+        <span>6 unique articles</span>
+        <span>381 total mentions</span>
+      </div>
+      <div class="card-chart">
+        <canvas id="donutPlenkovic" width="110" height="110"></canvas>
+        <div class="chart-legend">
+          <div><span class="legend-dot" style="background:var(--accent-green)"></span>Positive: 3 (50%)</div>
+          <div><span class="legend-dot" style="background:var(--accent-yellow)"></span>Neutral: 2 (33%)</div>
+          <div><span class="legend-dot" style="background:var(--accent-red)"></span>Negative: 1 (17%)</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Comparison Chart -->
+  <div class="comparison-section">
+    <h2>Sentiment Comparison</h2>
+    <div class="comparison-chart-container">
+      <canvas id="comparisonChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Detail: Milanovic -->
+  <div class="detail-section">
+    <button class="detail-toggle" onclick="toggleDetail(this)">
+      Zoran Milanovi&#263; &mdash; Article Details
+      <span class="arrow">&#9660;</span>
+    </button>
+    <div class="detail-content">
+
+      <div class="article-card">
+        <div class="article-header">
+          <div class="article-title"><a href="https://www.vecernji.hr/sport/gari-kasparov-s-vasim-predsjednikom-milanovicem-ne-slazem-se-u-mnogim-stvarima-ali-moram-mu-priznati-jedno-1946442" target="_blank">Gari Kasparov: S va&#353;im predsjednikom Milanovi&#263;em ne sla&#382;em se u mnogim stvarima. Ali, moram mu priznati jedno...</a></div>
+          <div class="article-score score-positive">+0.60</div>
+        </div>
+        <div class="article-meta">
+          <span>28 Mar 2026</span><span>vecernji.hr</span><span>Positive</span>
+        </div>
+        <div class="article-reasoning">Kasparov expresses deep personal gratitude toward Milanovi&#263; for granting him Croatian citizenship, explicitly stating he will never criticize him despite political disagreements.</div>
+        <blockquote>&ldquo;Zahvaljuju&#263;i njemu putovnicu imaju i moja djeca i moja svekrva i zato &#269;ak i uz razlike koje Milanovi&#263; i ja imamo, ja ga nikad ne&#263;u kritizirati.&rdquo;</blockquote>
+      </div>
+
+      <div class="article-card">
+        <div class="article-header">
+          <div class="article-title"><a href="https://www.jutarnji.hr/vijesti/hrvatska/skare-ozbolt-orban-hrvatska-blokada-vrhovni-ustavni-sud-plenkovic-hdz-15693488" target="_blank">Nakon &#352;kare O&#382;bolt, reagirala i Ore&#353;kovi&#263;: &#8216;Ovo je u Hrvatskoj nevi&#273;en potez&#8217;</a></div>
+          <div class="article-score score-positive">+0.20</div>
+        </div>
+        <div class="article-meta">
+          <span>28 Mar 2026</span><span>jutarnji.hr</span><span>Positive</span>
+        </div>
+        <div class="article-reasoning">Milanovi&#263; is portrayed as fulfilling his constitutional duty by proposing a Supreme Court president, while HDZ is accused of blocking the process. The framing implicitly favors his position.</div>
+        <blockquote>&ldquo;Predsjednik Republike Zoran Milanovi&#263; ve&#263; je ranije najavio da &#263;e za &#269;elnicu Vrhovnog suda predlo&#382;iti sutkinju Mirtu Marti&#263;.&rdquo;</blockquote>
+      </div>
+
+      <div class="article-card">
+        <div class="article-header">
+          <div class="article-title"><a href="https://net.hr/danas/rtl-danas/nosac-zrakoplova-uss-gerald-r-ford-u-splitu-strucnjak-tonci-prodan-procijenio-rizik-bea7b26b-2aca-11f1-936f-9600040c8f8e" target="_blank">&#352;to najve&#263;i nosa&#269; zrakoplova radi u Splitu u jeku rata? Stru&#269;njak procijenio koliki je rizik</a></div>
+          <div class="article-score score-neutral">0.00</div>
+        </div>
+        <div class="article-meta">
+          <span>28 Mar 2026</span><span>net.hr</span><span>Neutral</span>
+        </div>
+        <div class="article-reasoning">Milanovi&#263; is mentioned only in passing &mdash; his office confirmed he was informed about the aircraft carrier visit. No sentiment expressed toward him.</div>
+        <blockquote>&ldquo;Iz Ureda predsjednika poru&#269;uju da je predsjednik Zoran Milanovi&#263; bio upoznat, ali da po zakonu odluku donosi Vlada.&rdquo;</blockquote>
+      </div>
+
+      <div class="article-card">
+        <div class="article-header">
+          <div class="article-title"><a href="https://www.glasistre.hr/hrvatska/2026/03/28/plenkovic-sjednica-vijeca-za-nacionalnu-sigurnost-i-vijeca-za-obranu-1-travnja-1059668" target="_blank">Plenkovi&#263; i Milanovi&#263; zajedni&#269;ki odlu&#269;ili kada &#263;e biti odr&#382;ana klju&#269;na sjednica</a></div>
+          <div class="article-score score-neutral">0.00</div>
+        </div>
+        <div class="article-meta">
+          <span>28 Mar 2026</span><span>5 portals (deduplicated)</span><span>Neutral</span>
+        </div>
+        <div class="article-reasoning">Factual reporting about the agreed date for the National Security Council meeting. Both leaders presented as cooperating. Neutral tone throughout.</div>
+        <blockquote>&ldquo;Predsjednik Republike Zoran Milanovi&#263; jo&#353; u petak, 20. o&#382;ujka, odgovorio na dopis predsjednika Vlade.&rdquo;</blockquote>
+      </div>
+
+      <div class="article-card">
+        <div class="article-header">
+          <div class="article-title"><a href="https://www.index.hr/vijesti/clanak/keleminec-i-ekipa-prosvjedovali-ispred-milanoviceva-doma-prema-njima-poletjelo-jaje/2776148.aspx" target="_blank">Keleminec i ekipa prosvjedovali ispred Milanovi&#263;eva doma. Prema njima poletjelo jaje</a></div>
+          <div class="article-score score-negative">&minus;0.20</div>
+        </div>
+        <div class="article-meta">
+          <span>28 Mar 2026</span><span>index.hr</span><span>Negative</span>
+        </div>
+        <div class="article-reasoning">Far-right party A-HSP organized a protest in front of Milanovi&#263;'s home called &ldquo;Operacija upaljen nos.&rdquo; Negative context as he is the target of political protest, though the article tone is factual.</div>
+        <blockquote>&ldquo;Predsjednik A-HSP Dra&#382;en Keleminec i njegovi strana&#269;ki kolege prosvjedovali su ispred doma predsjednika Zorana Milanovi&#263;a.&rdquo;</blockquote>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Detail: Plenkovic -->
+  <div class="detail-section">
+    <button class="detail-toggle" onclick="toggleDetail(this)">
+      Andrej Plenkovi&#263; &mdash; Article Details
+      <span class="arrow">&#9660;</span>
+    </button>
+    <div class="detail-content">
+
+      <div class="article-card">
+        <div class="article-header">
+          <div class="article-title"><a href="https://www.index.hr/vijesti/clanak/plenkovic-nadamo-se-da-najavljeno-nevrijeme-nece-biti-tako-snazno/2776150.aspx" target="_blank">Plenkovi&#263;: Nadamo se da najavljeno nevrijeme ne&#263;e biti tako sna&#382;no</a></div>
+          <div class="article-score score-positive">+0.20</div>
+        </div>
+        <div class="article-meta">
+          <span>28 Mar 2026</span><span>3 portals (deduplicated)</span><span>Positive</span>
+        </div>
+        <div class="article-reasoning">Plenkovi&#263; expresses concern for storm-affected areas and promises government assistance. Portrayed as empathetic and action-oriented.</div>
+        <blockquote>&ldquo;Kad god se dogode velike &#353;tete po na&#353;im gradovima i &#382;upanijama, Vlada nastoji maksimalno pomo&#263;i.&rdquo;</blockquote>
+      </div>
+
+      <div class="article-card">
+        <div class="article-header">
+          <div class="article-title"><a href="https://www.24sata.hr/news/foto-evo-tko-je-sve-bio-na-izbornom-saboru-zena-hdz-a-plenkovic-cestitao-murganic-1021456" target="_blank">FOTO Evo tko je sve bio na Izbornom saboru &#382;ena HDZ-a: Plenkovi&#263; &#269;estitao Murgani&#263;</a></div>
+          <div class="article-score score-positive">+0.20</div>
+        </div>
+        <div class="article-meta">
+          <span>28 Mar 2026</span><span>2 portals (deduplicated)</span><span>Positive</span>
+        </div>
+        <div class="article-reasoning">Coverage of internal HDZ party event. Plenkovi&#263; shown in a supportive leadership role, congratulating the re-elected women's caucus president.</div>
+        <blockquote>&ldquo;Na Izbornom saboru Zajednice &#382;ena HDZ-a Katarina Zrinski okupile su se izaslanice iz svih krajeva Hrvatske, uz brojne goste iz politi&#269;kog i javnog &#382;ivota.&rdquo;</blockquote>
+      </div>
+
+      <div class="article-card">
+        <div class="article-header">
+          <div class="article-title"><a href="https://www.index.hr/vijesti/clanak/velika-steta-nakon-oluje-u-zagrebu-vatrogasci-imali-vise-od-800-intervencija/2776120.aspx" target="_blank">Velika &#353;teta nakon oluje u Zagrebu, semafori ne rade. U Lici nema struje od ju&#269;er</a></div>
+          <div class="article-score score-positive">+0.10</div>
+        </div>
+        <div class="article-meta">
+          <span>28 Mar 2026</span><span>3 portals (deduplicated)</span><span>Positive</span>
+        </div>
+        <div class="article-reasoning">Plenkovi&#263; mentioned in the context of government response to storm damage. Neutral-to-positive framing as the government promises assistance.</div>
+        <blockquote>&ldquo;Predsjednik Vlade izrazio je nadu da najavljeno nevrijeme ne&#263;e biti tako sna&#382;no, te je poru&#269;io kako &#263;e se zajedni&#269;kim naporima nastojati sanirati dosad nastale &#353;tete.&rdquo;</blockquote>
+      </div>
+
+      <div class="article-card">
+        <div class="article-header">
+          <div class="article-title"><a href="https://net.hr/danas/rtl-danas/nosac-zrakoplova-uss-gerald-r-ford-u-splitu-strucnjak-tonci-prodan-procijenio-rizik-bea7b26b-2aca-11f1-936f-9600040c8f8e" target="_blank">&#352;to najve&#263;i nosa&#269; zrakoplova radi u Splitu u jeku rata? Stru&#269;njak procijenio koliki je rizik</a></div>
+          <div class="article-score score-neutral">0.00</div>
+        </div>
+        <div class="article-meta">
+          <span>28 Mar 2026</span><span>net.hr</span><span>Neutral</span>
+        </div>
+        <div class="article-reasoning">Plenkovi&#263; quoted calling the aircraft carrier visit &ldquo;routine cooperation.&rdquo; Factual tone, no editorial judgment toward him.</div>
+        <blockquote>&ldquo;Premijer Andrej Plenkovi&#263; ka&#382;e da je rije&#269; o uobi&#269;ajenoj suradnji.&rdquo;</blockquote>
+      </div>
+
+      <div class="article-card">
+        <div class="article-header">
+          <div class="article-title"><a href="https://www.glasistre.hr/hrvatska/2026/03/28/plenkovic-sjednica-vijeca-za-nacionalnu-sigurnost-i-vijeca-za-obranu-1-travnja-1059668" target="_blank">Plenkovi&#263; i Milanovi&#263; zajedni&#269;ki odlu&#269;ili kada &#263;e biti odr&#382;ana klju&#269;na sjednica</a></div>
+          <div class="article-score score-neutral">0.00</div>
+        </div>
+        <div class="article-meta">
+          <span>28 Mar 2026</span><span>5 portals (deduplicated)</span><span>Neutral</span>
+        </div>
+        <div class="article-reasoning">Straightforward news reporting about both leaders agreeing on a National Security Council meeting date. No sentiment expressed.</div>
+        <blockquote>&ldquo;O&#269;ekujem da svi koji su &#269;lanovi vije&#263;a budu nazo&#269;ni.&rdquo;</blockquote>
+      </div>
+
+      <div class="article-card">
+        <div class="article-header">
+          <div class="article-title"><a href="https://www.jutarnji.hr/vijesti/hrvatska/skare-ozbolt-orban-hrvatska-blokada-vrhovni-ustavni-sud-plenkovic-hdz-15693488" target="_blank">Nakon &#352;kare O&#382;bolt, reagirala i Ore&#353;kovi&#263;: &#8216;Ovo je u Hrvatskoj nevi&#273;en potez&#8217;</a></div>
+          <div class="article-score score-negative">&minus;0.70</div>
+        </div>
+        <div class="article-meta">
+          <span>28 Mar 2026</span><span>jutarnji.hr</span><span>Negative</span>
+        </div>
+        <div class="article-reasoning">Harshly critical of Plenkovi&#263; and HDZ. Former justice minister compares Croatia under Plenkovi&#263; to Orb&aacute;n's Hungary. Opposition accuses him of blocking the Supreme Court appointment and &ldquo;usurping power in the manner of authoritarian leaders.&rdquo;</div>
+        <blockquote>&ldquo;Premijer otvoreno priznaje da ima kontrolu nad Ustavnim sudom te smatra da tu kontrolu stranka na vlasti ima pravo zadr&#382;ati... do sada u Hrvatskoj nevi&#273;en potez otvorenog uzurpiranja ovlasti u maniri autoritarnih vo&#273;a.&rdquo;</blockquote>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="footer">
+    Powered by CooNet MCP Server &middot; Data from 9 Croatian news portals &middot; Generated 29 March 2026
+  </div>
+
+</div>
+
+<script>
+Chart.defaults.color = '#9ba1b0';
+Chart.defaults.borderColor = 'transparent';
+
+const donutOpts = {
+  responsive: false,
+  plugins: {
+    legend: { display: false },
+    tooltip: {
+      backgroundColor: '#1a1d27',
+      titleColor: '#e8eaf0',
+      bodyColor: '#9ba1b0',
+      borderColor: '#2a2e3d',
+      borderWidth: 1,
+      cornerRadius: 8
+    }
+  },
+  cutout: '65%'
+};
+
+new Chart(document.getElementById('donutMilanovic'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Positive', 'Neutral', 'Negative'],
+    datasets: [{
+      data: [2, 2, 1],
+      backgroundColor: ['#34d399', '#fbbf24', '#f87171'],
+      borderWidth: 0,
+      hoverOffset: 6
+    }]
+  },
+  options: donutOpts
+});
+
+new Chart(document.getElementById('donutPlenkovic'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Positive', 'Neutral', 'Negative'],
+    datasets: [{
+      data: [3, 2, 1],
+      backgroundColor: ['#34d399', '#fbbf24', '#f87171'],
+      borderWidth: 0,
+      hoverOffset: 6
+    }]
+  },
+  options: donutOpts
+});
+
+new Chart(document.getElementById('comparisonChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Zoran Milanovi\u0107', 'Andrej Plenkovi\u0107'],
+    datasets: [{
+      label: 'Overall Sentiment Score',
+      data: [0.12, -0.03],
+      backgroundColor: ['#fbbf24', '#fbbf24'],
+      borderRadius: 8,
+      barThickness: 40
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: false,
+    scales: {
+      x: {
+        min: -1, max: 1,
+        grid: { color: '#2a2e3d' },
+        ticks: { color: '#9ba1b0', stepSize: 0.25 }
+      },
+      y: {
+        grid: { display: false },
+        ticks: { color: '#e8eaf0', font: { size: 14, weight: '600' } }
+      }
+    },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#1a1d27',
+        titleColor: '#e8eaf0',
+        bodyColor: '#9ba1b0',
+        borderColor: '#2a2e3d',
+        borderWidth: 1,
+        cornerRadius: 8,
+        callbacks: {
+          label: function(ctx) {
+            const v = ctx.raw;
+            const label = v > 0.2 ? 'Positive' : v < -0.2 ? 'Negative' : 'Neutral';
+            return 'Score: ' + (v > 0 ? '+' : '') + v.toFixed(2) + ' (' + label + ')';
+          }
+        }
+      }
+    }
+  }
+});
+
+function toggleDetail(btn) {
+  btn.classList.toggle('open');
+  btn.nextElementSibling.classList.toggle('open');
+}
+</script>
+</body>
+</html>

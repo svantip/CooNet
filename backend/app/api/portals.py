@@ -6,7 +6,7 @@ from sqlalchemy.orm import selectinload
 from app.database import get_db
 from app.models import Article, Portal
 from app.schemas import PortalCreate, PortalOut, PortalToggle
-from app.scraper.feed_discovery import discover_feed
+from app.scraper.feed_discovery import discover_all
 
 router = APIRouter()
 
@@ -30,19 +30,21 @@ async def add_portal(body: PortalCreate, db: AsyncSession = Depends(get_db)):
     if existing.scalar_one_or_none():
         raise HTTPException(400, f"Portal '{portal_name}' already exists")
 
-    # Discover feed
-    feed_url, method = await discover_feed(base_url)
-    if not feed_url:
+    # Discover feed sources (sitemap first, then RSS)
+    sources = await discover_all(base_url)
+    if sources["feed_type"] == "none":
         raise HTTPException(
             422,
-            f"Could not discover RSS feed for {base_url}. "
-            "You can add manually via PATCH with a feed_url.",
+            f"Could not discover sitemap or RSS feed for {base_url}. "
+            "You can add manually via PATCH with a feed_url or sitemap_url.",
         )
 
     portal = Portal(
         name=portal_name,
         base_url=base_url,
-        feed_url=feed_url,
+        feed_url=sources["feed_url"],
+        sitemap_url=sources["sitemap_url"],
+        feed_type=sources["feed_type"],
     )
     db.add(portal)
     await db.commit()

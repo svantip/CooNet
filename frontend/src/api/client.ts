@@ -11,6 +11,8 @@ export interface Portal {
   name: string;
   base_url: string;
   feed_url: string | null;
+  sitemap_url: string | null;
+  feed_type: string;
   is_active: boolean;
   last_scraped: string | null;
   created_at: string;
@@ -79,10 +81,10 @@ export interface EntityFacet {
   count: number;
 }
 
-export const getEntityFacets = (entity_type?: string, limit = 50) =>
+export const getEntityFacets = (entity_type?: string, limit = 10, search?: string) =>
   api
     .get<{ facets: EntityFacet[] }>("/articles/entities/facets", {
-      params: { entity_type, limit },
+      params: { entity_type, limit, search },
     })
     .then((r) => r.data.facets);
 
@@ -173,10 +175,10 @@ export interface EntityTrends {
   series: Record<string, string | number>[];
 }
 
-export const getEntityTrends = (days = 30, entity_type?: string, limit = 8) =>
+export const getEntityTrends = (days = 30, entity_type?: string, limit = 8, entities?: string[]) =>
   api
     .get<EntityTrends>("/stats/entity-trends", {
-      params: { days, entity_type, limit },
+      params: { days, entity_type, limit, entities: entities?.join(",") },
     })
     .then((r) => r.data);
 

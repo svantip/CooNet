@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.api import articles, portals, runs, system, settings as settings_api
+from app.mcp_server import mcp
 
 logger = logging.getLogger("coonet")
 
@@ -70,6 +71,8 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["Content-Type", "Authorization"],
 )
+
+app.mount("/mcp", mcp.sse_app())
 
 app.include_router(portals.router, prefix="/api/portals", tags=["portals"])
 app.include_router(articles.router, prefix="/api/articles", tags=["articles"])
