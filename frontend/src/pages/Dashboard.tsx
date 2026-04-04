@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import {
   Box,
   Button,
@@ -9,6 +9,8 @@ import {
   Alert,
   Skeleton,
   Snackbar,
+  ToggleButton,
+  ToggleButtonGroup,
   alpha,
   useTheme,
 } from "@mui/material";
@@ -105,6 +107,19 @@ function StatCard({
   );
 }
 
+/** Parse "YYYY-MM-DD" without UTC timezone shift */
+function parseDate(v: string) {
+  const [y, m, d] = v.split("-").map(Number);
+  return { year: y, month: m, day: d };
+}
+
+function formatDateTick(v: string, days: number) {
+  const { day, month, year } = parseDate(v);
+  if (days > 365) return `${month}/${String(year).slice(2)}`;
+  if (days > 90) return `${day}/${month}`;
+  return `${day}.${month}.`;
+}
+
 const PIE_COLORS = [
   "#2563eb", "#db2777", "#16a34a", "#d97706", "#7c3aed",
   "#0891b2", "#dc2626", "#65a30d", "#c026d3", "#ea580c",
@@ -125,6 +140,17 @@ export default function Dashboard() {
   const [dayStats, setDayStats] = useState<DayStat[]>([]);
   const [catStats, setCatStats] = useState<CategoryStat[]>([]);
   const [chartsLoading, setChartsLoading] = useState(true);
+  const [dayRange, setDayRange] = useState(14);
+
+  const pollRef = useRef<ReturnType<typeof setInterval>>(undefined);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  useEffect(() => {
+    return () => {
+      if (pollRef.current) clearInterval(pollRef.current);
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    };
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -139,27 +165,33 @@ export default function Dashboard() {
     }
   }, []);
 
-  const loadCharts = useCallback(async () => {
+  const loadCharts = useCallback(async (range: number) => {
+    setChartsLoading(true);
     try {
       const [p, d, c] = await Promise.all([
         getArticlesByPortal(),
-        getArticlesByDay(14),
+        getArticlesByDay(range),
         getTopCategories(8),
       ]);
       setPortalStats(p);
       setDayStats(d);
       setCatStats(c);
-    } catch {
-      // Charts are non-critical
+    } catch (err) {
+      console.warn("Failed to load chart data:", err);
     } finally {
       setChartsLoading(false);
     }
   }, []);
 
+  // Load health + last run once on mount
   useEffect(() => {
     load();
-    loadCharts();
-  }, [load, loadCharts]);
+  }, [load]);
+
+  // Load charts when day range changes
+  useEffect(() => {
+    loadCharts(dayRange);
+  }, [loadCharts, dayRange]);
 
   const handleScrape = async () => {
     setScraping(true);
@@ -168,7 +200,9 @@ export default function Dashboard() {
     try {
       await triggerScrape();
       let sawRunning = false;
-      const poll = setInterval(async () => {
+      if (pollRef.current) clearInterval(pollRef.current);
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+      pollRef.current = setInterval(async () => {
         try {
           const runs = await getRuns(1, 1);
           const latest = runs.items[0];
@@ -177,18 +211,20 @@ export default function Dashboard() {
             sawRunning = true;
             setActiveRun(latest);
           } else if (sawRunning) {
-            clearInterval(poll);
+            clearInterval(pollRef.current);
+            pollRef.current = undefined;
             setActiveRun(latest);
             setScraping(false);
             load();
-            loadCharts();
+            loadCharts(dayRange);
           }
         } catch {
           /* retry on next tick */
         }
       }, 3000);
-      setTimeout(() => {
-        clearInterval(poll);
+      timeoutRef.current = setTimeout(() => {
+        clearInterval(pollRef.current);
+        pollRef.current = undefined;
         setScraping(false);
       }, 300_000);
     } catch {
@@ -354,9 +390,30 @@ export default function Dashboard() {
         <Grid size={{ xs: 12, md: 8 }}>
           <Card>
             <CardContent sx={{ p: 3 }}>
-              <Typography variant="h6" sx={{ mb: 2 }}>
-                Articles Over Time
-              </Typography>
+              <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
+                <Typography variant="h6">
+                  Articles Over Time
+                </Typography>
+                <ToggleButtonGroup
+                  value={dayRange}
+                  exclusive
+                  onChange={(_, v) => v !== null && setDayRange(v)}
+                  size="small"
+                >
+                  {[
+                    { value: 7, label: "7d" },
+                    { value: 14, label: "14d" },
+                    { value: 30, label: "1m" },
+                    { value: 180, label: "6m" },
+                    { value: 365, label: "1y" },
+                    { value: 730, label: "2y" },
+                  ].map((r) => (
+                    <ToggleButton key={r.value} value={r.value} sx={{ px: 1.5, py: 0.5 }}>
+                      {r.label}
+                    </ToggleButton>
+                  ))}
+                </ToggleButtonGroup>
+              </Box>
               {chartsLoading ? (
                 <Skeleton variant="rounded" height={250} />
               ) : dayStats.length > 0 ? (
@@ -372,10 +429,7 @@ export default function Dashboard() {
                     <XAxis
                       dataKey="date"
                       tick={{ fill: chartText, fontSize: 12 }}
-                      tickFormatter={(v) => {
-                        const d = new Date(v);
-                        return `${d.getDate()}/${d.getMonth() + 1}`;
-                      }}
+                      tickFormatter={(v) => formatDateTick(v, dayRange)}
                     />
                     <YAxis tick={{ fill: chartText, fontSize: 12 }} />
                     <RTooltip

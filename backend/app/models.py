@@ -1,7 +1,6 @@
 from datetime import datetime
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, func
-from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -58,7 +57,7 @@ class Entity(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     article_id: Mapped[int] = mapped_column(
-        ForeignKey("articles.id", ondelete="CASCADE"), nullable=False
+        ForeignKey("articles.id", ondelete="CASCADE"), nullable=False, index=True
     )
     entity_type: Mapped[str] = mapped_column(String(50), nullable=False)
     entity_text: Mapped[str] = mapped_column(String(500), nullable=False)
@@ -93,9 +92,9 @@ class ScrapeRunPortal(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     run_id: Mapped[int] = mapped_column(
-        ForeignKey("scrape_runs.id", ondelete="CASCADE"), nullable=False
+        ForeignKey("scrape_runs.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    portal_id: Mapped[int] = mapped_column(ForeignKey("portals.id", ondelete="CASCADE"), nullable=False)
+    portal_id: Mapped[int] = mapped_column(ForeignKey("portals.id", ondelete="CASCADE"), nullable=False, index=True)
     status: Mapped[str | None] = mapped_column(String(20))
     articles_found: Mapped[int] = mapped_column(Integer, default=0)
     articles_new: Mapped[int] = mapped_column(Integer, default=0)
@@ -105,18 +104,6 @@ class ScrapeRunPortal(Base):
 
     run: Mapped["ScrapeRun"] = relationship(back_populates="portal_results")
     portal: Mapped["Portal"] = relationship(back_populates="run_portals")
-
-
-class NotificationConfig(Base):
-    __tablename__ = "notification_config"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    type: Mapped[str] = mapped_column(String(20), nullable=False)
-    config: Mapped[dict] = mapped_column(JSONB, nullable=False)
-    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
-    notify_on: Mapped[list[str]] = mapped_column(
-        ARRAY(String), default=["failure"]
-    )
 
 
 class AppSetting(Base):

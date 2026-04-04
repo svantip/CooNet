@@ -19,7 +19,9 @@ services:
       retries: 5
 
   backend:
-    build: ./backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
     restart: unless-stopped
     depends_on:
       db:
@@ -31,11 +33,8 @@ services:
       SCRAPE_CRON_HOUR: ${SCRAPE_CRON_HOUR}
       SCRAPE_CRON_MINUTE: ${SCRAPE_CRON_MINUTE}
       SCRAPE_MAX_WORKERS: ${SCRAPE_MAX_WORKERS}
-      SMTP_HOST: ${SMTP_HOST}
-      SMTP_PORT: ${SMTP_PORT}
-      SMTP_USER: ${SMTP_USER}
+      SMTP_EMAIL: ${SMTP_EMAIL}
       SMTP_PASSWORD: ${SMTP_PASSWORD}
-      SMTP_FROM: ${SMTP_FROM}
       SMTP_TO: ${SMTP_TO}
       DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL}
     ports:

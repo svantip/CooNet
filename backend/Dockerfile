@@ -8,11 +8,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc libpq-dev curl && \
     rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt && \
-    python -m spacy download hr_core_news_lg
+COPY backend/requirements.txt .
+COPY mcp-server/ /tmp/mcp-server
+RUN pip install --no-cache-dir /tmp/mcp-server -r requirements.txt && \
+    python -m spacy download hr_core_news_lg && \
+    rm -rf /tmp/mcp-server
 
-COPY --chown=appuser:appuser . .
+COPY --chown=appuser:appuser backend/ .
 
 USER appuser
 

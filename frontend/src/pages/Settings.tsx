@@ -31,34 +31,102 @@ import {
   type TestResult,
 } from "../api/client";
 
+// Convert friendly "every N hours / M minutes" to cron fields
+function intervalToCron(
+  hours: number,
+  minutes: number,
+): { hour: string; minute: string } {
+  if (hours > 0 && minutes > 0) {
+    return { hour: `*/${hours}`, minute: `*/${minutes}` };
+  }
+  if (hours > 0) {
+    return { hour: `*/${hours}`, minute: "0" };
+  }
+  if (minutes > 0) {
+    return { hour: "*", minute: `*/${minutes}` };
+  }
+  // fallback: every hour
+  return { hour: "*/1", minute: "0" };
+}
+
+// Parse cron fields back to friendly numbers
+function cronToInterval(
+  hour: string,
+  minute: string,
+): { hours: number; minutes: number } {
+  let h = 0;
+  let m = 0;
+  if (hour.startsWith("*/")) h = parseInt(hour.slice(2), 10) || 0;
+  else if (hour !== "*") h = 0; // fixed hour, not an interval
+  if (minute.startsWith("*/")) m = parseInt(minute.slice(2), 10) || 0;
+  return { hours: h, minutes: m };
+}
+
+// Human-readable description of the interval
+function describeInterval(hours: number, minutes: number): string {
+  const parts: string[] = [];
+  if (hours > 0) parts.push(`${hours} hour${hours > 1 ? "s" : ""}`);
+  if (minutes > 0) parts.push(`${minutes} minute${minutes > 1 ? "s" : ""}`);
+  if (parts.length === 0) return "every hour (default)";
+  return `every ${parts.join(" and ")}`;
+}
+
 export default function SettingsPage() {
   const [form, setForm] = useState<AppSettings | null>(null);
+  const [intervalHours, setIntervalHours] = useState(1);
+  const [intervalMinutes, setIntervalMinutes] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [testingDiscord, setTestingDiscord] = useState(false);
   const [testingEmail, setTestingEmail] = useState(false);
   const [discordResult, setDiscordResult] = useState<TestResult | null>(null);
   const [emailResult, setEmailResult] = useState<TestResult | null>(null);
-  const [toast, setToast] = useState<{ msg: string; severity: "success" | "error" } | null>(null);
+  const [toast, setToast] = useState<{
+    msg: string;
+    severity: "success" | "error";
+  } | null>(null);
   const { mode, toggleTheme } = useThemeMode();
   const theme = useTheme();
 
   useEffect(() => {
     getSettings()
-      .then(setForm)
-      .catch(() => setToast({ msg: "Failed to load settings", severity: "error" }))
+      .then((s) => {
+        setForm(s);
+        const { hours, minutes } = cronToInterval(
+          s.scrape_cron_hour,
+          s.scrape_cron_minute,
+        );
+        setIntervalHours(hours || (minutes > 0 ? 0 : 1));
+        setIntervalMinutes(minutes);
+      })
+      .catch(() =>
+        setToast({ msg: "Failed to load settings", severity: "error" }),
+      )
       .finally(() => setLoading(false));
   }, []);
 
-  const handleChange = (key: keyof AppSettings) => (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (form) setForm({ ...form, [key]: e.target.value });
-  };
+  const handleChange =
+    (key: keyof AppSettings) => (e: React.ChangeEvent<HTMLInputElement>) => {
+      if (form) setForm({ ...form, [key]: e.target.value });
+    };
 
   const handleSave = async () => {
     if (!form) return;
+    if (intervalHours === 0 && intervalMinutes === 0) {
+      setToast({
+        msg: "Set at least one of hours or minutes",
+        severity: "error",
+      });
+      return;
+    }
     setSaving(true);
+    const cron = intervalToCron(intervalHours, intervalMinutes);
     try {
-      const updated = await updateSettings(form);
+      const updated = await updateSettings({
+        ...form,
+        scrape_cron_hour: cron.hour,
+        scrape_cron_minute: cron.minute,
+      });
       setForm(updated);
       setToast({ msg: "Settings saved successfully", severity: "success" });
     } catch {
@@ -75,7 +143,10 @@ export default function SettingsPage() {
       const result = await testDiscord(form?.discord_webhook_url);
       setDiscordResult(result);
     } catch {
-      setDiscordResult({ ok: false, message: "Network error — could not reach the server." });
+      setDiscordResult({
+        ok: false,
+        message: "Network error — could not reach the server.",
+      });
     } finally {
       setTestingDiscord(false);
     }
@@ -85,20 +156,33 @@ export default function SettingsPage() {
     setTestingEmail(true);
     setEmailResult(null);
     try {
-      const result = await testEmail(form ? {
-        smtp_email: form.smtp_email,
-        smtp_password: form.smtp_password,
-        smtp_to: form.smtp_to,
-      } : undefined);
+      const result = await testEmail(
+        form
+          ? {
+              smtp_email: form.smtp_email,
+              smtp_password: form.smtp_password,
+              smtp_to: form.smtp_to,
+            }
+          : undefined,
+      );
       setEmailResult(result);
     } catch {
-      setEmailResult({ ok: false, message: "Network error — could not reach the server." });
+      setEmailResult({
+        ok: false,
+        message: "Network error — could not reach the server.",
+      });
     } finally {
       setTestingEmail(false);
     }
   };
 
-  const SectionHeader = ({ icon, title }: { icon: React.ReactNode; title: string }) => (
+  const SectionHeader = ({
+    icon,
+    title,
+  }: {
+    icon: React.ReactNode;
+    title: string;
+  }) => (
     <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 2 }}>
       <Box
         sx={{
@@ -124,7 +208,14 @@ export default function SettingsPage() {
 
   return (
     <Box>
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 4 }}>
+      <Box
+        sx={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          mb: 4,
+        }}
+      >
         <Box>
           <Typography variant="h4">Settings</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
@@ -133,7 +224,13 @@ export default function SettingsPage() {
         </Box>
         <Button
           variant="contained"
-          startIcon={saving ? <CircularProgress size={18} color="inherit" /> : <SaveIcon />}
+          startIcon={
+            saving ? (
+              <CircularProgress size={18} color="inherit" />
+            ) : (
+              <SaveIcon />
+            )
+          }
           onClick={handleSave}
           disabled={saving || !form}
           sx={{ borderRadius: 3, textTransform: "none", px: 3 }}
@@ -177,7 +274,11 @@ export default function SettingsPage() {
                 </Typography>
               </Box>
             </Box>
-            <Switch checked={mode === "dark"} onChange={toggleTheme} color="primary" />
+            <Switch
+              checked={mode === "dark"}
+              onChange={toggleTheme}
+              color="primary"
+            />
           </Box>
         </CardContent>
       </Card>
@@ -190,22 +291,40 @@ export default function SettingsPage() {
             title="Scrape Schedule"
           />
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            APScheduler cron expression. Changes apply immediately without restart.
+            Set how often the scraper runs. Changes apply immediately without
+            restart.
           </Typography>
-          <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap" }}>
+          <Box
+            sx={{
+              display: "flex",
+              gap: 2,
+              flexWrap: "wrap",
+              alignItems: "center",
+            }}
+          >
             <TextField
-              label="Cron Hour"
-              value={form?.scrape_cron_hour ?? ""}
-              onChange={handleChange("scrape_cron_hour")}
-              helperText='e.g. "*/1" = every hour, "8" = 8 AM'
-              sx={{ flex: 1, minWidth: 180 }}
+              label="Hours"
+              type="number"
+              value={intervalHours}
+              onChange={(e) =>
+                setIntervalHours(
+                  Math.max(0, Math.min(23, parseInt(e.target.value) || 0)),
+                )
+              }
+              slotProps={{ htmlInput: { min: 0, max: 23 } }}
+              sx={{ width: 140 }}
             />
             <TextField
-              label="Cron Minute"
-              value={form?.scrape_cron_minute ?? ""}
-              onChange={handleChange("scrape_cron_minute")}
-              helperText='e.g. "0" = at :00, "*/30" = every 30 min'
-              sx={{ flex: 1, minWidth: 180 }}
+              label="Minutes"
+              type="number"
+              value={intervalMinutes}
+              onChange={(e) =>
+                setIntervalMinutes(
+                  Math.max(0, Math.min(59, parseInt(e.target.value) || 0)),
+                )
+              }
+              slotProps={{ htmlInput: { min: 0, max: 59 } }}
+              sx={{ width: 140 }}
             />
           </Box>
           <Box
@@ -215,13 +334,11 @@ export default function SettingsPage() {
               borderRadius: 2,
               bgcolor: alpha(theme.palette.info.main, 0.06),
               border: `1px solid ${alpha(theme.palette.info.main, 0.2)}`,
-              fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
-              fontSize: 13,
+              fontSize: 14,
               color: "text.secondary",
             }}
           >
-            Schedule: hour=<b>{form?.scrape_cron_hour || "—"}</b>, minute=
-            <b>{form?.scrape_cron_minute || "—"}</b>
+            Scrapes <b>{describeInterval(intervalHours, intervalMinutes)}</b>
           </Box>
         </CardContent>
       </Card>
@@ -230,7 +347,9 @@ export default function SettingsPage() {
       <Card sx={{ mb: 3 }}>
         <CardContent sx={{ p: 3 }}>
           <SectionHeader
-            icon={<NotificationsIcon sx={{ color: "primary.main", fontSize: 20 }} />}
+            icon={
+              <NotificationsIcon sx={{ color: "primary.main", fontSize: 20 }} />
+            }
             title="Discord Notifications"
           />
           <TextField
@@ -243,13 +362,23 @@ export default function SettingsPage() {
             sx={{ mb: 2 }}
           />
           {discordResult && (
-            <Alert severity={discordResult.ok ? "success" : "error"} sx={{ mb: 2 }} onClose={() => setDiscordResult(null)}>
+            <Alert
+              severity={discordResult.ok ? "success" : "error"}
+              sx={{ mb: 2 }}
+              onClose={() => setDiscordResult(null)}
+            >
               {discordResult.message}
             </Alert>
           )}
           <Button
             variant="outlined"
-            startIcon={testingDiscord ? <CircularProgress size={16} color="inherit" /> : <SendIcon />}
+            startIcon={
+              testingDiscord ? (
+                <CircularProgress size={16} color="inherit" />
+              ) : (
+                <SendIcon />
+              )
+            }
             onClick={handleTestDiscord}
             disabled={testingDiscord}
             sx={{ borderRadius: 3, textTransform: "none" }}
@@ -267,7 +396,8 @@ export default function SettingsPage() {
             title="Email Notifications"
           />
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            SMTP server is auto-detected from your email provider (Gmail, Outlook, Yahoo, etc.)
+            SMTP server is auto-detected from your email provider (Gmail,
+            Outlook, Yahoo, etc.)
           </Typography>
           <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap" }}>
             <TextField
@@ -298,14 +428,24 @@ export default function SettingsPage() {
             />
           </Box>
           {emailResult && (
-            <Alert severity={emailResult.ok ? "success" : "error"} sx={{ mt: 2 }} onClose={() => setEmailResult(null)}>
+            <Alert
+              severity={emailResult.ok ? "success" : "error"}
+              sx={{ mt: 2 }}
+              onClose={() => setEmailResult(null)}
+            >
               {emailResult.message}
             </Alert>
           )}
           <Box sx={{ mt: 2 }}>
             <Button
               variant="outlined"
-              startIcon={testingEmail ? <CircularProgress size={16} color="inherit" /> : <SendIcon />}
+              startIcon={
+                testingEmail ? (
+                  <CircularProgress size={16} color="inherit" />
+                ) : (
+                  <SendIcon />
+                )
+              }
               onClick={handleTestEmail}
               disabled={testingEmail}
               sx={{ borderRadius: 3, textTransform: "none" }}
@@ -322,7 +462,11 @@ export default function SettingsPage() {
         onClose={() => setToast(null)}
         anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
       >
-        <Alert severity={toast?.severity} variant="filled" onClose={() => setToast(null)}>
+        <Alert
+          severity={toast?.severity}
+          variant="filled"
+          onClose={() => setToast(null)}
+        >
           {toast?.msg}
         </Alert>
       </Snackbar>

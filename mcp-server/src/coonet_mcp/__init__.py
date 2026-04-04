@@ -1,0 +1,3 @@
+"""CooNet MCP Server — Croatian news intelligence for LLMs."""
+
+__version__ = "0.1.0"

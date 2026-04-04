@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.api import articles, portals, runs, system, settings as settings_api
-from app.mcp_server import mcp
+from coonet_mcp.server import create_server
 
 logger = logging.getLogger("coonet")
 
@@ -17,7 +17,9 @@ async def lifespan(app: FastAPI):
     await _run_migrations()
     await _seed_portals()
     from app.scraper.scheduler import start_scheduler, stop_scheduler
-    start_scheduler()
+    from app.database import async_session
+    async with async_session() as db:
+        await start_scheduler(db)
     yield
     # Shutdown
     stop_scheduler()
@@ -37,7 +39,7 @@ async def _run_migrations():
     alembic_cfg.set_main_option("sqlalchemy.url", settings.database_url)
 
     # Alembic is sync, run in thread
-    loop = asyncio.get_event_loop()
+    loop = asyncio.get_running_loop()
     await loop.run_in_executor(None, command.upgrade, alembic_cfg, "head")
     logger.info("Database migrations applied")
 
@@ -72,6 +74,7 @@ app.add_middleware(
     allow_headers=["Content-Type", "Authorization"],
 )
 
+mcp = create_server(settings.database_url)
 app.mount("/mcp", mcp.sse_app())
 
 app.include_router(portals.router, prefix="/api/portals", tags=["portals"])

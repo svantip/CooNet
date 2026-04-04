@@ -7,7 +7,7 @@ import httpx
 import aiosmtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -86,13 +86,18 @@ async def update_settings(body: SettingsUpdate, db: AsyncSession = Depends(get_d
             await set_setting(db, key, value)
             changed_keys.append(key)
 
-    await db.commit()
-
+    # Validate cron BEFORE committing so bad values never persist
     cron_keys = {"scrape_cron_hour", "scrape_cron_minute"}
-    if cron_keys & set(changed_keys):
+    cron_changed = bool(cron_keys & set(changed_keys))
+    if cron_changed:
         hour = await get_setting(db, "scrape_cron_hour")
         minute = await get_setting(db, "scrape_cron_minute")
-        _reschedule(hour, minute)
+        _validate_cron(hour, minute)
+
+    await db.commit()
+
+    if cron_changed:
+        _reschedule(hour, minute)  # noqa: F821 — guarded by same condition
 
     data = await get_all_settings(db, mask_sensitive=True)
     return SettingsOut(**data)
@@ -242,6 +247,19 @@ async def test_email(body: TestEmailBody, db: AsyncSession = Depends(get_db)):
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
+def _validate_cron(hour: str, minute: str):
+    """Validate cron values before persisting. Raises 422 if invalid."""
+    from apscheduler.triggers.cron import CronTrigger
+
+    try:
+        CronTrigger(hour=hour, minute=minute)
+    except Exception as e:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Invalid schedule: {e}",
+        )
+
 
 def _reschedule(hour: str, minute: str):
     """Live-reschedule the APScheduler cron job."""

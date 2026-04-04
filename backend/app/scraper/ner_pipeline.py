@@ -36,15 +36,32 @@ _BLOCKLIST_EXACT = {
     "talijan", "talijani", "francuz", "francuzi",
     "rus", "rusi", "iranac", "iranci",
     "britanac", "britanci", "australac", "australci",
+    "zagrepčanin", "zagrepčani", "splićanin", "splićani",
+    "slovenac", "slovenci", "hrvatica", "hrvatice",
+    "brazilci", "brazilac",
     # Religious / generic terms misclassified as entities
     "bog", "bože", "uskrs", "uskrse",
-    # Generic nouns / adverbs the Croatian model tags as PROPN
-    "taman", "agresor",
+    # Generic nouns / adverbs / adjectives the Croatian model tags as PROPN
+    "taman", "agresor", "savršen", "vaga", "lica",
+    "hrvatski", "hrvatska radiotelevizija",
     # Known persistent misclassifications the POS filter doesn't catch
     # (spaCy Croatian model tags these as PROPN instead of NOUN)
     "zabe", "žabe", "žaba",
     # Photo/streaming services (not newsworthy entities)
     "pexels", "voyo",
+    # Portal section headers misclassified as entities
+    "inozemstvu", "inozemstvo",
+    # News portals / media outlets (boilerplate attribution, not analytical value)
+    "rtl", "nova tv", "n1", "jutarnji list", "večernji list", "index",
+    "dnevnik", "24sata", "slobodna dalmacija", "net.hr",
+    # Generic institutional nouns the model tags as PROPN
+    "vlada", "sabor", "predsjednik", "ministarstvo", "sud", "državni",
+    "saborski", "vladina", "vladino", "vladin",
+    # Generic nouns / adjectives misclassified as named entities
+    "horor", "horror", "triler", "drama", "komedija",
+    "noel",  # Christmas-related boilerplate, not a person
+    # Standalone first names too generic to be useful
+    "petar", "ivan", "marko", "ana", "mario", "josip", "tomislav",
 }
 
 # Regex patterns for blocklist (lowercased match)
@@ -80,6 +97,14 @@ _CANONICAL_MAP = {
     "orlandu": "Orlando",
     "trumpu": "Trump",
     "trumpa": "Trump",
+    "trumpov": "Trump",
+    "trumpovo": "Trump",
+    "donaldu trumpu": "Trump",
+    "donalad trump": "Trump",
+    "donalad trumpa": "Trump",
+    "donald trumpu": "Trump",
+    "donald j. trumpa": "Trump",
+    "donald j. trump": "Trump",
     "konzum - biti": "Konzum",
     # Hormuz strait forms misclassified as PER
     "hormuški": "Hormuz",
@@ -89,18 +114,86 @@ _CANONICAL_MAP = {
     "hajduka": "Hajduk",
     "hajdukov": "Hajduk",
     "dinamov": "Dinamo",
-    "vladin": "Vlada",
     "kauflandu": "Kaufland",
+    "cardiffu": "Cardiff",
+    "nov tv": "Nova TV",
+    # Tesla (car/company) — accusative/genitive forms
+    "teslu": "Tesla",
+    "tesle": "Tesla",
+    "tesli": "Tesla",
+    "teslom": "Tesla",
+    "teslin": "Tesla",
+    # Osijek case forms
+    "osijeka": "Osijek",
+    "osijeku": "Osijek",
+    "osijekom": "Osijek",
+    # Rijeka case forms
+    "rijeke": "Rijeka",
+    "rijeci": "Rijeka",
+    "rijekom": "Rijeka",
+    # Split case forms
+    "splita": "Split",
+    "splitu": "Split",
+    # Zagreb case forms
+    "zagreba": "Zagreb",
+    "zagrebu": "Zagreb",
+    "zagrebom": "Zagreb",
+    # Dražen case forms
+    "draženu": "Dražen",
+    "dražena": "Dražen",
+    "draženom": "Dražen",
+    # Venezuela case forms
+    "venezuele": "Venezuela",
+    "venezueli": "Venezuela",
+    "venezuelom": "Venezuela",
+    # Other person name case forms the lemmatizer misses
+    "andree čermak": "Andrea Čermak",
+    "andrea čermak": "Andrea Čermak",
+    "franković": "Franković",
+    "frankovića": "Franković",
+    # Fix casing bugs from lemmatizer
+    "ana marija kralj": "Ana Marija Kralj",
+    "hrvoj ćustić": "Hrvoj Ćustić",
+    "neven šantić": "Neven Šantić",
     # Variant spellings → pick one canonical form
     "hezbollah": "Hezbolah",
     "hezbollaha": "Hezbolah",
     "hezbolaha": "Hezbolah",
+    # Location/building misclassified as PER
+    "mirogoj": "Mirogoj",
+    "kremlj": "Kremlj",
+}
+
+# Entity type overrides: when spaCy assigns the wrong type (lowercased key → correct type)
+_TYPE_OVERRIDE_MAP = {
+    # Countries/locations mislabelled as PER
+    "iran": "LOC",
+    "irak": "LOC",
+    "sirija": "LOC",
+    "venezuela": "LOC",
+    "venezuele": "LOC",
+    "hormuz": "LOC",
+    "hormuški": "LOC",
+    "hormuškim": "LOC",
+    "hormušk": "LOC",
+    "grenland": "LOC",
+    "gaza": "LOC",
+    "gaze": "LOC",
+    "gazi": "LOC",
+    # Organizations mislabelled as PER
+    "hamas": "ORG",
+    "hezbolah": "ORG",
+    "hezbollah": "ORG",
+    "taliban": "ORG",
 }
 
 # Synonym groups: multiple surface forms → single canonical name (lowercased keys)
 _SYNONYM_MAP = {
     "sjedinjen država": "SAD",
     "sjedinjene države": "SAD",
+    "sjedinjen američki država": "SAD",
+    "sjedinjene američki država": "SAD",
+    "sjedinjenim američki država": "SAD",
     "amerika": "SAD",
     "sad-a": "SAD",
     "sad-u": "SAD",
@@ -136,6 +229,13 @@ def _normalize_entity(text: str) -> str:
     # 4. Remove trailing period from acronyms (EU-a. already handled above, but catch others)
     if stripped.endswith(".") and len(stripped) > 2 and stripped[:-1].isupper():
         return stripped[:-1]
+
+    # 5. Fix multi-word entities where lemmatizer lowercased some words
+    #    e.g. "Ana Marija kralj" → "Ana Marija Kralj"
+    if " " in stripped and not stripped.isupper():
+        words = stripped.split()
+        fixed = [w[0].upper() + w[1:] if w[0].islower() and len(w) > 1 else w for w in words]
+        return " ".join(fixed)
 
     return stripped
 
@@ -242,7 +342,13 @@ def extract_entities(text: str) -> list[dict]:
         if _is_blocked(normalized):
             continue
 
-        key = (ent.label_, normalized.lower())
+        # Fix misclassified entity types (e.g. Iran tagged as PER → LOC)
+        label = ent.label_
+        type_fix = _TYPE_OVERRIDE_MAP.get(normalized.lower())
+        if type_fix:
+            label = type_fix
+
+        key = (label, normalized.lower())
         freq[key] = freq.get(key, 0) + 1
         if key not in first_pos:
             first_pos[key] = ent.start_char

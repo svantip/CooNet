@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import {
   Box,
   Card,
@@ -14,10 +14,11 @@ import {
   InputAdornment,
   IconButton,
   Tooltip,
-  Button,
+  Chip,
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 import ClearIcon from "@mui/icons-material/Clear";
+import CloseIcon from "@mui/icons-material/Close";
 import Grid from "@mui/material/Grid2";
 import PersonIcon from "@mui/icons-material/Person";
 import BusinessIcon from "@mui/icons-material/Business";
@@ -50,8 +51,10 @@ const ENTITY_TYPES = [
 const TIME_RANGES = [
   { value: 7, label: "7d" },
   { value: 14, label: "14d" },
-  { value: 30, label: "30d" },
-  { value: 60, label: "60d" },
+  { value: 30, label: "1m" },
+  { value: 180, label: "6m" },
+  { value: 365, label: "1y" },
+  { value: 730, label: "2y" },
 ];
 
 const LINE_COLORS = [
@@ -61,6 +64,19 @@ const LINE_COLORS = [
 
 const MAX_SELECTED = 8;
 
+/** Parse "YYYY-MM-DD" without UTC timezone shift */
+function parseDate(v: string) {
+  const [y, m, d] = v.split("-").map(Number);
+  return { year: y, month: m, day: d };
+}
+
+function formatDateTick(v: string, days: number) {
+  const { day, month, year } = parseDate(v);
+  if (days > 365) return `${month}/${String(year).slice(2)}`;
+  if (days > 90) return `${day}/${month}`;
+  return `${day}.${month}.`;
+}
+
 export default function Trends() {
   const theme = useTheme();
   const [entityType, setEntityType] = useState("");
@@ -69,101 +85,94 @@ export default function Trends() {
   const [sidebarEntities, setSidebarEntities] = useState<EntityFacet[]>([]);
   const [selectedEntities, setSelectedEntities] = useState<string[]>([]);
   const [chartLoading, setChartLoading] = useState(true);
+  const [chartError, setChartError] = useState<string | null>(null);
   const [sidebarLoading, setSidebarLoading] = useState(true);
   const [entitySearch, setEntitySearch] = useState("");
-  const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const chartRequestId = useRef(0);
+  const sidebarRequestId = useRef(0);
 
   const chartText = theme.palette.text.secondary;
   const gridColor = theme.palette.divider;
 
   // Map entity name → stable color index (based on selection order)
   const colorMap = useRef<Map<string, number>>(new Map());
-  const getColor = (name: string) => {
+  const getColor = useCallback((name: string) => {
     if (!colorMap.current.has(name)) {
       colorMap.current.set(name, colorMap.current.size % LINE_COLORS.length);
     }
     return LINE_COLORS[colorMap.current.get(name)!];
-  };
-
-  // Load sidebar entities (top or search results)
-  const loadSidebar = useCallback(async (search: string, type: string) => {
-    setSidebarLoading(true);
-    try {
-      const facets = await getEntityFacets(type || undefined, 30, search || undefined);
-      setSidebarEntities(facets);
-    } catch {
-      // non-critical
-    } finally {
-      setSidebarLoading(false);
-    }
   }, []);
 
-  // Load chart data for the currently selected entities (or top 8 if none)
-  const loadChart = useCallback(async (
-    selected: string[],
-    d: number,
-    type: string,
-  ) => {
-    setChartLoading(true);
-    try {
-      const t = await getEntityTrends(
-        d,
-        type || undefined,
-        MAX_SELECTED,
-        selected.length > 0 ? selected : undefined,
-      );
-      setTrends(t);
-    } catch {
-      // non-critical
-    } finally {
-      setChartLoading(false);
-    }
-  }, []);
-
-  // On mount and when type/days change: reload sidebar + chart
+  // ── Effect 1: Reset state when entity type changes ──
+  // No API calls here — downstream effects handle loading.
   useEffect(() => {
     setEntitySearch("");
     setSelectedEntities([]);
+    setTrends(null);
     colorMap.current.clear();
-    loadSidebar("", entityType);
-    loadChart([], days, entityType);
-  }, [entityType, days, loadSidebar, loadChart]);
+  }, [entityType]);
 
-  // Debounced search → reload sidebar only
+  // ── Effect 2: Load chart (single source of truth) ──
+  // Fires when selection, days, or entityType changes.
+  // On entityType change, React 18 batches the reset from Effect 1,
+  // so this may fire twice (once stale, once correct) — requestId deduplicates.
   useEffect(() => {
-    if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
-    searchDebounceRef.current = setTimeout(() => {
-      loadSidebar(entitySearch, entityType);
-    }, 300);
-    return () => {
-      if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
-    };
-  }, [entitySearch, entityType, loadSidebar]);
+    const requestId = ++chartRequestId.current;
+    setChartLoading(true);
 
-  const toggleEntity = (name: string) => {
+    setChartError(null);
+
+    getEntityTrends(
+      days,
+      entityType || undefined,
+      MAX_SELECTED,
+      selectedEntities.length > 0 ? selectedEntities : undefined,
+    )
+      .then((t) => {
+        if (requestId !== chartRequestId.current) return;
+        setTrends(t);
+        setChartLoading(false);
+      })
+      .catch((err) => {
+        if (requestId !== chartRequestId.current) return;
+        console.warn("Failed to load chart data:", err);
+        setTrends(null);
+        setChartError("Failed to load trend data. Try a shorter time range.");
+        setChartLoading(false);
+      });
+  }, [selectedEntities, days, entityType]);
+
+  // ── Effect 3: Load sidebar (debounced search + entityType) ──
+  // Immediate when search is empty (covers entityType resets), debounced otherwise.
+  useEffect(() => {
+    const requestId = ++sidebarRequestId.current;
+    const delay = entitySearch ? 300 : 0;
+
+    const timer = setTimeout(() => {
+      setSidebarLoading(true);
+      getEntityFacets(entityType || undefined, 30, entitySearch || undefined)
+        .then((facets) => {
+          if (requestId !== sidebarRequestId.current) return;
+          setSidebarEntities(facets);
+          setSidebarLoading(false);
+        })
+        .catch((err) => {
+          if (requestId !== sidebarRequestId.current) return;
+          console.warn("Failed to load sidebar entities:", err);
+          setSidebarLoading(false);
+        });
+    }, delay);
+
+    return () => clearTimeout(timer);
+  }, [entitySearch, entityType]);
+
+  const toggleEntity = useCallback((name: string) => {
     setSelectedEntities((prev) => {
-      let next: string[];
-      if (prev.includes(name)) {
-        next = prev.filter((n) => n !== name);
-      } else {
-        if (prev.length >= MAX_SELECTED) return prev; // cap at 8
-        // Assign color on first selection
-        getColor(name);
-        next = [...prev, name];
-      }
-      loadChart(next, days, entityType);
-      return next;
+      if (prev.includes(name)) return prev.filter((n) => n !== name);
+      if (prev.length >= MAX_SELECTED) return prev;
+      return [...prev, name];
     });
-  };
-
-  const entityTypeIcon = (type: string) => {
-    switch (type) {
-      case "PER": return <PersonIcon sx={{ fontSize: 14 }} />;
-      case "ORG": return <BusinessIcon sx={{ fontSize: 14 }} />;
-      case "LOC": return <PlaceIcon sx={{ fontSize: 14 }} />;
-      default: return <LabelIcon sx={{ fontSize: 14 }} />;
-    }
-  };
+  }, []);
 
   const entityTypeColor = (type: string) => {
     switch (type) {
@@ -174,8 +183,17 @@ export default function Trends() {
     }
   };
 
-  // The entity names actually shown in the chart
-  const chartEntities = trends?.entities ?? [];
+  // Entity names to render in the chart — verified against actual series keys.
+  const chartEntities = useMemo(() => {
+    if (!trends || trends.series.length === 0) return [];
+    const candidates = selectedEntities.length > 0
+      ? selectedEntities
+      : (trends.entities ?? []);
+    // Check all rows, not just the first — an entity may have zero mentions
+    // on day 1 but data on later days.
+    const allKeys = new Set(trends.series.flatMap((row) => Object.keys(row)));
+    return candidates.filter((name) => allKeys.has(name));
+  }, [selectedEntities, trends]);
 
   return (
     <Box>
@@ -229,48 +247,60 @@ export default function Trends() {
                   </Typography>
                 )}
               </Typography>
-              {chartLoading ? (
+              {chartError ? (
+                <Typography color="error" sx={{ py: 8, textAlign: "center" }}>
+                  {chartError}
+                </Typography>
+              ) : !trends ? (
                 <Skeleton variant="rounded" height={350} />
-              ) : trends && trends.series.length > 0 ? (
-                <ResponsiveContainer width="100%" height={350}>
-                  <LineChart data={trends.series}>
-                    <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
-                    <XAxis
-                      dataKey="date"
-                      tick={{ fill: chartText, fontSize: 12 }}
-                      tickFormatter={(v) => {
-                        const d = new Date(v);
-                        return `${d.getDate()}/${d.getMonth() + 1}`;
-                      }}
+              ) : trends.series.length > 0 ? (
+                <Box sx={{ position: "relative" }}>
+                  {chartLoading && (
+                    <Skeleton
+                      variant="rounded"
+                      height={350}
+                      sx={{ position: "absolute", inset: 0, opacity: 0.5, zIndex: 1 }}
                     />
-                    <YAxis
-                      tick={{ fill: chartText, fontSize: 12 }}
-                      allowDecimals={false}
-                    />
-                    <RTooltip
-                      contentStyle={{
-                        backgroundColor: theme.palette.background.paper,
-                        color: theme.palette.text.primary,
-                        border: `1px solid ${gridColor}`,
-                        borderRadius: 8,
-                      }}
-                      labelStyle={{ color: theme.palette.text.primary }}
-                      itemStyle={{ color: theme.palette.text.secondary }}
-                    />
-                    <Legend wrapperStyle={{ fontSize: 12, color: chartText }} />
-                    {chartEntities.map((name) => (
-                      <Line
-                        key={name}
-                        type="monotone"
-                        dataKey={name}
-                        stroke={getColor(name)}
-                        strokeWidth={2}
-                        dot={false}
-                        activeDot={{ r: 4 }}
+                  )}
+                  <ResponsiveContainer width="100%" height={350}>
+                    <LineChart data={trends.series}>
+                      <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
+                      <XAxis
+                        dataKey="date"
+                        tick={{ fill: chartText, fontSize: 12 }}
+                        tickFormatter={(v) => formatDateTick(v, days)}
                       />
-                    ))}
-                  </LineChart>
-                </ResponsiveContainer>
+                      <YAxis
+                        tick={{ fill: chartText, fontSize: 12 }}
+                        allowDecimals={false}
+                      />
+                      <RTooltip
+                        contentStyle={{
+                          backgroundColor: theme.palette.background.paper,
+                          color: theme.palette.text.primary,
+                          border: `1px solid ${gridColor}`,
+                          borderRadius: 8,
+                        }}
+                        labelStyle={{ color: theme.palette.text.primary }}
+                        itemStyle={{ color: theme.palette.text.secondary }}
+                      />
+                      <Legend wrapperStyle={{ fontSize: 12, color: chartText }} />
+                      {chartEntities.map((name) => (
+                        <Line
+                          key={name}
+                          type="monotone"
+                          dataKey={name}
+                          stroke={getColor(name)}
+                          strokeWidth={2}
+                          dot={false}
+                          activeDot={{ r: 4 }}
+                        />
+                      ))}
+                    </LineChart>
+                  </ResponsiveContainer>
+                </Box>
+              ) : chartLoading ? (
+                <Skeleton variant="rounded" height={350} />
               ) : (
                 <Typography color="text.secondary" sx={{ py: 8, textAlign: "center" }}>
                   No entity data for this period
@@ -278,6 +308,40 @@ export default function Trends() {
               )}
             </CardContent>
           </Card>
+
+          {/* Selected entities chips */}
+          {selectedEntities.length > 0 && (
+            <Box sx={{ mt: 2, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}>
+              <Typography variant="caption" color="text.secondary" sx={{ mr: 0.5 }}>
+                Selected:
+              </Typography>
+              {selectedEntities.map((name) => (
+                <Chip
+                  key={name}
+                  label={name}
+                  size="small"
+                  onDelete={() => toggleEntity(name)}
+                  deleteIcon={<CloseIcon sx={{ fontSize: 14 }} />}
+                  sx={{
+                    borderLeft: `3px solid ${getColor(name)}`,
+                    fontWeight: 500,
+                  }}
+                />
+              ))}
+              {selectedEntities.length > 1 && (
+                <Chip
+                  label="Clear all"
+                  size="small"
+                  variant="outlined"
+                  onClick={() => {
+                    setSelectedEntities([]);
+                    colorMap.current.clear();
+                  }}
+                  sx={{ ml: 0.5 }}
+                />
+              )}
+            </Box>
+          )}
         </Grid>
 
         {/* Entity sidebar */}

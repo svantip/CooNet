@@ -47,7 +47,9 @@ export default function Articles() {
   const [searchQuery, setSearchQuery] = useState("");
   const [portalId, setPortalId] = useState<number | "">("");
   const [category, setCategory] = useState("");
-  const [selectedEntity, setSelectedEntity] = useState<EntityFacet | null>(null);
+  const [selectedEntity, setSelectedEntity] = useState<EntityFacet | null>(
+    null,
+  );
 
   const [portals, setPortals] = useState<Portal[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
@@ -59,6 +61,13 @@ export default function Articles() {
   const theme = useTheme();
 
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  useEffect(() => {
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
+  }, []);
+
   const handleSearchInput = (value: string) => {
     setSearchInput(value);
     clearTimeout(debounceRef.current);
@@ -118,10 +127,14 @@ export default function Articles() {
 
   const entityColor = (type: string) => {
     switch (type) {
-      case "PER": return "primary" as const;
-      case "ORG": return "secondary" as const;
-      case "LOC": return "success" as const;
-      default: return "default" as const;
+      case "PER":
+        return "primary" as const;
+      case "ORG":
+        return "secondary" as const;
+      case "LOC":
+        return "success" as const;
+      default:
+        return "default" as const;
     }
   };
 
@@ -167,10 +180,18 @@ export default function Articles() {
     {
       field: "entities",
       headerName: "Entities",
-      width: 320,
+      width: 520,
       sortable: false,
       renderCell: (params) => (
-        <Box sx={{ display: "flex", gap: 0.5, flexWrap: "nowrap", py: 0.5, overflow: "hidden" }}>
+        <Box
+          sx={{
+            display: "flex",
+            gap: 0.5,
+            flexWrap: "nowrap",
+            py: 0.5,
+            overflow: "hidden",
+          }}
+        >
           {(params.value as Article["entities"])?.slice(0, 4).map((e) => (
             <Chip
               key={e.id}
@@ -245,7 +266,14 @@ export default function Articles() {
         }}
         elevation={0}
       >
-        <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap", alignItems: "center" }}>
+        <Box
+          sx={{
+            display: "flex",
+            gap: 2,
+            flexWrap: "wrap",
+            alignItems: "center",
+          }}
+        >
           <TextField
             label="Search articles"
             size="small"
@@ -335,7 +363,11 @@ export default function Articles() {
               alignItems: "center",
             }}
           >
-            <Typography variant="caption" color="text.secondary" sx={{ mr: 0.5 }}>
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{ mr: 0.5 }}
+            >
               Top entities:
             </Typography>
             {facets.slice(0, 12).map((f) => (
@@ -413,7 +445,10 @@ export default function Articles() {
         {previewArticle && (
           <>
             <DialogTitle sx={{ pr: 6, pb: 1 }}>
-              <Typography variant="h5" sx={{ fontWeight: 700, lineHeight: 1.3 }}>
+              <Typography
+                variant="h5"
+                sx={{ fontWeight: 700, lineHeight: 1.3 }}
+              >
                 {previewArticle.title}
               </Typography>
               <IconButton
@@ -433,9 +468,17 @@ export default function Articles() {
                   alignItems: "center",
                 }}
               >
-                <Chip label={previewArticle.portal_name} size="small" color="primary" />
+                <Chip
+                  label={previewArticle.portal_name}
+                  size="small"
+                  color="primary"
+                />
                 {previewArticle.category && (
-                  <Chip label={previewArticle.category} size="small" variant="outlined" />
+                  <Chip
+                    label={previewArticle.category}
+                    size="small"
+                    variant="outlined"
+                  />
                 )}
                 <Typography variant="caption" color="text.secondary">
                   {previewArticle.published
@@ -444,7 +487,9 @@ export default function Articles() {
                 </Typography>
               </Box>
               {previewArticle.entities?.length > 0 && (
-                <Box sx={{ display: "flex", gap: 0.5, mb: 2.5, flexWrap: "wrap" }}>
+                <Box
+                  sx={{ display: "flex", gap: 0.5, mb: 2.5, flexWrap: "wrap" }}
+                >
                   {previewArticle.entities.map((e) => (
                     <Chip
                       key={e.id}
@@ -458,9 +503,15 @@ export default function Articles() {
               )}
               <Typography
                 variant="body1"
-                sx={{ whiteSpace: "pre-wrap", lineHeight: 1.8, color: "text.primary" }}
+                sx={{
+                  whiteSpace: "pre-wrap",
+                  lineHeight: 1.8,
+                  color: "text.primary",
+                }}
               >
-                {previewArticle.content || previewArticle.summary || "No content available."}
+                {previewArticle.content ||
+                  previewArticle.summary ||
+                  "No content available."}
               </Typography>
             </DialogContent>
             <DialogActions sx={{ px: 3, py: 2 }}>
@@ -473,7 +524,10 @@ export default function Articles() {
               >
                 Open Original
               </Button>
-              <Button onClick={() => setPreviewArticle(null)} variant="contained">
+              <Button
+                onClick={() => setPreviewArticle(null)}
+                variant="contained"
+              >
                 Close
               </Button>
             </DialogActions>

@@ -113,6 +113,9 @@ async def _store_articles_with_ner(
 ) -> None:
     """Insert articles into the DB and run best-effort NER on each."""
     for a in new_articles:
+        content = content_map.get(a["url"], "")
+        if not content:
+            continue
         article = Article(
             portal_id=portal.id,
             title=a["title"],
@@ -120,7 +123,7 @@ async def _store_articles_with_ner(
             published=a.get("published"),
             category=a.get("category"),
             summary=a.get("summary"),
-            content=content_map.get(a["url"], ""),
+            content=content,
         )
         db.add(article)
         await db.flush()

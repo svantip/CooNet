@@ -10,7 +10,6 @@ from app.models import (
     ScrapeRun, ScrapeRunPortal, AppSetting,
 )
 
-# Tables safe for SQLite (NotificationConfig uses PG-only ARRAY/JSONB)
 _TESTABLE_TABLES = [
     Portal.__table__,
     Article.__table__,

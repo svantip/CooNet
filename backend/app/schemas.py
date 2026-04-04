@@ -98,25 +98,6 @@ class ScrapeRunList(BaseModel):
     page_size: int
 
 
-# ── Notification schemas ────────────────────────────
-
-class NotificationConfigCreate(BaseModel):
-    type: str
-    config: dict
-    is_active: bool = True
-    notify_on: list[str] = ["failure"]
-
-
-class NotificationConfigOut(BaseModel):
-    id: int
-    type: str
-    config: dict
-    is_active: bool
-    notify_on: list[str]
-
-    model_config = {"from_attributes": True}
-
-
 # ── Entity facets ────────────────────────────────────
 
 class EntityFacet(BaseModel):

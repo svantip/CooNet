@@ -1,0 +1,38 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "coonet-mcp"
+version = "0.1.0"
+description = "MCP server for querying the CooNet Croatian news database — articles, entities, and trends"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [
+    { name = "Svan Tipuric" },
+]
+keywords = ["mcp", "news", "croatian", "nlp", "ner", "llm", "claude", "model-context-protocol"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Text Processing :: Linguistic",
+]
+dependencies = [
+    "fastmcp>=2.5,<3",
+    "sqlalchemy[asyncio]>=2.0,<3",
+    "asyncpg>=0.29,<1",
+    "click>=8.0,<9",
+]
+
+[project.urls]
+Homepage = "https://github.com/svantip/CooNet"
+Repository = "https://github.com/svantip/CooNet"
+Issues = "https://github.com/svantip/CooNet/issues"
+
+[project.scripts]
+coonet-mcp = "coonet_mcp.cli:main"

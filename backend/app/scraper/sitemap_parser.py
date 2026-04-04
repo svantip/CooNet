@@ -3,10 +3,14 @@
 import re
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
+from urllib.parse import urlparse
 
 import httpx
 
 from app.scraper.rss_parser import parse_rss_date
+
+# URL path segments that indicate non-article pages
+_SKIP_SEGMENTS = {"tag", "tags", "author", "authors", "category", "categories", "page", "search", "video-strana"}
 
 _NS = {
     "sm": "http://www.sitemaps.org/schemas/sitemap/0.9",
@@ -62,14 +66,26 @@ def _parse_sitemap_xml(content: bytes, since: datetime | None = None) -> list[di
             if pub_date <= since_aware:
                 continue
 
-        if not title:
+        if not title or not pub_date:
             continue
+
+        # Skip non-article pages (tag, author, category pages etc.)
+        path_parts = urlparse(link).path.strip("/").split("/")
+        if path_parts and path_parts[0].lower() in _SKIP_SEGMENTS:
+            continue
+
+        # Extract category from URL path (e.g. /sport/2026/... → Sport)
+        category = ""
+        if len(path_parts) >= 2:
+            candidate = path_parts[0]
+            if candidate and not candidate.isdigit() and len(candidate) > 1:
+                category = candidate.capitalize()
 
         articles.append({
             "title": title,
             "url": link,
             "published": pub_date,
-            "category": "",
+            "category": category,
             "summary": "",
         })
 

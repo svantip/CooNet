@@ -1,9 +1,10 @@
+from pydantic import field_validator
 from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
-    database_url: str = "postgresql+asyncpg://newscraper:newscraper_dev@db:5432/newscraper"
-    secret_key: str = "change-me"
+    database_url: str
+    secret_key: str
     cors_origins: str = "http://localhost:3000"
 
     scrape_cron_hour: str = "*/1"
@@ -14,6 +15,16 @@ class Settings(BaseSettings):
     smtp_to: str = ""
 
     discord_webhook_url: str = ""
+
+    @field_validator("secret_key")
+    @classmethod
+    def _reject_placeholder_secret(cls, v: str) -> str:
+        if v in ("change-me", "change-me-in-production", ""):
+            raise ValueError(
+                "SECRET_KEY must be set to a secure random value — "
+                "do not use the placeholder from .env.example"
+            )
+        return v
 
     class Config:
         env_file = ".env"
