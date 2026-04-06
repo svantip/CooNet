@@ -1,14 +1,17 @@
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Box,
   Button,
   Card,
   CardContent,
+  Chip,
   Typography,
   CircularProgress,
   Alert,
   Skeleton,
   Snackbar,
+  Tooltip,
   ToggleButton,
   ToggleButtonGroup,
   alpha,
@@ -19,8 +22,11 @@ import RssFeedIcon from "@mui/icons-material/RssFeed";
 import ArticleIcon from "@mui/icons-material/Article";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import ErrorIcon from "@mui/icons-material/Error";
 import ScheduleIcon from "@mui/icons-material/Schedule";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
 import {
   BarChart,
   Bar,
@@ -42,13 +48,21 @@ import {
   getArticlesByPortal,
   getArticlesByDay,
   getTopCategories,
+  getTrendingEntities,
   type HealthResponse,
   type ScrapeRun,
   type PortalStat,
   type DayStat,
   type CategoryStat,
+  type TrendingEntity,
 } from "../api/client";
 import ScrapeProgressDialog from "../components/ScrapeProgressDialog";
+import {
+  useSSE,
+  type ScrapeStartedData,
+  type PortalCompleteData,
+  type ScrapeCompleteData,
+} from "../hooks/useSSE";
 
 function StatCard({
   icon,
@@ -141,27 +155,26 @@ export default function Dashboard() {
   const [catStats, setCatStats] = useState<CategoryStat[]>([]);
   const [chartsLoading, setChartsLoading] = useState(true);
   const [dayRange, setDayRange] = useState(14);
-
-  const pollRef = useRef<ReturnType<typeof setInterval>>(undefined);
-  const timeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
-
-  useEffect(() => {
-    return () => {
-      if (pollRef.current) clearInterval(pollRef.current);
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    };
-  }, []);
+  const [trending, setTrending] = useState<TrendingEntity[]>([]);
+  const [trendingLoading, setTrendingLoading] = useState(true);
+  const navigate = useNavigate();
 
   const load = useCallback(async () => {
     try {
-      const [h, runs] = await Promise.all([getHealth(), getRuns(1, 1)]);
+      const [h, runs, t] = await Promise.all([
+        getHealth(),
+        getRuns(1, 1),
+        getTrendingEntities().catch(() => [] as TrendingEntity[]),
+      ]);
       setHealth(h);
       setLastRun(runs.items[0] ?? null);
+      setTrending(t);
       setError("");
     } catch {
       setError("Failed to load dashboard data. Is the backend running?");
     } finally {
       setLoading(false);
+      setTrendingLoading(false);
     }
   }, []);
 
@@ -193,40 +206,74 @@ export default function Dashboard() {
     loadCharts(dayRange);
   }, [loadCharts, dayRange]);
 
+  // SSE: listen for real-time scrape events
+  useSSE({
+    scrape_started: (data: ScrapeStartedData) => {
+      setScraping(true);
+      setActiveRun({
+        id: data.run_id,
+        started_at: new Date().toISOString(),
+        finished_at: null,
+        status: "running",
+        trigger: data.trigger,
+        total_portals: data.total_portals,
+        total_articles: 0,
+        total_errors: 0,
+        summary: null,
+        portal_results: [],
+      });
+      // Only auto-open dialog for manual triggers
+      if (data.trigger === "manual") {
+        setDialogOpen(true);
+      }
+    },
+    portal_complete: (data: PortalCompleteData) => {
+      setActiveRun((prev) => {
+        if (!prev || prev.id !== data.run_id) return prev;
+        return {
+          ...prev,
+          portal_results: [
+            ...prev.portal_results,
+            {
+              id: 0,
+              portal_id: data.portal_id,
+              portal_name: data.portal_name,
+              status: data.success ? "success" : "failed",
+              articles_found: data.articles_new,
+              articles_new: data.articles_new,
+              content_fetched: 0,
+              error_message: null,
+              log_output: null,
+            },
+          ],
+        };
+      });
+    },
+    scrape_complete: (data: ScrapeCompleteData) => {
+      setScraping(false);
+      setActiveRun((prev) => {
+        if (!prev || prev.id !== data.run_id) return prev;
+        return {
+          ...prev,
+          status: data.status,
+          total_articles: data.total_articles,
+          total_errors: data.total_errors,
+          summary: data.summary,
+          finished_at: new Date().toISOString(),
+        };
+      });
+      // Refresh all dashboard data
+      load();
+      loadCharts(dayRange);
+    },
+  });
+
   const handleScrape = async () => {
     setScraping(true);
     setActiveRun(null);
     setDialogOpen(true);
     try {
       await triggerScrape();
-      let sawRunning = false;
-      if (pollRef.current) clearInterval(pollRef.current);
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-      pollRef.current = setInterval(async () => {
-        try {
-          const runs = await getRuns(1, 1);
-          const latest = runs.items[0];
-          if (!latest) return;
-          if (latest.status === "running") {
-            sawRunning = true;
-            setActiveRun(latest);
-          } else if (sawRunning) {
-            clearInterval(pollRef.current);
-            pollRef.current = undefined;
-            setActiveRun(latest);
-            setScraping(false);
-            load();
-            loadCharts(dayRange);
-          }
-        } catch {
-          /* retry on next tick */
-        }
-      }, 3000);
-      timeoutRef.current = setTimeout(() => {
-        clearInterval(pollRef.current);
-        pollRef.current = undefined;
-        setScraping(false);
-      }, 300_000);
     } catch {
       setScraping(false);
       setDialogOpen(false);
@@ -383,6 +430,92 @@ export default function Dashboard() {
           </Card>
         </Grid>
       </Grid>
+
+      {/* Trending Now */}
+      <Card sx={{ mb: 4 }}>
+        <CardContent sx={{ p: 3 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0.5 }}>
+            <TrendingUpIcon sx={{ color: "warning.main" }} />
+            <Typography variant="h6">Trending Now</Typography>
+          </Box>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            People and topics getting unusually high attention in the news right now
+          </Typography>
+          {trendingLoading ? (
+            <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+              {Array.from({ length: 3 }).map((_, i) => (
+                <Skeleton key={i} variant="rounded" height={44} />
+              ))}
+            </Box>
+          ) : trending.length === 0 ? (
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1, py: 2, justifyContent: "center" }}>
+              <CheckCircleOutlineIcon sx={{ color: "text.secondary" }} />
+              <Typography color="text.secondary">
+                All quiet — no unusual spikes in the news right now
+              </Typography>
+            </Box>
+          ) : (
+            <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+              {trending.map((t) => (
+                <Box
+                  key={`${t.entity_type}-${t.entity_text}`}
+                  onClick={() => navigate(`/trends?entity=${encodeURIComponent(t.entity_text)}`)}
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 1.5,
+                    px: 2,
+                    py: 1.25,
+                    borderRadius: 1,
+                    border: "1px solid",
+                    borderColor: "divider",
+                    cursor: "pointer",
+                    transition: "background-color 0.15s",
+                    "&:hover": {
+                      bgcolor: alpha(theme.palette.action.hover, 0.6),
+                    },
+                  }}
+                >
+                  <Typography variant="body2" sx={{ fontWeight: 600, flex: 1 }}>
+                    {t.entity_text}
+                  </Typography>
+                  <Chip
+                    label={t.entity_type}
+                    size="small"
+                    color={
+                      t.entity_type === "PER"
+                        ? "primary"
+                        : t.entity_type === "ORG"
+                          ? "secondary"
+                          : "success"
+                    }
+                    variant="outlined"
+                    sx={{ fontSize: "0.65rem", fontWeight: 600, height: 22 }}
+                  />
+                  <Tooltip
+                    title={`Mentioned ${t.spike_ratio}x more than average this week`}
+                    arrow
+                  >
+                    <Box
+                      sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 0.25,
+                        color: "warning.main",
+                      }}
+                    >
+                      <ArrowUpwardIcon sx={{ fontSize: 16 }} />
+                      <Typography variant="body2" sx={{ fontWeight: 700, fontSize: "0.8rem" }}>
+                        {t.spike_ratio}x
+                      </Typography>
+                    </Box>
+                  </Tooltip>
+                </Box>
+              ))}
+            </Box>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Charts */}
       <Grid container spacing={3}>

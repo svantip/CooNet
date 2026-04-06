@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.events import event_bus
 from app.models import Article, Portal, ScrapeRun, ScrapeRunPortal
 from app.scraper.content_fetcher import fetch_articles_content_batch
 from app.scraper.feed_discovery import discover_feed, discover_sitemap, verify_feed
@@ -271,15 +272,34 @@ async def run_scrape(
     db.add(run)
     await db.commit()
 
+    event_bus.publish("scrape_started", {
+        "run_id": run.id,
+        "trigger": trigger,
+        "total_portals": len(portals),
+    })
+
     total_new = 0
     total_errors = 0
+    completed_count = 0
 
     for portal in portals:
         new_count, success = await _scrape_portal(db, portal, run, fetch_all)
         total_new += new_count
         if not success:
             total_errors += 1
+        completed_count += 1
         await db.commit()
+
+        # Notify connected clients about portal progress
+        event_bus.publish("portal_complete", {
+            "run_id": run.id,
+            "portal_id": portal.id,
+            "portal_name": portal.name,
+            "success": success,
+            "articles_new": new_count,
+            "completed": completed_count,
+            "total": len(portals),
+        })
 
     # Finalize
     run.finished_at = datetime.now(timezone.utc)
@@ -289,6 +309,14 @@ async def run_scrape(
     run.summary = f"{total_new} new articles from {len(portals)} portals ({total_errors} errors)"
 
     await db.commit()
+
+    event_bus.publish("scrape_complete", {
+        "run_id": run.id,
+        "status": run.status,
+        "total_articles": total_new,
+        "total_errors": total_errors,
+        "summary": run.summary,
+    })
 
     logger.info(f"Run #{run.id} complete: {run.summary}")
     return run

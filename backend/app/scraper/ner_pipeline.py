@@ -27,50 +27,78 @@ _BLOCKLIST_EXACT = {
     # Social media & tech platforms
     "facebook", "instagram", "twitter", "youtube", "tiktok", "linkedin",
     "whatsapp", "telegram", "android", "ios", "iphone", "google",
-    "apple", "microsoft", "amazon", "netflix",
+    "apple", "microsoft", "amazon", "netflix", "reddit",
     # News agencies / wire services (appear as boilerplate attribution)
-    "reuters", "ap", "afp", "hina", "beta",
-    # Croatian demonyms that get tagged as PER
-    "hrvat", "hrvati", "srbin", "srbi", "bosanac", "bosanci",
-    "amerikanac", "amerikanci", "nijemac", "nijemci",
-    "talijan", "talijani", "francuz", "francuzi",
-    "rus", "rusi", "iranac", "iranci",
-    "britanac", "britanci", "australac", "australci",
-    "zagrepčanin", "zagrepčani", "splićanin", "splićani",
-    "slovenac", "slovenci", "hrvatica", "hrvatice",
-    "brazilci", "brazilac",
-    # Religious / generic terms misclassified as entities
-    "bog", "bože", "uskrs", "uskrse",
-    # Generic nouns / adverbs / adjectives the Croatian model tags as PROPN
-    "taman", "agresor", "savršen", "vaga", "lica",
-    "hrvatski", "hrvatska radiotelevizija",
-    # Known persistent misclassifications the POS filter doesn't catch
-    # (spaCy Croatian model tags these as PROPN instead of NOUN)
-    "zabe", "žabe", "žaba",
-    # Photo/streaming services (not newsworthy entities)
-    "pexels", "voyo",
-    # Portal section headers misclassified as entities
-    "inozemstvu", "inozemstvo",
-    # News portals / media outlets (boilerplate attribution, not analytical value)
+    "reuters", "ap", "afp", "hina", "hini", "beta",
+    # News portals / media outlets (boilerplate, not analytical value)
     "rtl", "nova tv", "n1", "jutarnji list", "večernji list", "index",
-    "dnevnik", "24sata", "slobodna dalmacija", "net.hr",
+    "dnevnik", "dnevnik.hr", "24sata", "slobodna dalmacija", "net.hr",
+    "mirror", "the mirror", "politico", "screenshot",
     # Generic institutional nouns the model tags as PROPN
     "vlada", "sabor", "predsjednik", "ministarstvo", "sud", "državni",
     "saborski", "vladina", "vladino", "vladin",
-    # Generic nouns / adjectives misclassified as named entities
+    # Religious / generic terms
+    "bog", "bože", "uskrs", "uskrse", "isus",
+    # Generic nouns / adverbs / adjectives misclassified as entities
+    "taman", "agresor", "savršen", "vaga", "lica",
+    "hrvatski", "hrvatska radiotelevizija",
     "horor", "horror", "triler", "drama", "komedija",
-    "noel",  # Christmas-related boilerplate, not a person
-    # Standalone first names too generic to be useful
-    "petar", "ivan", "marko", "ana", "mario", "josip", "tomislav",
+    "noel", "ultimatum", "mundijal",
+    "glumica", "glumac",
+    # Known persistent spaCy Croatian PROPN misclassifications
+    "zabe", "žabe", "žaba", "hat", "puhat", "iznenadit",
+    # Photo/streaming services
+    "pexels", "voyo",
+    # Portal section headers
+    "inozemstvu", "inozemstvo",
+    # Zodiac signs (horoscope sections get NER-tagged)
+    "ovan", "bik", "blizanac", "blizanci", "rak", "lav", "djevica",
+    "vaga", "škorpion", "strijelac", "jarac", "vodenjak", "ribe",
+    # Celestial bodies / generic location nouns
+    "mjesec", "mars", "nov",
+    # Adjective forms of country names (not entities themselves)
+    "njemački", "francuski", "talijanski", "američki", "ruski",
+    "britanski", "hrvatski",
 }
 
-# Regex patterns for blocklist (lowercased match)
+# Croatian demonyms — built as a set for O(1) lookup.
+# Covers masculine/feminine/plural forms.
+_DEMONYM_STEMS = [
+    "hrvat", "srbin", "bosanac", "amerikanac", "amerikanka",
+    "nijemac", "talijan", "francuz", "rus", "iranac",
+    "britanac", "australac", "zagrepčanin", "splićanin",
+    "slovenac", "hrvatica", "brazilac", "španjolac",
+    "ukrajinac", "ukrajinc", "mađar", "švicarac", "europljanin",
+    "hrvatin",
+]
+_BLOCKLIST_DEMONYMS = set()
+for _stem in _DEMONYM_STEMS:
+    # Add common Croatian plural/feminine suffixes
+    _BLOCKLIST_DEMONYMS.add(_stem)
+    _BLOCKLIST_DEMONYMS.add(_stem + "i")
+    _BLOCKLIST_DEMONYMS.add(_stem + "a")
+    _BLOCKLIST_DEMONYMS.add(_stem + "e")
+
+# Standalone first names too generic to be useful as entities
+_BLOCKLIST_FIRST_NAMES = {
+    "petar", "ivan", "marko", "ana", "mario", "josip", "tomislav",
+    "tom", "karlo", "luka", "marija", "petra", "dora", "karl", "maja",
+    "david", "jakov", "ante", "nikola", "slaven", "kim", "katarina",
+    "mirjana",
+}
+
+# Regex patterns for blocklist (applied to lowercased text)
 _BLOCKLIST_PATTERNS = [
     re.compile(r"^(©|®|™)"),                       # copyright symbols
     re.compile(r"^\d+[\.,]\d*\s*%?$"),             # pure numbers / percentages
     re.compile(r"^\d{1,2}\.\s*\w"),                # "1. something" (list items)
     re.compile(r"http[s]?://"),                     # URLs
     re.compile(r"^[A-ZŠĐČĆŽ\s]{8,}$"),            # ALL-CAPS strings ≥8 chars
+    re.compile(r"\d+:\d+"),                         # score results (e.g. "Osijek 7:0")
+    re.compile(r"/"),                               # any slash → attribution (V.K./HRT, Pixsell/...)
+    re.compile(r"^foto\s", re.IGNORECASE),          # any "Foto ..." attribution
+    re.compile(r"\bpixsell\b", re.IGNORECASE),     # photo agency attribution
+    re.compile(r"\.\s*$"),                          # trailing period (e.g. "BiH.")
 ]
 
 # Minimum character length for an entity to be stored
@@ -89,22 +117,23 @@ _CANONICAL_MAP = {
     # Wrong lemmatizations from spaCy Croatian model
     "dinam": "Dinamo",
     "brazilo": "Brazil",
-    "donaldo trump": "Trump",
-    "donaldo trumpa": "Trump",
-    "donald trumpa": "Trump",
-    "donald trump": "Trump",
+    "trump": "Donald Trump",
+    "trumpu": "Donald Trump",
+    "trumpa": "Donald Trump",
+    "trumpov": "Donald Trump",
+    "trumpovo": "Donald Trump",
+    "donaldo trump": "Donald Trump",
+    "donaldo trumpa": "Donald Trump",
+    "donald trumpa": "Donald Trump",
+    "donald trump": "Donald Trump",
+    "donaldu trumpu": "Donald Trump",
+    "donalad trump": "Donald Trump",
+    "donalad trumpa": "Donald Trump",
+    "donald trumpu": "Donald Trump",
+    "donald j. trumpa": "Donald Trump",
+    "donald j. trump": "Donald Trump",
     "orland": "Orlando",
     "orlandu": "Orlando",
-    "trumpu": "Trump",
-    "trumpa": "Trump",
-    "trumpov": "Trump",
-    "trumpovo": "Trump",
-    "donaldu trumpu": "Trump",
-    "donalad trump": "Trump",
-    "donalad trumpa": "Trump",
-    "donald trumpu": "Trump",
-    "donald j. trumpa": "Trump",
-    "donald j. trump": "Trump",
     "konzum - biti": "Konzum",
     # Hormuz strait forms misclassified as PER
     "hormuški": "Hormuz",
@@ -146,6 +175,21 @@ _CANONICAL_MAP = {
     "venezuele": "Venezuela",
     "venezueli": "Venezuela",
     "venezuelom": "Venezuela",
+    "venezuelo": "Venezuela",
+    # Location duplicate forms
+    "grenlando": "Grenland",
+    "barcelone": "Barcelona",
+    "barcelon": "Barcelona",
+    "dubaij": "Dubai",
+    "saudijskoj arabija": "Saudijska Arabija",
+    "kuvajat": "Kuvajt",
+    "kijeva": "Kijev",
+    "kijevu": "Kijev",
+    "irana": "Iran",
+    "iranu": "Iran",
+    "bih.": "BiH",
+    "egipta": "Egipat",
+    "egiptu": "Egipat",
     # Other person name case forms the lemmatizer misses
     "andree čermak": "Andrea Čermak",
     "andrea čermak": "Andrea Čermak",
@@ -162,6 +206,86 @@ _CANONICAL_MAP = {
     # Location/building misclassified as PER
     "mirogoj": "Mirogoj",
     "kremlj": "Kremlj",
+    # Canonical full names (surname → full name, + case form deduplication)
+    # Croatian politicians
+    "plenković": "Andrej Plenković",
+    "plenkovića": "Andrej Plenković",
+    "plenkoviću": "Andrej Plenković",
+    "andrej plenković": "Andrej Plenković",
+    "andreja plenkovića": "Andrej Plenković",
+    "andreju plenkoviću": "Andrej Plenković",
+    "milanović": "Zoran Milanović",
+    "milanovića": "Zoran Milanović",
+    "milanoviću": "Zoran Milanović",
+    "zoran milanović": "Zoran Milanović",
+    "zorana milanovića": "Zoran Milanović",
+    "zoranu milanoviću": "Zoran Milanović",
+    "tomašević": "Tomislav Tomašević",
+    "tomaševića": "Tomislav Tomašević",
+    "tomaševiću": "Tomislav Tomašević",
+    "tomislav tomašević": "Tomislav Tomašević",
+    "tomislava tomaševića": "Tomislav Tomašević",
+    "dalić": "Zlatko Dalić",
+    "dalića": "Zlatko Dalić",
+    "daliću": "Zlatko Dalić",
+    "zlatko dalić": "Zlatko Dalić",
+    "zlatka dalića": "Zlatko Dalić",
+    "zlatku daliću": "Zlatko Dalić",
+    "anušić": "Ivan Anušić",
+    "anušića": "Ivan Anušić",
+    "anušiću": "Ivan Anušić",
+    "ivan anušić": "Ivan Anušić",
+    # Serbian / regional politicians
+    "vučić": "Aleksandar Vučić",
+    "vučića": "Aleksandar Vučić",
+    "vučiću": "Aleksandar Vučić",
+    "aleksandar vučić": "Aleksandar Vučić",
+    "aleksandra vučića": "Aleksandar Vučić",
+    # World leaders
+    "putin": "Vladimir Putin",
+    "putina": "Vladimir Putin",
+    "putinu": "Vladimir Putin",
+    "vladimir putin": "Vladimir Putin",
+    "vladimira putina": "Vladimir Putin",
+    "vladimiru putinu": "Vladimir Putin",
+    "zelenski": "Volodimir Zelenski",
+    "zelenskog": "Volodimir Zelenski",
+    "zelenskom": "Volodimir Zelenski",
+    "macron": "Emmanuel Macron",
+    "macrona": "Emmanuel Macron",
+    "macronu": "Emmanuel Macron",
+    "orban": "Viktor Orban",
+    "orbana": "Viktor Orban",
+    "orbanu": "Viktor Orban",
+    "viktor orban": "Viktor Orban",
+    "netanyahu": "Benjamin Netanyahu",
+    "netanyahua": "Benjamin Netanyahu",
+    "benjamin netanyahu": "Benjamin Netanyahu",
+    "nicolas maduro": "Nicolás Maduro",
+    "nicolas madur": "Nicolás Maduro",
+    "nicolása madura": "Nicolás Maduro",
+    "nicoláso madur": "Nicolás Maduro",
+    "nicoláso madura": "Nicolás Maduro",
+    "madur": "Nicolás Maduro",
+    "madura": "Nicolás Maduro",
+    "maduru": "Nicolás Maduro",
+    "maduro": "Nicolás Maduro",
+    # Croatian public figures
+    "thompson": "Marko Perković Thompson",
+    "thompsona": "Marko Perković Thompson",
+    "thompsonu": "Marko Perković Thompson",
+    "marko perković thompson": "Marko Perković Thompson",
+    "marka perkovića thompsona": "Marko Perković Thompson",
+    "modrić": "Luka Modrić",
+    "modrića": "Luka Modrić",
+    "modriću": "Luka Modrić",
+    "luka modrić": "Luka Modrić",
+    "severina": "Severina Vučković",
+    "severinu": "Severina Vučković",
+    "severine": "Severina Vučković",
+    # Government duplicates
+    "vlada republika hrvatska": "Vlada RH",
+    "vlada republike hrvatske": "Vlada RH",
 }
 
 # Entity type overrides: when spaCy assigns the wrong type (lowercased key → correct type)
@@ -180,11 +304,24 @@ _TYPE_OVERRIDE_MAP = {
     "gaza": "LOC",
     "gaze": "LOC",
     "gazi": "LOC",
-    # Organizations mislabelled as PER
+    # Organizations mislabelled as PER or LOC
     "hamas": "ORG",
     "hezbolah": "ORG",
     "hezbollah": "ORG",
     "taliban": "ORG",
+    "tesla": "ORG",
+    "donald trump": "PER",
+    # Locations mislabelled as ORG or PER
+    "kremlj": "LOC",
+    "davos": "LOC",
+    "osijek": "LOC",
+    "osijeka": "LOC",
+    "osijeku": "LOC",
+    "osijekom": "LOC",
+    "pentagon": "ORG",
+    "new york times": "ORG",
+    "most": "ORG",
+    "ndh": "ORG",
 }
 
 # Synonym groups: multiple surface forms → single canonical name (lowercased keys)
@@ -294,6 +431,10 @@ def _is_blocked(text: str) -> bool:
     """Return True if the entity should be discarded."""
     lower = text.lower().strip()
     if lower in _BLOCKLIST_EXACT:
+        return True
+    if lower in _BLOCKLIST_DEMONYMS:
+        return True
+    if lower in _BLOCKLIST_FIRST_NAMES:
         return True
     for pattern in _BLOCKLIST_PATTERNS:
         if pattern.search(lower):

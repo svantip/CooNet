@@ -173,12 +173,51 @@ export const getTopCategories = (limit = 10) =>
 export interface EntityTrends {
   entities: string[];
   series: Record<string, string | number>[];
+  mode?: "mentions" | "share_of_voice";
 }
 
-export const getEntityTrends = (days = 30, entity_type?: string, limit = 8, entities?: string[]) =>
+export const getEntityTrends = (
+  days = 30,
+  entity_type?: string,
+  limit = 8,
+  entities?: string[],
+  mode: "mentions" | "share_of_voice" = "mentions",
+) =>
   api
     .get<EntityTrends>("/stats/entity-trends", {
-      params: { days, entity_type, limit, entities: entities?.join(",") },
+      params: { days, entity_type, limit, entities: entities?.join(","), mode },
+    })
+    .then((r) => r.data);
+
+// ── Trending Entities ───────────────────────────────
+
+export interface TrendingEntity {
+  entity_text: string;
+  entity_type: string;
+  recent_count: number;
+  avg_daily: number;
+  spike_ratio: number;
+}
+
+export const getTrendingEntities = (limit = 5) =>
+  api
+    .get<{ trending: TrendingEntity[] }>("/stats/trending-entities", {
+      params: { limit },
+    })
+    .then((r) => r.data.trending);
+
+// ── Entity Portal Matrix ────────────────────────────
+
+export interface EntityPortalMatrix {
+  entities: string[];
+  portals: string[];
+  matrix: Record<string, string | number>[];
+}
+
+export const getEntityPortalMatrix = (days = 30, entity_type?: string, limit = 10) =>
+  api
+    .get<EntityPortalMatrix>("/stats/entity-portal-matrix", {
+      params: { days, entity_type, limit },
     })
     .then((r) => r.data);
 

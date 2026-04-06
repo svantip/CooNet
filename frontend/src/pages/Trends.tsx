@@ -3,7 +3,11 @@ import {
   Box,
   Card,
   CardContent,
-
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
   ToggleButton,
   ToggleButtonGroup,
   Typography,
@@ -19,6 +23,7 @@ import {
 import SearchIcon from "@mui/icons-material/Search";
 import ClearIcon from "@mui/icons-material/Clear";
 import CloseIcon from "@mui/icons-material/Close";
+import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import Grid from "@mui/material/Grid2";
 import PersonIcon from "@mui/icons-material/Person";
 import BusinessIcon from "@mui/icons-material/Business";
@@ -37,8 +42,10 @@ import {
 import {
   getEntityTrends,
   getEntityFacets,
+  getEntityPortalMatrix,
   type EntityTrends,
   type EntityFacet,
+  type EntityPortalMatrix,
 } from "../api/client";
 
 const ENTITY_TYPES = [
@@ -81,13 +88,19 @@ export default function Trends() {
   const theme = useTheme();
   const [entityType, setEntityType] = useState("");
   const [days, setDays] = useState(30);
+  const [mode, setMode] = useState<"mentions" | "share_of_voice">("mentions");
   const [trends, setTrends] = useState<EntityTrends | null>(null);
   const [sidebarEntities, setSidebarEntities] = useState<EntityFacet[]>([]);
-  const [selectedEntities, setSelectedEntities] = useState<string[]>([]);
+  const [selectedEntities, setSelectedEntities] = useState<string[]>(() => {
+    const entity = new URLSearchParams(window.location.search).get("entity");
+    return entity ? [entity] : [];
+  });
   const [chartLoading, setChartLoading] = useState(true);
   const [chartError, setChartError] = useState<string | null>(null);
   const [sidebarLoading, setSidebarLoading] = useState(true);
   const [entitySearch, setEntitySearch] = useState("");
+  const [heatmap, setHeatmap] = useState<EntityPortalMatrix | null>(null);
+  const [heatmapLoading, setHeatmapLoading] = useState(true);
   const chartRequestId = useRef(0);
   const sidebarRequestId = useRef(0);
 
@@ -105,7 +118,11 @@ export default function Trends() {
 
   // ── Effect 1: Reset state when entity type changes ──
   // No API calls here — downstream effects handle loading.
+  // Track previous value so we only reset on actual user-driven changes, not on mount.
+  const prevEntityType = useRef(entityType);
   useEffect(() => {
+    if (prevEntityType.current === entityType) return;
+    prevEntityType.current = entityType;
     setEntitySearch("");
     setSelectedEntities([]);
     setTrends(null);
@@ -127,6 +144,7 @@ export default function Trends() {
       entityType || undefined,
       MAX_SELECTED,
       selectedEntities.length > 0 ? selectedEntities : undefined,
+      mode,
     )
       .then((t) => {
         if (requestId !== chartRequestId.current) return;
@@ -140,7 +158,7 @@ export default function Trends() {
         setChartError("Failed to load trend data. Try a shorter time range.");
         setChartLoading(false);
       });
-  }, [selectedEntities, days, entityType]);
+  }, [selectedEntities, days, entityType, mode]);
 
   // ── Effect 3: Load sidebar (debounced search + entityType) ──
   // Immediate when search is empty (covers entityType resets), debounced otherwise.
@@ -165,6 +183,20 @@ export default function Trends() {
 
     return () => clearTimeout(timer);
   }, [entitySearch, entityType]);
+
+  // ── Effect 4: Load heatmap data ──
+  useEffect(() => {
+    setHeatmapLoading(true);
+    getEntityPortalMatrix(days, entityType || undefined, 10)
+      .then((data) => {
+        setHeatmap(data);
+        setHeatmapLoading(false);
+      })
+      .catch(() => {
+        setHeatmap(null);
+        setHeatmapLoading(false);
+      });
+  }, [days, entityType]);
 
   const toggleEntity = useCallback((name: string) => {
     setSelectedEntities((prev) => {
@@ -206,7 +238,7 @@ export default function Trends() {
       </Box>
 
       {/* Filters */}
-      <Box sx={{ display: "flex", gap: 2, mb: 3, flexWrap: "wrap" }}>
+      <Box sx={{ display: "flex", gap: 2, mb: 3, flexWrap: "wrap", alignItems: "center" }}>
         <ToggleButtonGroup
           value={entityType}
           exclusive
@@ -232,6 +264,28 @@ export default function Trends() {
             </ToggleButton>
           ))}
         </ToggleButtonGroup>
+
+        <ToggleButtonGroup
+          value={mode}
+          exclusive
+          onChange={(_, v) => v !== null && setMode(v)}
+          size="small"
+        >
+          <ToggleButton value="mentions" sx={{ px: 2 }}>
+            Mentions
+          </ToggleButton>
+          <ToggleButton value="share_of_voice" sx={{ px: 2 }}>
+            Share of Voice
+          </ToggleButton>
+        </ToggleButtonGroup>
+
+        <Tooltip
+          title="Share of Voice shows what percentage of all news articles mention each entity. This helps compare attention fairly — even on days with more or less news overall."
+          arrow
+          placement="right"
+        >
+          <InfoOutlinedIcon fontSize="small" sx={{ color: "text.secondary", cursor: "help" }} />
+        </Tooltip>
       </Box>
 
       <Grid container spacing={3}>
@@ -240,12 +294,17 @@ export default function Trends() {
           <Card>
             <CardContent sx={{ p: 3 }}>
               <Typography variant="h6" sx={{ mb: 2 }}>
-                Mentions Over Time
+                {mode === "share_of_voice" ? "Share of Voice Over Time" : "Mentions Over Time"}
                 {selectedEntities.length > 0 && (
                   <Typography component="span" variant="body2" color="text.secondary" sx={{ ml: 1 }}>
                     — {selectedEntities.length} selected
                   </Typography>
                 )}
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 2, mt: -1 }}>
+                {mode === "share_of_voice"
+                  ? "Percentage of all news articles that mention each entity per day"
+                  : "How many times each entity was mentioned in the news per day"}
               </Typography>
               {chartError ? (
                 <Typography color="error" sx={{ py: 8, textAlign: "center" }}>
@@ -272,7 +331,12 @@ export default function Trends() {
                       />
                       <YAxis
                         tick={{ fill: chartText, fontSize: 12 }}
-                        allowDecimals={false}
+                        allowDecimals={mode === "share_of_voice"}
+                        label={
+                          mode === "share_of_voice"
+                            ? { value: "% of articles", angle: -90, position: "insideLeft", style: { fill: chartText, fontSize: 12 } }
+                            : undefined
+                        }
                       />
                       <RTooltip
                         contentStyle={{
@@ -283,6 +347,9 @@ export default function Trends() {
                         }}
                         labelStyle={{ color: theme.palette.text.primary }}
                         itemStyle={{ color: theme.palette.text.secondary }}
+                        formatter={((value: number | string | undefined) =>
+                          mode === "share_of_voice" ? `${value}%` : value
+                        ) as never}
                       />
                       <Legend wrapperStyle={{ fontSize: 12, color: chartText }} />
                       {chartEntities.map((name) => (
@@ -510,6 +577,112 @@ export default function Trends() {
           </Card>
         </Grid>
       </Grid>
+
+      {/* Portal Coverage Heatmap */}
+      <Card sx={{ mt: 4 }}>
+        <CardContent sx={{ p: 3 }}>
+          <Typography variant="h6" sx={{ mb: 0.5 }}>
+            Portal Coverage
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            Which news portals write the most about each person or topic. Highlighted cells mean more coverage.
+          </Typography>
+          {heatmapLoading ? (
+            <Skeleton variant="rounded" height={300} />
+          ) : !heatmap || heatmap.matrix.length === 0 ? (
+            <Typography color="text.secondary" sx={{ py: 6, textAlign: "center" }}>
+              No entity data for this period
+            </Typography>
+          ) : (
+            <Box sx={{ overflowX: "auto" }}>
+              <Table size="small" sx={{ minWidth: 400 }}>
+                <TableHead>
+                  <TableRow>
+                    <TableCell
+                      sx={{
+                        fontWeight: 700,
+                        position: "sticky",
+                        left: 0,
+                        bgcolor: "background.paper",
+                        zIndex: 1,
+                      }}
+                    >
+                      Entity
+                    </TableCell>
+                    {heatmap.portals.map((portal) => (
+                      <TableCell
+                        key={portal}
+                        align="center"
+                        sx={{
+                          fontWeight: 600,
+                          fontSize: "0.75rem",
+                          whiteSpace: "nowrap",
+                          px: 1.5,
+                        }}
+                      >
+                        {portal}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {(() => {
+                    const globalMax = Math.max(
+                      ...heatmap.matrix.flatMap((row) =>
+                        heatmap.portals.map((p) => (row[p] as number) || 0)
+                      ),
+                      1,
+                    );
+                    return heatmap.matrix.map((row) => {
+                    const entity = row.entity as string;
+
+                    return (
+                      <TableRow key={entity}>
+                        <TableCell
+                          sx={{
+                            fontWeight: 600,
+                            fontSize: "0.85rem",
+                            whiteSpace: "nowrap",
+                            position: "sticky",
+                            left: 0,
+                            bgcolor: "background.paper",
+                            zIndex: 1,
+                          }}
+                        >
+                          {entity}
+                        </TableCell>
+                        {heatmap.portals.map((portal) => {
+                          const value = (row[portal] as number) || 0;
+                          const intensity = value / globalMax;
+                          return (
+                            <TableCell
+                              key={portal}
+                              align="center"
+                              sx={{
+                                bgcolor: value > 0
+                                  ? alpha(theme.palette.primary.main, intensity * 0.4)
+                                  : "transparent",
+                                fontWeight: value > 0 ? 600 : 400,
+                                fontSize: "0.8rem",
+                                color: value > 0 ? "text.primary" : "text.disabled",
+                                px: 1.5,
+                                transition: "background-color 0.2s",
+                              }}
+                            >
+                              {value > 0 ? value : "—"}
+                            </TableCell>
+                          );
+                        })}
+                      </TableRow>
+                    );
+                  });
+                  })()}
+                </TableBody>
+              </Table>
+            </Box>
+          )}
+        </CardContent>
+      </Card>
     </Box>
   );
 }
