@@ -46,18 +46,153 @@ _JUNK_PATTERNS: list[re.Pattern[str]] = [
     # Sponsored content labels
     re.compile(r"^\s*SPONZORIRANI\s+SADRŽAJ\s*$", re.MULTILINE | re.IGNORECASE),
     re.compile(r"^\s*REKLAMA\s*$", re.MULTILINE | re.IGNORECASE),
+    # 24sata: topic-follow CTAs (footer)
+    re.compile(
+        r"^\s*Odaberi temu koju želiš pratiti\s*$", re.MULTILINE
+    ),
+    re.compile(
+        r"^\s*Primaj sve nove vijesti o temi i budi u tijeku\.?\s*$",
+        re.MULTILINE,
+    ),
+    # 24sata: reading-time widget  ("Čitanje članka:\n< 1\nmin")
+    re.compile(
+        r"^\s*Čitanje članka:\s*\n\s*<?\.?\s*\d+\s*\n\s*min\s*$",
+        re.MULTILINE,
+    ),
+    # 24sata: PLUS+ premium marker
+    re.compile(r"^\s*PLUS\+\s*$", re.MULTILINE),
+    # dnevnik.hr: sidebar "three stories" block — everything after is junk
+    re.compile(
+        r"tri vijesti o kojima se priča.*",
+        re.DOTALL | re.IGNORECASE,
+    ),
+    # dnevnik.hr: notification toggle footer — everything after is junk
+    re.compile(
+        r"\n\s*Obavijesti uključene\s*$.*",
+        re.MULTILINE | re.DOTALL,
+    ),
+    # net.hr: comment policy boilerplate
+    re.compile(
+        r"\n?\s*Komentiranje na Net\.hr dozvoljeno je samo registriranim.*",
+        re.DOTALL,
+    ),
 ]
 
 # Collapse 3+ consecutive newlines into 2
 _EXCESS_NEWLINES = re.compile(r"\n{3,}")
+
+# ── Fix missing spaces between concatenated words ─────────────────────
+# Trafilatura sometimes joins adjacent HTML block elements without
+# whitespace, producing "AtlantikaNa" or "u tijekuRat".
+# Insert a space at lowercase→uppercase transitions, EXCEPT for known
+# camelCase words (brand names, abbreviations, etc.).
+_CAMEL_SPLIT_RE = re.compile(r"([a-zšđčćž])([A-ZŠĐČĆŽ])")
+_CAMELCASE_WHITELIST = {
+    # Brand names / tech
+    "SpaceX", "WhatsApp", "WhatsAppu", "YouTube", "YouTubeu", "YouTuber",
+    "TikTok", "TikToku", "TikToka", "LinkedIn", "iPhone", "iPad", "MacBook",
+    "PlayStation", "GoFundMe", "LeBron", "OnlyFans", "ChatGPT",
+    "HuffPost", "BuzzFeed", "WordPress", "JavaScript", "TypeScript",
+    "GitHub", "GitLab", "BitCoin", "CrowdStrike", "OpenAI",
+    # Croatian media / brands
+    "DOMiNO", "HotelsCombined", "eVisa",
+    # Irish/Scottish names
+    "McDonald", "McDermid", "McKenna", "McKay", "McNally", "McGregor",
+    "McMahon", "McCarthy", "McLaren",
+    # Dutch/German names
+    "DeJong", "VanDijk",
+}
+# Build a set of lowercase versions for fast lookup during replacement
+_CAMELCASE_WHITELIST_LOWER = {w.lower() for w in _CAMELCASE_WHITELIST}
+
+
+def _fix_missing_spaces(text: str) -> str:
+    """Insert spaces at lowercase→uppercase boundaries (broken HTML joins)."""
+    # Find all camelCase transition positions and fix them unless whitelisted
+    result = []
+    last_end = 0
+    for m in _CAMEL_SPLIT_RE.finditer(text):
+        start = m.start()
+        # Extract surrounding word to check whitelist
+        # Find word boundaries around the match
+        word_start = start
+        while word_start > 0 and text[word_start - 1].isalpha():
+            word_start -= 1
+        word_end = m.end()
+        while word_end < len(text) and text[word_end].isalpha():
+            word_end += 1
+        word = text[word_start:word_end]
+        if word.lower() in _CAMELCASE_WHITELIST_LOWER:
+            continue
+        # Insert space at the transition
+        result.append(text[last_end:start + 1])
+        result.append(" ")
+        last_end = start + 1
+    result.append(text[last_end:])
+    return "".join(result)
 
 
 def clean_article_text(text: str) -> str:
     """Remove ad markers, boilerplate footers, and CTA noise from article text."""
     for pat in _JUNK_PATTERNS:
         text = pat.sub("", text)
+    text = _fix_missing_spaces(text)
     text = _EXCESS_NEWLINES.sub("\n\n", text)
     return text.strip()
+
+
+# ── Content quality validation ────────────────────────────────────────
+# Detects pages where trafilatura extracted *something* but it's not a
+# real article: video show listings, paywall stubs, redirect leftovers,
+# sidebar-only extractions, etc.
+
+# A real sentence: at least 20 chars ending in sentence-final punctuation,
+# containing at least one space (i.e. more than one word).
+_SENTENCE_RE = re.compile(r"[A-Za-zČĆŽŠĐčćžšđ].{18,}[.!?…\"\u201D]")
+
+# Known non-article content signatures (checked against full text, case-insensitive)
+_NON_ARTICLE_PATTERNS = [
+    re.compile(r"^\s*(PREGLED DANA|Pregled dana)\b", re.IGNORECASE),
+    re.compile(r"^\s*Premium sadržaj\s*$", re.MULTILINE | re.IGNORECASE),
+    re.compile(r"^\s*možda će te zanimati\s*$", re.IGNORECASE),
+]
+
+
+def is_valid_article_content(text: str) -> bool:
+    """Return True if the text looks like a real article, not a stub or listing.
+
+    Checks:
+      1. Known non-article patterns → reject immediately.
+      2. Must contain at least one real sentence (20+ chars with punctuation).
+         Headlines, dates, labels, and CTAs never form full sentences.
+      3. High line-duplication ratio → repeated title listings (Pregled dana).
+    """
+    if not text or not text.strip():
+        return False
+
+    # Check known junk signatures
+    for pat in _NON_ARTICLE_PATTERNS:
+        if pat.search(text):
+            return False
+
+    # Must have at least one real sentence
+    if not _SENTENCE_RE.search(text):
+        return False
+
+    # Detect repeated-line content (e.g. "Pregled dana" listed 3 times)
+    lines = [ln.strip() for ln in text.strip().splitlines() if ln.strip()]
+    if lines and len(set(lines)) <= len(lines) * 0.5:
+        return False
+
+    return True
+
+
+# Detect <meta http-equiv="refresh"> redirects (net.hr → rtl.hr etc.)
+# Stop at whitespace too — some pages have malformed URLs with newlines
+_META_REFRESH_RE = re.compile(
+    r'<meta\s+http-equiv=["\']refresh["\']\s+content=["\']0;\s*url=([^\s"\']+)',
+    re.IGNORECASE,
+)
 
 
 def _extract_sync(html: str) -> str:
@@ -65,7 +200,40 @@ def _extract_sync(html: str) -> str:
     text = trafilatura.extract(html, include_comments=False, include_tables=False)
     if not text or len(text) < 50:
         return ""
-    return clean_article_text(text)
+    cleaned = clean_article_text(text)
+    if not is_valid_article_content(cleaned):
+        return ""
+    return cleaned
+
+
+async def _follow_meta_refresh(html: str, max_hops: int = 5) -> str | None:
+    """Follow meta-refresh redirect chains (net.hr → net.hr → zena.net.hr etc.)."""
+    current = html
+    for _ in range(max_hops):
+        m = _META_REFRESH_RE.search(current[:2000])
+        if not m:
+            # No more redirects — return final page if we followed at least one
+            return current if current is not html else None
+        target_url = m.group(1)
+        try:
+            resp = await _client.get(target_url)
+            if resp.status_code != 200:
+                return None
+            current = resp.text
+        except Exception:
+            return None
+    return current
+
+
+async def _fetch_and_extract(html: str, loop) -> str:
+    """Try extracting from HTML; if it's a redirect stub, follow and retry."""
+    # Try meta-refresh redirect first
+    redirected = await _follow_meta_refresh(html)
+    if redirected:
+        html = redirected
+
+    text = await loop.run_in_executor(_executor, _extract_sync, html)
+    return text or ""
 
 
 async def fetch_article_content(url: str) -> str:
@@ -78,7 +246,7 @@ async def fetch_article_content(url: str) -> str:
             _executor, trafilatura.fetch_url, url
         )
         if downloaded:
-            text = await loop.run_in_executor(_executor, _extract_sync, downloaded)
+            text = await _fetch_and_extract(downloaded, loop)
             if text:
                 return text
     except Exception:
@@ -88,7 +256,7 @@ async def fetch_article_content(url: str) -> str:
     try:
         resp = await _client.get(url)
         if resp.status_code == 200:
-            text = await loop.run_in_executor(_executor, _extract_sync, resp.text)
+            text = await _fetch_and_extract(resp.text, loop)
             if text:
                 return text
     except Exception:

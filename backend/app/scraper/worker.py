@@ -5,7 +5,7 @@ import logging
 import traceback
 from datetime import datetime, timezone
 
-from sqlalchemy import select
+from sqlalchemy import select, text as sa_text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.events import event_bus
@@ -300,6 +300,14 @@ async def run_scrape(
             "completed": completed_count,
             "total": len(portals),
         })
+
+    # Refresh entity quality materialized view
+    if total_new > 0:
+        try:
+            await db.execute(sa_text("REFRESH MATERIALIZED VIEW CONCURRENTLY entity_quality"))
+            logger.info("Refreshed entity_quality materialized view")
+        except Exception:
+            logger.warning("Could not refresh entity_quality view (may not exist yet)")
 
     # Finalize
     run.finished_at = datetime.now(timezone.utc)

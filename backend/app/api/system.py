@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db, async_session
 from app.events import event_bus
 from app.models import Article, Entity, Portal, ScrapeRun
+from app.quality import quality_subquery
 from app.schemas import HealthResponse, ScrapeRequest
 from app.scraper.worker import run_scrape
 router = APIRouter()
@@ -113,6 +114,7 @@ async def entity_trends(
     limit: int = Query(8, ge=1, le=20),
     entities: str | None = None,  # comma-separated specific entity names to plot
     mode: str = Query("mentions", pattern=r"^(mentions|share_of_voice)$"),
+    min_quality: float = Query(0.3, ge=0.0, le=1.0),
     db: AsyncSession = Depends(get_db),
 ):
     """Top entity mention counts (or share-of-voice percentages) per day for trend charts."""
@@ -133,6 +135,7 @@ async def entity_trends(
             .join(Article, Entity.article_id == Article.id)
             .where(Article.published >= cutoff)
             .where(Entity.entity_type.in_(_ALLOWED))
+            .where(Entity.entity_text.in_(quality_subquery(min_quality)))
         )
         if entity_type:
             top_q = top_q.where(Entity.entity_type == entity_type)
@@ -219,6 +222,7 @@ async def entity_trends(
 @router.get("/stats/trending-entities")
 async def trending_entities(
     limit: int = Query(5, ge=1, le=10),
+    min_quality: float = Query(0.3, ge=0.0, le=1.0),
     db: AsyncSession = Depends(get_db),
 ):
     """Entities spiking above their recent baseline (2x+ their 7-day average)."""
@@ -239,6 +243,7 @@ async def trending_entities(
         )
         .join(Article, Entity.article_id == Article.id)
         .where(Article.published >= cutoff_2d, Entity.entity_type.in_(_ALLOWED))
+        .where(Entity.entity_text.in_(quality_subquery(min_quality)))
         .group_by(Entity.entity_text, Entity.entity_type)
         .subquery()
     )
@@ -294,6 +299,7 @@ async def entity_portal_matrix(
     days: int = Query(30, ge=1, le=730),
     entity_type: str | None = None,
     limit: int = Query(10, ge=1, le=30),
+    min_quality: float = Query(0.3, ge=0.0, le=1.0),
     db: AsyncSession = Depends(get_db),
 ):
     """Cross-tabulation of top entities × portals for coverage heatmap."""
@@ -307,6 +313,7 @@ async def entity_portal_matrix(
         select(Entity.entity_text, func.count().label("total"))
         .join(Article, Entity.article_id == Article.id)
         .where(Article.published >= cutoff, Entity.entity_type.in_(_ALLOWED))
+        .where(Entity.entity_text.in_(quality_subquery(min_quality)))
     )
     if entity_type:
         top_q = top_q.where(Entity.entity_type == entity_type)

@@ -5,6 +5,7 @@ from sqlalchemy.orm import selectinload
 
 from app.database import get_db
 from app.models import Article, Entity, Portal
+from app.quality import quality_subquery
 from app.schemas import ArticleList, ArticleOut, EntityFacet, EntityFacetList
 
 router = APIRouter()
@@ -86,11 +87,13 @@ async def entity_facets(
     entity_type: str | None = None,
     search: str | None = None,
     limit: int = Query(10, ge=1, le=100),
+    min_quality: float = Query(0.3, ge=0.0, le=1.0),
     db: AsyncSession = Depends(get_db),
 ):
     q = (
         select(Entity.entity_type, Entity.entity_text, func.count().label("count"))
         .where(Entity.entity_type.in_(_ALLOWED_ENTITY_TYPES))
+        .where(Entity.entity_text.in_(quality_subquery(min_quality)))
         .group_by(Entity.entity_type, Entity.entity_text)
         .order_by(func.count().desc())
         .limit(limit)

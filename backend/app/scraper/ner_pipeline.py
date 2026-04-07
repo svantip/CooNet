@@ -16,8 +16,8 @@ ALLOWED_ENTITY_TYPES = {"PER", "ORG", "LOC"}
 # Maximum entities to keep per article (ranked by mention frequency)
 MAX_ENTITIES_PER_ARTICLE = 15
 
-# Exact-match blocklist (lowercased): portal boilerplate, social platforms, news agencies
-# that appear as entities but carry no analytical value.
+# Exact-match blocklist (lowercased): items that can't be caught by structural
+# regex rules — portal names, platforms, agencies, and persistent misclassifications.
 _BLOCKLIST_EXACT = {
     # Croatian portal boilerplate
     "izdvojeno", "pogledajte video", "pogledajte", "pročitajte više",
@@ -26,58 +26,35 @@ _BLOCKLIST_EXACT = {
     "opširnije",
     # Social media & tech platforms
     "facebook", "instagram", "twitter", "youtube", "tiktok", "linkedin",
-    "whatsapp", "telegram", "android", "ios", "iphone", "google",
-    "apple", "microsoft", "amazon", "netflix", "reddit",
-    # News agencies / wire services (appear as boilerplate attribution)
+    "whatsapp", "telegram", "google", "reddit",
+    # News agencies / wire services
     "reuters", "ap", "afp", "hina", "hini", "beta",
-    # News portals / media outlets (boilerplate, not analytical value)
+    # News portals / media outlets
     "rtl", "nova tv", "n1", "jutarnji list", "večernji list", "index",
     "dnevnik", "dnevnik.hr", "24sata", "slobodna dalmacija", "net.hr",
     "mirror", "the mirror", "politico", "screenshot",
     # Generic institutional nouns the model tags as PROPN
-    "vlada", "sabor", "predsjednik", "ministarstvo", "sud", "državni",
-    "saborski", "vladina", "vladino", "vladin",
+    "vlada", "sabor", "predsjednik", "ministarstvo", "sud",
+    # Generic nouns / adjectives misclassified as entities
+    "glumica", "glumac", "hrvatski", "hrvatska radiotelevizija",
     # Religious / generic terms
-    "bog", "bože", "uskrs", "uskrse", "isus",
-    # Generic nouns / adverbs / adjectives misclassified as entities
-    "taman", "agresor", "savršen", "vaga", "lica",
-    "hrvatski", "hrvatska radiotelevizija",
-    "horor", "horror", "triler", "drama", "komedija",
-    "noel", "ultimatum", "mundijal",
-    "glumica", "glumac",
+    "bog", "bože", "uskrs", "uskrsa", "uskrse", "uskrsu", "isus",
     # Known persistent spaCy Croatian PROPN misclassifications
-    "zabe", "žabe", "žaba", "hat", "puhat", "iznenadit",
+    "zabe", "žabe", "žaba", "hat", "ham", "puhat", "iznenadit", "freemail", "dugokosa",
     # Photo/streaming services
     "pexels", "voyo",
-    # Portal section headers
-    "inozemstvu", "inozemstvo",
     # Zodiac signs (horoscope sections get NER-tagged)
     "ovan", "bik", "blizanac", "blizanci", "rak", "lav", "djevica",
     "vaga", "škorpion", "strijelac", "jarac", "vodenjak", "ribe",
     # Celestial bodies / generic location nouns
-    "mjesec", "mars", "nov",
-    # Adjective forms of country names (not entities themselves)
-    "njemački", "francuski", "talijanski", "američki", "ruski",
-    "britanski", "hrvatski",
+    "mjesec", "mars",
 }
 
-# Croatian demonyms — built as a set for O(1) lookup.
-# Covers masculine/feminine/plural forms.
-_DEMONYM_STEMS = [
-    "hrvat", "srbin", "bosanac", "amerikanac", "amerikanka",
-    "nijemac", "talijan", "francuz", "rus", "iranac",
-    "britanac", "australac", "zagrepčanin", "splićanin",
-    "slovenac", "hrvatica", "brazilac", "španjolac",
-    "ukrajinac", "ukrajinc", "mađar", "švicarac", "europljanin",
-    "hrvatin",
-]
-_BLOCKLIST_DEMONYMS = set()
-for _stem in _DEMONYM_STEMS:
-    # Add common Croatian plural/feminine suffixes
-    _BLOCKLIST_DEMONYMS.add(_stem)
-    _BLOCKLIST_DEMONYMS.add(_stem + "i")
-    _BLOCKLIST_DEMONYMS.add(_stem + "a")
-    _BLOCKLIST_DEMONYMS.add(_stem + "e")
+# Croatian demonym suffix regex — catches masculine/feminine/plural forms
+# in one rule instead of enumerating individual stems.
+_DEMONYM_SUFFIX_RE = re.compile(
+    r"(anac|anka|anin|ani|anci|anke|aci|ice|ica|anaca|anki|ankama)$"
+)
 
 # Standalone first names too generic to be useful as entities
 _BLOCKLIST_FIRST_NAMES = {
@@ -93,13 +70,62 @@ _BLOCKLIST_PATTERNS = [
     re.compile(r"^\d+[\.,]\d*\s*%?$"),             # pure numbers / percentages
     re.compile(r"^\d{1,2}\.\s*\w"),                # "1. something" (list items)
     re.compile(r"http[s]?://"),                     # URLs
-    re.compile(r"^[A-ZŠĐČĆŽ\s]{8,}$"),            # ALL-CAPS strings ≥8 chars
     re.compile(r"\d+:\d+"),                         # score results (e.g. "Osijek 7:0")
     re.compile(r"/"),                               # any slash → attribution (V.K./HRT, Pixsell/...)
     re.compile(r"^foto\s", re.IGNORECASE),          # any "Foto ..." attribution
     re.compile(r"\bpixsell\b", re.IGNORECASE),     # photo agency attribution
     re.compile(r"\.\s*$"),                          # trailing period (e.g. "BiH.")
 ]
+
+# ALL-CAPS check must run on *original* text (not lowered) — separate from above
+_ALL_CAPS_RE = re.compile(r"^[A-ZŠĐČĆŽ\s]{8,}$")
+
+# Detect concatenated-word entities from broken HTML joins (e.g. "AtlantikaNa",
+# "VišeREUTERS"). A lowercase letter immediately followed by an uppercase letter
+# inside a single token is almost always garbage, except for known camelCase names.
+_CONCAT_WORD_RE = re.compile(r"[a-zšđčćž][A-ZŠĐČĆŽ]")
+_CAMELCASE_KNOWN = {
+    "spacex", "whatsapp", "whatsappu", "youtube", "youtubeu", "youtuber",
+    "tiktok", "tiktoku", "tiktoka", "linkedin", "iphone", "ipad", "macbook",
+    "playstation", "gofundme", "lebron", "onlyfans", "chatgpt",
+    "huffpost", "buzzfeed", "wordpress", "javascript", "typescript",
+    "github", "gitlab", "bitcoin", "crowdstrike", "openai",
+    "domino", "mcdonald", "mcdermid", "mckenna", "mckay", "mcnally",
+    "mcgregor", "mcmahon", "mccarthy", "mclaren", "mcneil",
+    "dejong", "vandijk",
+    "bih", "afd",
+}
+
+# Common Croatian words that spaCy misclassifies as PER due to sentence-initial
+# capitalization or other context cues. Checked only for single-word PER entities.
+_CROATIAN_COMMON_WORDS = {
+    # Weather / nature
+    "bura", "vjetar", "kiša", "snijeg", "oluja", "grmljavina", "suša", "mraz",
+    "potres", "poplava",
+    # Common nouns / adjectives the model tags as PROPN
+    "golema", "strava", "anketa", "komentar", "vremenska", "press",
+    "fotolia", "bliskom", "novinar", "novinarka",
+    "izbori", "referendum", "proglasit", "proglašen",
+    # Adverbs / function words
+    "gdje", "kada", "kako", "zašto", "odakle", "dokle",
+    # Generic person/role nouns
+    "heroj", "žrtva", "svjedok", "napadač", "branitelj", "ministar",
+    "župan", "gradonačelnik", "ravnatelj", "redar",
+    # Croatian ethnonyms not caught by suffix regex (irregular forms)
+    "englez", "engleza", "englezu", "englezi", "francuskinja",
+    "židov", "židova", "židovi",
+    # Demonym case forms the suffix regex misses
+    "hrvatima", "amerikance", "nijemce",
+    # Calendar / time
+    "utorak", "srijeda", "četvrtak", "petak", "subota", "nedjelja",
+    "ponedjeljak", "siječanj", "veljača", "ožujak", "travanj", "svibanj",
+    "lipanj", "srpanj", "kolovoz", "rujan", "listopad", "studeni", "prosinac",
+    # Genre / media terms
+    "horor", "horror", "triler", "drama", "komedija",
+    # Misc common words seen in garbage output
+    "noel", "ultimatum", "mundijal", "taman", "agresor", "savršen", "lica",
+    "inozemstvu", "inozemstvo", "nov",
+}
 
 # Minimum character length for an entity to be stored
 _MIN_ENTITY_LEN = 3
@@ -288,22 +314,63 @@ _CANONICAL_MAP = {
     "vlada republike hrvatske": "Vlada RH",
 }
 
+# ---------------------------------------------------------------------------
+# Croatian case-form generator for type overrides
+# ---------------------------------------------------------------------------
+
+def _generate_case_forms(base: str, gender: str = "m") -> list[str]:
+    """Generate common Croatian case forms for a noun.
+
+    gender values:
+      "m"     — masculine consonant-ending (Zagreb, Iran, Split)
+      "f_a"   — feminine -a ending (Ukrajina, Amerika, Ankara)
+      "f_ija" — feminine -ija ending (Srbija, Italija, Australija)
+      "n"     — neuter -o/-e ending (Kosovo)
+    """
+    lower = base.lower()
+    forms = [lower]
+
+    if gender == "m":
+        forms += [lower + s for s in ("a", "u", "om", "e", "i")]
+    elif gender == "f_a":
+        stem = lower[:-1]
+        forms += [stem + s for s in ("e", "i", "u", "om")]
+    elif gender == "f_ija":
+        stem = lower[:-3]  # remove -ija
+        forms += [stem + s for s in ("ije", "iji", "iju", "ijom")]
+    elif gender == "n":
+        stem = lower[:-1]
+        forms += [stem + s for s in ("a", "u", "om")]
+
+    return forms
+
+
+# Locations that frequently get mistyped as PER — auto-generate all case forms
+_LOCATION_TYPE_SEEDS: list[tuple[str, str]] = [
+    # (base_form, gender)
+    # Countries — masculine
+    ("Iran", "m"), ("Irak", "m"), ("Katar", "m"), ("Libanon", "m"),
+    ("Jemen", "m"), ("Pakistan", "m"), ("Afganistan", "m"),
+    ("Kazahstan", "m"), ("Uzbekistan", "m"), ("Egipat", "m"),
+    ("Brazil", "m"), ("Cipar", "m"),
+    # Cities — masculine
+    ("Washington", "m"), ("Teheran", "m"), ("Bagdad", "m"),
+    ("Damask", "m"), ("Beirut", "m"), ("Vukovar", "m"),
+    ("Dubrovnik", "m"), ("Osijek", "m"), ("Zadar", "m"),
+    ("Šibenik", "m"), ("Karlovac", "m"), ("Varaždin", "m"),
+    ("Sisak", "m"), ("Knin", "m"), ("Mostar", "m"),
+    # Countries — feminine -a
+    ("Ukrajina", "f_a"), ("Ankara", "f_a"), ("Palma", "f_a"),
+    ("Gazeta", "f_a"),
+    # Countries — feminine -ija
+    ("Srbija", "f_ija"), ("Rusija", "f_ija"), ("Turska", "f_a"),
+    ("Australija", "f_ija"), ("Bolivija", "f_ija"), ("Kolumbija", "f_ija"),
+    # Regions/other
+    ("Grenland", "m"), ("Davos", "m"), ("Kremlj", "m"),
+]
+
 # Entity type overrides: when spaCy assigns the wrong type (lowercased key → correct type)
-_TYPE_OVERRIDE_MAP = {
-    # Countries/locations mislabelled as PER
-    "iran": "LOC",
-    "irak": "LOC",
-    "sirija": "LOC",
-    "venezuela": "LOC",
-    "venezuele": "LOC",
-    "hormuz": "LOC",
-    "hormuški": "LOC",
-    "hormuškim": "LOC",
-    "hormušk": "LOC",
-    "grenland": "LOC",
-    "gaza": "LOC",
-    "gaze": "LOC",
-    "gazi": "LOC",
+_TYPE_OVERRIDE_MAP: dict[str, str] = {
     # Organizations mislabelled as PER or LOC
     "hamas": "ORG",
     "hezbolah": "ORG",
@@ -311,18 +378,24 @@ _TYPE_OVERRIDE_MAP = {
     "taliban": "ORG",
     "tesla": "ORG",
     "donald trump": "PER",
-    # Locations mislabelled as ORG or PER
-    "kremlj": "LOC",
-    "davos": "LOC",
-    "osijek": "LOC",
-    "osijeka": "LOC",
-    "osijeku": "LOC",
-    "osijekom": "LOC",
     "pentagon": "ORG",
     "new york times": "ORG",
     "most": "ORG",
     "ndh": "ORG",
+    # Manually specified location forms not covered by the generator
+    "hormuz": "LOC",
+    "hormuški": "LOC",
+    "hormuškim": "LOC",
+    "hormušk": "LOC",
+    "gaza": "LOC",
+    "gaze": "LOC",
+    "gazi": "LOC",
 }
+
+# Auto-populate location overrides from case-form generator
+for _base, _gender in _LOCATION_TYPE_SEEDS:
+    for _form in _generate_case_forms(_base, _gender):
+        _TYPE_OVERRIDE_MAP.setdefault(_form, "LOC")
 
 # Synonym groups: multiple surface forms → single canonical name (lowercased keys)
 _SYNONYM_MAP = {
@@ -427,17 +500,30 @@ def _deduplicate_subnames(entities: list[dict]) -> list[dict]:
     return result
 
 
-def _is_blocked(text: str) -> bool:
+def _is_blocked(text: str, entity_type: str = "") -> bool:
     """Return True if the entity should be discarded."""
     lower = text.lower().strip()
     if lower in _BLOCKLIST_EXACT:
         return True
-    if lower in _BLOCKLIST_DEMONYMS:
+    if _DEMONYM_SUFFIX_RE.search(lower):
         return True
     if lower in _BLOCKLIST_FIRST_NAMES:
         return True
+    # Single-word PER entities: check against common Croatian words
+    if entity_type == "PER" and " " not in lower and lower in _CROATIAN_COMMON_WORDS:
+        return True
     for pattern in _BLOCKLIST_PATTERNS:
         if pattern.search(lower):
+            return True
+    # ALL-CAPS check runs on original text (not lowered)
+    if _ALL_CAPS_RE.search(text.strip()):
+        return True
+    # Concatenated-word check (e.g. "AtlantikaNa", "VišeREUTERS")
+    # Check each word individually — multi-word entities like "LeBron James" are fine
+    # if the camelCase word itself is whitelisted.
+    stripped = text.strip()
+    for word in stripped.split():
+        if _CONCAT_WORD_RE.search(word) and word.lower() not in _CAMELCASE_KNOWN:
             return True
     return False
 
@@ -474,13 +560,18 @@ def extract_entities(text: str) -> list[dict]:
         if ent.root.pos_ == "NOUN":
             continue
 
+        # Single-word PER: reject if POS is ADJ, ADV, or VERB (likely misclassified)
+        if (len(ent) == 1 and ent.label_ == "PER"
+                and ent.root.pos_ in ("ADJ", "ADV", "VERB")):
+            continue
+
         # Apply post-processing normalization
         normalized = _normalize_entity(lemma)
 
         if len(normalized) < _MIN_ENTITY_LEN:
             continue
 
-        if _is_blocked(normalized):
+        if _is_blocked(normalized, entity_type=ent.label_):
             continue
 
         # Fix misclassified entity types (e.g. Iran tagged as PER → LOC)
