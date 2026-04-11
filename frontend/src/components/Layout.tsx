@@ -23,7 +23,7 @@ import HistoryIcon from "@mui/icons-material/History";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import SettingsIcon from "@mui/icons-material/Settings";
 import CableIcon from "@mui/icons-material/Cable";
-import HubIcon from "@mui/icons-material/Hub";
+import BubbleChartIcon from "@mui/icons-material/BubbleChart";
 import DarkModeIcon from "@mui/icons-material/DarkMode";
 import LightModeIcon from "@mui/icons-material/LightMode";
 import CooNetLogo from "./CooNetLogo";
@@ -36,7 +36,7 @@ const NAV_ITEMS_TOP = [
   { label: "Portals", path: "/portals", icon: <RssFeedIcon /> },
   { label: "Articles", path: "/articles", icon: <ArticleIcon /> },
   { label: "Trends", path: "/trends", icon: <TrendingUpIcon /> },
-  { label: "Entity Graph", path: "/entity-graph", icon: <HubIcon /> },
+  { label: "Entity Graph", path: "/entity-graph", icon: <BubbleChartIcon /> },
   { label: "Run History", path: "/runs", icon: <HistoryIcon /> },
 ];
 
