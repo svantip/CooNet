@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback, useRef } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Box,
   Chip,
@@ -36,6 +37,8 @@ import {
 } from "../api/client";
 
 export default function Articles() {
+  const [searchParams] = useSearchParams();
+
   const [articles, setArticles] = useState<Article[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(0);
@@ -48,7 +51,12 @@ export default function Articles() {
   const [portalId, setPortalId] = useState<number | "">("");
   const [category, setCategory] = useState("");
   const [selectedEntity, setSelectedEntity] = useState<EntityFacet | null>(
-    null,
+    () => {
+      const et = searchParams.get("entity_text");
+      const etype = searchParams.get("entity_type");
+      if (et) return { entity_text: et, entity_type: etype || "PER", count: 0 };
+      return null;
+    },
   );
 
   const [portals, setPortals] = useState<Portal[]>([]);
@@ -176,7 +184,7 @@ export default function Articles() {
         </Box>
       ),
     },
-    { field: "category", headerName: "Category", width: 130 },
+    { field: "normalized_category", headerName: "Category", width: 130 },
     {
       field: "entities",
       headerName: "Entities",
@@ -473,9 +481,9 @@ export default function Articles() {
                   size="small"
                   color="primary"
                 />
-                {previewArticle.category && (
+                {previewArticle.normalized_category && (
                   <Chip
-                    label={previewArticle.category}
+                    label={previewArticle.normalized_category}
                     size="small"
                     variant="outlined"
                   />

@@ -23,6 +23,7 @@ import HistoryIcon from "@mui/icons-material/History";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import SettingsIcon from "@mui/icons-material/Settings";
 import CableIcon from "@mui/icons-material/Cable";
+import HubIcon from "@mui/icons-material/Hub";
 import DarkModeIcon from "@mui/icons-material/DarkMode";
 import LightModeIcon from "@mui/icons-material/LightMode";
 import CooNetLogo from "./CooNetLogo";
@@ -30,12 +31,16 @@ import { useThemeMode } from "../theme/ThemeContext";
 
 const DRAWER_WIDTH = 260;
 
-const NAV_ITEMS = [
+const NAV_ITEMS_TOP = [
   { label: "Dashboard", path: "/", icon: <DashboardIcon /> },
   { label: "Portals", path: "/portals", icon: <RssFeedIcon /> },
   { label: "Articles", path: "/articles", icon: <ArticleIcon /> },
   { label: "Trends", path: "/trends", icon: <TrendingUpIcon /> },
+  { label: "Entity Graph", path: "/entity-graph", icon: <HubIcon /> },
   { label: "Run History", path: "/runs", icon: <HistoryIcon /> },
+];
+
+const NAV_ITEMS_BOTTOM = [
   { label: "MCP Connect", path: "/mcp-connect", icon: <CableIcon /> },
   { label: "Settings", path: "/settings", icon: <SettingsIcon /> },
 ];
@@ -53,7 +58,52 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <Toolbar /> {/* spacer to clear the fixed AppBar */}
 
       <List sx={{ pr: 1, flex: 1 }}>
-        {NAV_ITEMS.map((item) => {
+        {NAV_ITEMS_TOP.map((item) => {
+          const selected = location.pathname === item.path;
+          return (
+            <ListItemButton
+              key={item.path}
+              selected={selected}
+              onClick={() => {
+                navigate(item.path);
+                setMobileOpen(false);
+              }}
+              sx={{
+                mb: 0.5,
+                borderRadius: "0 24px 24px 0",
+                "& .MuiListItemIcon-root": {
+                  color: selected ? "primary.main" : "text.secondary",
+                  minWidth: 40,
+                },
+              }}
+            >
+              <ListItemIcon>{item.icon}</ListItemIcon>
+              <ListItemText
+                primary={item.label}
+                primaryTypographyProps={{
+                  fontWeight: selected ? 600 : 400,
+                  fontSize: 14,
+                }}
+              />
+              {selected && (
+                <Box
+                  sx={{
+                    width: 4,
+                    height: 20,
+                    borderRadius: 2,
+                    bgcolor: "primary.main",
+                    position: "absolute",
+                    right: 0,
+                  }}
+                />
+              )}
+            </ListItemButton>
+          );
+        })}
+      </List>
+
+      <List sx={{ pr: 1 }}>
+        {NAV_ITEMS_BOTTOM.map((item) => {
           const selected = location.pathname === item.path;
           return (
             <ListItemButton

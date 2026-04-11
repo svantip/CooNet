@@ -44,6 +44,7 @@ export interface Article {
   url: string;
   published: string | null;
   category: string | null;
+  normalized_category: string | null;
   summary: string | null;
   content: string | null;
   scraped_at: string;
@@ -65,6 +66,7 @@ export interface ArticleFilters {
   category?: string;
   entity_type?: string;
   entity_text?: string;
+  entity_text_2?: string;
 }
 
 export const getArticles = (filters: ArticleFilters = {}) =>
@@ -219,6 +221,53 @@ export const getEntityPortalMatrix = (days = 30, entity_type?: string, limit = 1
     .get<EntityPortalMatrix>("/stats/entity-portal-matrix", {
       params: { days, entity_type, limit },
     })
+    .then((r) => r.data);
+
+// ── Entity Graph ────────────────────────────────────
+
+export interface GraphNode {
+  id: string;
+  entity_text: string;
+  entity_type: string;
+  article_count: number;
+}
+
+export interface GraphEdge {
+  source: string;
+  target: string;
+  shared_articles: number;
+}
+
+export interface EntityGraphData {
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+}
+
+export interface CoOccurrence {
+  entity_text: string;
+  entity_type: string;
+  shared_articles: number;
+  article_count: number;
+}
+
+export const getEntityGraph = (days = 30, entity_type?: string, limit = 30) =>
+  api
+    .get<EntityGraphData>("/stats/entity-graph", {
+      params: { days, entity_type, limit },
+    })
+    .then((r) => r.data);
+
+export const getEntityCoOccurrences = (
+  entity_text: string,
+  entity_type?: string,
+  limit = 15,
+  days = 30,
+) =>
+  api
+    .get<{ seed: { entity_text: string; entity_type: string }; co_occurrences: CoOccurrence[] }>(
+      "/stats/entity-co-occurrences",
+      { params: { entity_text, entity_type, limit, days } },
+    )
     .then((r) => r.data);
 
 // ── Settings ────────────────────────────────────────

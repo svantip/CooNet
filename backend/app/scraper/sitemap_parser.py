@@ -12,6 +12,9 @@ from app.scraper.rss_parser import parse_rss_date
 # URL path segments that indicate non-article pages
 _SKIP_SEGMENTS = {"tag", "tags", "author", "authors", "category", "categories", "page", "search", "video-strana"}
 
+# URL path segments for non-news content (quizzes, horoscopes, promo, etc.)
+_SKIP_CONTENT_SEGMENTS = {"kvizovi", "kviz", "dnevni-horoskop", "horoskop", "promo", "nagradna-igra"}
+
 _NS = {
     "sm": "http://www.sitemaps.org/schemas/sitemap/0.9",
     "news": "http://www.google.com/schemas/sitemap-news/0.9",
@@ -71,7 +74,12 @@ def _parse_sitemap_xml(content: bytes, since: datetime | None = None) -> list[di
 
         # Skip non-article pages (tag, author, category pages etc.)
         path_parts = urlparse(link).path.strip("/").split("/")
+        path_lower = {p.lower() for p in path_parts}
         if path_parts and path_parts[0].lower() in _SKIP_SEGMENTS:
+            continue
+
+        # Skip non-news content (quizzes, horoscopes, promo, etc.)
+        if path_lower & _SKIP_CONTENT_SEGMENTS:
             continue
 
         # Extract category from URL path (e.g. /sport/2026/... → Sport)

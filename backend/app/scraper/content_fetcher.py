@@ -76,6 +76,38 @@ _JUNK_PATTERNS: list[re.Pattern[str]] = [
         r"\n?\s*Komentiranje na Net\.hr dozvoljeno je samo registriranim.*",
         re.DOTALL,
     ),
+    # net.hr: "EKSKLUZIVNO ZA NET.HR" promo banner injected into articles
+    re.compile(
+        r"^\s*EKSKLUZIVNO ZA NET\.HR\s*/?\s*\n.*?(?=\n\n|\Z)",
+        re.MULTILINE | re.DOTALL | re.IGNORECASE,
+    ),
+    # index.hr: footer boilerplate ("Ovo je . Homepage nacije. ovdje. ...")
+    re.compile(
+        r"\n\s*Ovo je\s*\.?\s*\n\s*Homepage nacije\.?\s*\n.*",
+        re.DOTALL | re.IGNORECASE,
+    ),
+    # index.hr: "Učitavanje komentara" footer
+    re.compile(r"\n\s*Učitavanje komentara\s*$.*", re.MULTILINE | re.DOTALL),
+    # index.hr: CTA footer ("Imate važnu priču? Javite se...")
+    re.compile(
+        r"\n\s*Imate važnu priču\?.*",
+        re.DOTALL | re.IGNORECASE,
+    ),
+    # index.hr: "Želite raditi na Indexu?" footer
+    re.compile(
+        r"\n\s*Želite raditi na Indexu\?.*",
+        re.DOTALL | re.IGNORECASE,
+    ),
+    # index.hr: "Atraktivne fotografije i videe plaćamo"
+    re.compile(
+        r"^\s*Atraktivne fotografije i videe plaćamo\.?\s*$",
+        re.MULTILINE | re.IGNORECASE,
+    ),
+    # "možda će te zanimati" as trailing boilerplate (strip it, don't reject whole article)
+    re.compile(
+        r"\n\s*možda će te zanimati\s*$.*",
+        re.MULTILINE | re.DOTALL | re.IGNORECASE,
+    ),
 ]
 
 # Collapse 3+ consecutive newlines into 2
@@ -154,7 +186,9 @@ _SENTENCE_RE = re.compile(r"[A-Za-zČĆŽŠĐčćžšđ].{18,}[.!?…\"\u201D]")
 _NON_ARTICLE_PATTERNS = [
     re.compile(r"^\s*(PREGLED DANA|Pregled dana)\b", re.IGNORECASE),
     re.compile(r"^\s*Premium sadržaj\s*$", re.MULTILINE | re.IGNORECASE),
-    re.compile(r"^\s*možda će te zanimati\s*$", re.IGNORECASE),
+    # Quiz-only pages: CTA to play the quiz (not articles *about* quiz shows)
+    re.compile(r"Provjeri svoje znanje na ovom kvizu", re.IGNORECASE),
+    re.compile(r"pripremili smo za vas kviz", re.IGNORECASE),
 ]
 
 

@@ -40,6 +40,7 @@ class Article(Base):
     url: Mapped[str] = mapped_column(String(1000), unique=True, nullable=False)
     published: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     category: Mapped[str | None] = mapped_column(String(200))
+    normalized_category: Mapped[str | None] = mapped_column(String(50))
     summary: Mapped[str | None] = mapped_column(Text)
     content: Mapped[str | None] = mapped_column(Text)
     scraped_at: Mapped[datetime] = mapped_column(

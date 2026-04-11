@@ -20,6 +20,7 @@ async def list_articles(
     category: str | None = None,
     entity_type: str | None = None,
     entity_text: str | None = None,
+    entity_text_2: str | None = None,
     date_from: str | None = None,
     date_to: str | None = None,
     db: AsyncSession = Depends(get_db),
@@ -31,19 +32,18 @@ async def list_articles(
     if portal_id:
         q = q.where(Article.portal_id == portal_id)
     if category:
-        q = q.where(Article.category == category)
+        q = q.where(Article.normalized_category == category)
     if search:
         pattern = f"%{search}%"
         q = q.where(or_(Article.title.ilike(pattern), Article.content.ilike(pattern)))
-    if entity_type and entity_text:
-        q = q.where(
-            Article.id.in_(
-                select(Entity.article_id).where(
-                    Entity.entity_type == entity_type,
-                    Entity.entity_text == entity_text,
-                )
-            )
-        )
+    if entity_text:
+        sub1 = select(Entity.article_id).where(Entity.entity_text == entity_text)
+        if entity_type:
+            sub1 = sub1.where(Entity.entity_type == entity_type)
+        q = q.where(Article.id.in_(sub1))
+    if entity_text_2:
+        sub2 = select(Entity.article_id).where(Entity.entity_text == entity_text_2)
+        q = q.where(Article.id.in_(sub2))
     if date_from:
         q = q.where(Article.published >= date_from)
     if date_to:
@@ -71,10 +71,10 @@ async def list_articles(
 @router.get("/categories", response_model=list[str])
 async def list_categories(db: AsyncSession = Depends(get_db)):
     result = await db.execute(
-        select(Article.category)
-        .where(Article.category.isnot(None), Article.category != "")
+        select(Article.normalized_category)
+        .where(Article.normalized_category.isnot(None), Article.normalized_category != "")
         .distinct()
-        .order_by(Article.category)
+        .order_by(Article.normalized_category)
     )
     return [row[0] for row in result]
 

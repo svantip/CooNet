@@ -8,6 +8,7 @@ import Trends from "./pages/Trends";
 import RunHistory from "./pages/RunHistory";
 import Settings from "./pages/Settings";
 import McpConnect from "./pages/McpConnect";
+import EntityGraph from "./pages/EntityGraph";
 
 export default function App() {
   return (
@@ -19,6 +20,7 @@ export default function App() {
             <Route path="/portals" element={<Portals />} />
             <Route path="/articles" element={<Articles />} />
             <Route path="/trends" element={<Trends />} />
+            <Route path="/entity-graph" element={<EntityGraph />} />
             <Route path="/runs" element={<RunHistory />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/mcp-connect" element={<McpConnect />} />

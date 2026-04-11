@@ -45,6 +45,7 @@ class ArticleOut(BaseModel):
     url: str
     published: datetime | None
     category: str | None
+    normalized_category: str | None = None
     summary: str | None
     content: str | None
     scraped_at: datetime

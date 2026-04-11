@@ -83,10 +83,10 @@ async def categories_resource() -> str:
     import json
     async with get_session_factory()() as db:
         result = await db.execute(
-            select(Article.category)
-            .where(Article.category.isnot(None), Article.category != "")
+            select(Article.normalized_category)
+            .where(Article.normalized_category.isnot(None), Article.normalized_category != "")
             .distinct()
-            .order_by(Article.category)
+            .order_by(Article.normalized_category)
         )
         return json.dumps([row[0] for row in result], ensure_ascii=False)
 
@@ -166,10 +166,10 @@ async def list_categories() -> list[str]:
     """
     async with get_session_factory()() as db:
         result = await db.execute(
-            select(Article.category)
-            .where(Article.category.isnot(None), Article.category != "")
+            select(Article.normalized_category)
+            .where(Article.normalized_category.isnot(None), Article.normalized_category != "")
             .distinct()
-            .order_by(Article.category)
+            .order_by(Article.normalized_category)
         )
         return [row[0] for row in result]
 
@@ -199,8 +199,8 @@ async def search_articles(
             .options(
                 load_only(
                     Article.id, Article.title, Article.url,
-                    Article.published, Article.category, Article.summary,
-                    Article.portal_id,
+                    Article.published, Article.category, Article.normalized_category,
+                    Article.summary, Article.portal_id,
                 ),
                 selectinload(Article.portal).load_only(Portal.name),
             )
@@ -209,7 +209,7 @@ async def search_articles(
         if portal_id:
             q = q.where(Article.portal_id == portal_id)
         if category:
-            q = q.where(Article.category == category)
+            q = q.where(Article.normalized_category == category)
         if query:
             pattern = f"%{query}%"
             q = q.where(Article.title.ilike(pattern) |
@@ -233,7 +233,7 @@ async def search_articles(
                     "title": a.title,
                     "url": a.url,
                     "published": a.published.isoformat() if a.published else None,
-                    "category": a.category,
+                    "category": a.normalized_category,
                     "summary": a.summary,
                     "portal_name": a.portal.name if a.portal else None,
                 }
@@ -275,7 +275,7 @@ async def get_article(article_id: CoercedInt, include_entities: CoercedBool = Fa
             "title": a.title,
             "url": a.url,
             "published": a.published.isoformat() if a.published else None,
-            "category": a.category,
+            "category": a.normalized_category,
             "summary": a.summary,
             "content": content,
             "content_truncated": truncated,
@@ -396,8 +396,8 @@ async def get_articles_by_entity(
 
         columns = [
             Article.id, Article.title, Article.url,
-            Article.published, Article.category, Article.summary,
-            Article.portal_id,
+            Article.published, Article.category, Article.normalized_category,
+            Article.summary, Article.portal_id,
         ]
         if include_content:
             columns.append(Article.content)
@@ -441,7 +441,7 @@ async def get_articles_by_entity(
                 "title": a.title,
                 "url": a.url,
                 "published": a.published.isoformat() if a.published else None,
-                "category": a.category,
+                "category": a.normalized_category,
                 "summary": a.summary,
                 "portal_name": a.portal.name if a.portal else None,
             }

@@ -8,6 +8,9 @@ import httpx
 
 MEDIA_EXTENSIONS = {".mp4", ".mp3", ".wav", ".avi", ".mov", ".pdf", ".jpg", ".png", ".gif"}
 
+# URL path segments for non-news content (quizzes, horoscopes, promo, etc.)
+_SKIP_CONTENT_SEGMENTS = {"kvizovi", "kviz", "dnevni-horoskop", "horoskop", "promo", "nagradna-igra"}
+
 _client = httpx.AsyncClient(
     timeout=15,
     headers={"User-Agent": "NewsBot/1.0"},
@@ -90,6 +93,11 @@ def _parse_feed_xml(content: bytes, since: datetime | None = None) -> list[dict]
         if _is_media_url(link):
             continue
 
+        # Skip non-news content (quizzes, horoscopes, promo, etc.)
+        path_parts = urlparse(link).path.strip("/").split("/")
+        if {p.lower() for p in path_parts} & _SKIP_CONTENT_SEGMENTS:
+            continue
+
         clean_desc = re.sub(r"<!\[CDATA\[(.*?)\]\]>", r"\1", description or "", flags=re.DOTALL)
         clean_desc = re.sub(r"<[^>]+>", "", clean_desc).strip()[:300]
         category = re.sub(r"<!\[CDATA\[(.*?)\]\]>", r"\1", category or "").strip().strip(">")
@@ -136,6 +144,11 @@ def _parse_feed_xml(content: bytes, since: datetime | None = None) -> list[dict]
                     continue
 
             if _is_media_url(link):
+                continue
+
+            # Skip non-news content (quizzes, horoscopes, promo, etc.)
+            atom_path_parts = urlparse(link).path.strip("/").split("/")
+            if {p.lower() for p in atom_path_parts} & _SKIP_CONTENT_SEGMENTS:
                 continue
 
             clean_summary = re.sub(r"<[^>]+>", "", summary or "").strip()[:300]

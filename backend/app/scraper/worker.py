@@ -2,12 +2,14 @@
 
 import io
 import logging
+import re
 import traceback
 from datetime import datetime, timezone
 
 from sqlalchemy import select, text as sa_text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.category_normalizer import normalize_category
 from app.events import event_bus
 from app.models import Article, Portal, ScrapeRun, ScrapeRunPortal
 from app.scraper.content_fetcher import fetch_articles_content_batch
@@ -25,6 +27,27 @@ _LOG_DATEFMT = "%H:%M:%S"
 
 class _PortalFeedUnavailable(Exception):
     """Raised when a portal's feed cannot be reached or re-discovered."""
+
+
+# ── Title-based non-news filter ─────────────────────────────────────
+
+_NON_NEWS_TITLE_PATTERNS = [
+    re.compile(r"^\s*\[KVIZ\]", re.IGNORECASE),
+    re.compile(r"^(INDEX )?KVIZ\b.*pitanj", re.IGNORECASE),
+    re.compile(r"^Dnevni horoskop,", re.IGNORECASE),
+    re.compile(r"^Horoskop za (ponedjeljak|utorak|srijedu|četvrtak|petak|subotu|nedjelju)", re.IGNORECASE),
+]
+
+
+def _filter_non_news(articles: list[dict]) -> list[dict]:
+    """Drop articles whose titles match known non-news patterns (quizzes, horoscopes)."""
+    filtered = []
+    for a in articles:
+        title = a.get("title", "")
+        if any(pat.search(title) for pat in _NON_NEWS_TITLE_PATTERNS):
+            continue
+        filtered.append(a)
+    return filtered
 
 
 # ── Helper: per-portal log capture ────────────────────────────────────
@@ -123,6 +146,7 @@ async def _store_articles_with_ner(
             url=a["url"],
             published=a.get("published"),
             category=a.get("category"),
+            normalized_category=normalize_category(a.get("category")),
             summary=a.get("summary"),
             content=content,
         )
@@ -179,6 +203,8 @@ async def _scrape_portal(
         if portal.feed_type != source_type:
             portal.feed_type = source_type
 
+        # Filter non-news content by title patterns
+        feed_articles = _filter_non_news(feed_articles)
         rp.articles_found = len(feed_articles)
         portal_logger.info(f"{source_type.capitalize()} returned {len(feed_articles)} articles")
 

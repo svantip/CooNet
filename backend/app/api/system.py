@@ -75,12 +75,7 @@ async def articles_by_day(days: int = Query(14, ge=1, le=730), db: AsyncSession 
     from datetime import datetime, timedelta, timezone
 
     cutoff = datetime.now(timezone.utc) - timedelta(days=days)
-    use_weekly = days > 90
-
-    if use_weekly:
-        date_expr = func.date_trunc("week", Article.published).cast(Date).label("date")
-    else:
-        date_expr = cast(Article.published, Date).label("date")
+    date_expr = cast(Article.published, Date).label("date")
 
     q = (
         select(date_expr, func.count(Article.id).label("count"))
@@ -89,17 +84,26 @@ async def articles_by_day(days: int = Query(14, ge=1, le=730), db: AsyncSession 
         .order_by(date_expr)
     )
     result = await db.execute(q)
-    rows = [{"date": str(row[0]), "articles": row[1]} for row in result]
-    return rows
+    count_map = {str(row[0]): row[1] for row in result}
+
+    # Build complete date range so days with zero articles show as 0
+    today = datetime.now(timezone.utc).date()
+    all_dates = [
+        str(cutoff.date() + timedelta(days=i))
+        for i in range((today - cutoff.date()).days + 1)
+    ]
+
+    rows_out = [{"date": d, "articles": count_map.get(d, 0)} for d in all_dates]
+    return rows_out
 
 
 @router.get("/stats/categories-top")
 async def top_categories(limit: int = 10, db: AsyncSession = Depends(get_db)):
     """Top categories by article count."""
     q = (
-        select(Article.category, func.count(Article.id).label("count"))
-        .where(Article.category.isnot(None), Article.category != "")
-        .group_by(Article.category)
+        select(Article.normalized_category, func.count(Article.id).label("count"))
+        .where(Article.normalized_category.isnot(None), Article.normalized_category != "")
+        .group_by(Article.normalized_category)
         .order_by(func.count(Article.id).desc())
         .limit(limit)
     )
@@ -149,12 +153,7 @@ async def entity_trends(
         return {"entities": [], "series": []}
 
     # Step 2: get daily counts for those entities
-    # For long ranges, aggregate by week to keep the chart readable
-    use_weekly = days > 90
-    if use_weekly:
-        date_expr = func.date_trunc("week", Article.published).cast(Date).label("date")
-    else:
-        date_expr = cast(Article.published, Date).label("date")
+    date_expr = cast(Article.published, Date).label("date")
 
     series_q = (
         select(
@@ -185,22 +184,11 @@ async def entity_trends(
         totals_map = {str(row[0]): row[1] for row in totals_rows}
 
     # Step 3: build complete date range so days with zero mentions show as 0
-    from datetime import date as date_cls
-
     today = datetime.now(timezone.utc).date()
-    if use_weekly:
-        # Generate weekly buckets (Monday-aligned to match date_trunc('week'))
-        start = cutoff.date() - timedelta(days=cutoff.date().weekday())  # prev Monday
-        all_dates = []
-        d = start
-        while d <= today:
-            all_dates.append(str(d))
-            d += timedelta(days=7)
-    else:
-        all_dates = [
-            str(cutoff.date() + timedelta(days=i))
-            for i in range((today - cutoff.date()).days + 1)
-        ]
+    all_dates = [
+        str(cutoff.date() + timedelta(days=i))
+        for i in range((today - cutoff.date()).days + 1)
+    ]
 
     date_map: dict[str, dict[str, int | float]] = {
         d: {name: 0 for name in top_names} for d in all_dates
@@ -355,6 +343,161 @@ async def entity_portal_matrix(
     ]
 
     return {"entities": top_names, "portals": portals, "matrix": matrix}
+
+
+@router.get("/stats/entity-graph")
+async def entity_graph(
+    days: int = Query(30, ge=1, le=730),
+    entity_type: str | None = None,
+    limit: int = Query(30, ge=5, le=50),
+    min_quality: float = Query(0.3, ge=0.0, le=1.0),
+    db: AsyncSession = Depends(get_db),
+):
+    """Top entities and their pairwise co-occurrence edges for a force-directed graph."""
+    from datetime import datetime, timedelta, timezone
+    from sqlalchemy.orm import aliased
+
+    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+    _ALLOWED = ("PER", "ORG", "LOC")
+
+    # Step 1: top N entities by mention count in period
+    top_q = (
+        select(Entity.entity_text, func.count().label("total"))
+        .join(Article, Entity.article_id == Article.id)
+        .where(Article.published >= cutoff, Entity.entity_type.in_(_ALLOWED))
+        .where(Entity.entity_text.in_(quality_subquery(min_quality)))
+    )
+    if entity_type:
+        top_q = top_q.where(Entity.entity_type == entity_type)
+    top_q = top_q.group_by(Entity.entity_text).order_by(func.count().desc()).limit(limit)
+
+    top_rows = (await db.execute(top_q)).all()
+    top_names = [row[0] for row in top_rows]
+
+    if not top_names:
+        return {"nodes": [], "edges": []}
+
+    # Step 2: get entity_type and article_count from quality view
+    from app.quality import entity_quality_table as eq
+    node_q = (
+        select(eq.c.entity_type, eq.c.entity_text, eq.c.article_count)
+        .where(eq.c.entity_text.in_(top_names))
+    )
+    node_rows = (await db.execute(node_q)).all()
+    node_map = {row.entity_text: {"entity_type": row.entity_type, "article_count": row.article_count} for row in node_rows}
+
+    nodes = [
+        {
+            "id": f"{node_map.get(name, {}).get('entity_type', 'UNK')}::{name}",
+            "entity_text": name,
+            "entity_type": node_map.get(name, {}).get("entity_type", "UNK"),
+            "article_count": node_map.get(name, {}).get("article_count", 0),
+        }
+        for name in top_names
+    ]
+
+    # Step 3: pairwise co-occurrence among selected entities
+    e1 = aliased(Entity)
+    e2 = aliased(Entity)
+    pairs_q = (
+        select(
+            e1.entity_text.label("source_text"),
+            e2.entity_text.label("target_text"),
+            func.count(func.distinct(e1.article_id)).label("shared_articles"),
+        )
+        .join(e2, e1.article_id == e2.article_id)
+        .join(Article, e1.article_id == Article.id)
+        .where(
+            e1.entity_text < e2.entity_text,
+            e1.entity_text.in_(top_names),
+            e2.entity_text.in_(top_names),
+            Article.published >= cutoff,
+        )
+        .group_by(e1.entity_text, e2.entity_text)
+        .having(func.count(func.distinct(e1.article_id)) >= 2)
+    )
+    pair_rows = (await db.execute(pairs_q)).all()
+
+    # Build id lookup
+    id_map = {n["entity_text"]: n["id"] for n in nodes}
+    edges = [
+        {
+            "source": id_map[row.source_text],
+            "target": id_map[row.target_text],
+            "shared_articles": row.shared_articles,
+        }
+        for row in pair_rows
+        if row.source_text in id_map and row.target_text in id_map
+    ]
+
+    return {"nodes": nodes, "edges": edges}
+
+
+@router.get("/stats/entity-co-occurrences")
+async def entity_co_occurrences(
+    entity_text: str = Query(..., min_length=1),
+    entity_type: str | None = None,
+    limit: int = Query(15, ge=1, le=30),
+    days: int = Query(30, ge=1, le=730),
+    min_quality: float = Query(0.3, ge=0.0, le=1.0),
+    db: AsyncSession = Depends(get_db),
+):
+    """Co-occurring entities for a given seed entity (for graph expansion)."""
+    from datetime import datetime, timedelta, timezone
+
+    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+
+    # Find article IDs containing the target entity within time window
+    target_articles = (
+        select(Entity.article_id)
+        .join(Article, Entity.article_id == Article.id)
+        .where(Entity.entity_text.ilike(f"%{entity_text}%"), Article.published >= cutoff)
+    )
+    if entity_type:
+        target_articles = target_articles.where(Entity.entity_type == entity_type)
+
+    # Find other entities in those articles
+    q = (
+        select(
+            Entity.entity_type,
+            Entity.entity_text,
+            func.count(func.distinct(Entity.article_id)).label("shared_articles"),
+        )
+        .where(
+            Entity.article_id.in_(target_articles),
+            ~Entity.entity_text.ilike(f"%{entity_text}%"),
+            Entity.entity_text.in_(quality_subquery(min_quality)),
+        )
+        .group_by(Entity.entity_type, Entity.entity_text)
+        .order_by(func.count(func.distinct(Entity.article_id)).desc())
+        .limit(limit)
+    )
+    result = await db.execute(q)
+
+    # Get article counts from quality view
+    from app.quality import entity_quality_table as eq
+
+    co_occ_rows = result.all()
+    co_names = [row[1] for row in co_occ_rows]
+
+    ac_map: dict[str, int] = {}
+    if co_names:
+        ac_q = select(eq.c.entity_text, eq.c.article_count).where(eq.c.entity_text.in_(co_names))
+        ac_rows = (await db.execute(ac_q)).all()
+        ac_map = {row.entity_text: row.article_count for row in ac_rows}
+
+    return {
+        "seed": {"entity_text": entity_text, "entity_type": entity_type or ""},
+        "co_occurrences": [
+            {
+                "entity_text": row[1],
+                "entity_type": row[0],
+                "shared_articles": row[2],
+                "article_count": ac_map.get(row[1], 0),
+            }
+            for row in co_occ_rows
+        ],
+    }
 
 
 async def _background_scrape(portal_name: str | None, fetch_all: bool):
