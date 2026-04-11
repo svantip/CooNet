@@ -235,6 +235,7 @@ export default function Articles() {
   return (
     <Box>
       <Box
+        className="animate-in stagger-1"
         sx={{
           display: "flex",
           justifyContent: "space-between",
@@ -267,6 +268,7 @@ export default function Articles() {
 
       {/* Filters */}
       <Paper
+        className="animate-in stagger-2"
         sx={{
           p: 2.5,
           mb: 3,
@@ -398,6 +400,7 @@ export default function Articles() {
 
       {/* Data grid */}
       <Paper
+        className="animate-in stagger-3"
         elevation={0}
         sx={{ border: `1px solid ${theme.palette.divider}` }}
       >

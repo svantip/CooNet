@@ -67,6 +67,7 @@ export default function RunHistory() {
   return (
     <Box>
       <Box
+        className="animate-in stagger-1"
         sx={{
           display: "flex",
           justifyContent: "space-between",

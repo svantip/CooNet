@@ -16,6 +16,8 @@ import {
   alpha,
 } from "@mui/material";
 import MenuIcon from "@mui/icons-material/Menu";
+import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import DashboardIcon from "@mui/icons-material/Dashboard";
 import RssFeedIcon from "@mui/icons-material/RssFeed";
 import ArticleIcon from "@mui/icons-material/Article";
@@ -30,6 +32,7 @@ import CooNetLogo from "./CooNetLogo";
 import { useThemeMode } from "../theme/ThemeContext";
 
 const DRAWER_WIDTH = 260;
+const DRAWER_WIDTH_COLLAPSED = 72;
 
 const NAV_ITEMS_TOP = [
   { label: "Dashboard", path: "/", icon: <DashboardIcon /> },
@@ -47,104 +50,190 @@ const NAV_ITEMS_BOTTOM = [
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const { mode, toggleTheme } = useThemeMode();
   const theme = useTheme();
   const isDark = mode === "dark";
 
-  const drawer = (
+  const currentWidth = collapsed ? DRAWER_WIDTH_COLLAPSED : DRAWER_WIDTH;
+
+  const renderNavItems = (items: typeof NAV_ITEMS_TOP, isMobile = false) =>
+    items.map((item) => {
+      const selected = location.pathname === item.path;
+      return (
+        <Tooltip
+          key={item.path}
+          title={collapsed && !isMobile ? item.label : ""}
+          placement="right"
+          arrow
+        >
+          <ListItemButton
+            selected={selected}
+            onClick={() => {
+              navigate(item.path);
+              setMobileOpen(false);
+            }}
+            sx={{
+              mb: 0.5,
+              borderRadius: collapsed && !isMobile ? 2 : "0 24px 24px 0",
+              mx: collapsed && !isMobile ? 1 : 0,
+              px: collapsed && !isMobile ? 1.5 : 2,
+              justifyContent: collapsed && !isMobile ? "center" : "flex-start",
+              "& .MuiListItemIcon-root": {
+                color: selected ? "primary.main" : "text.secondary",
+                minWidth: collapsed && !isMobile ? 0 : 40,
+                justifyContent: "center",
+              },
+            }}
+          >
+            <ListItemIcon>{item.icon}</ListItemIcon>
+            {(!collapsed || isMobile) && (
+              <ListItemText
+                primary={item.label}
+                primaryTypographyProps={{
+                  fontWeight: selected ? 600 : 400,
+                  fontSize: 14,
+                }}
+              />
+            )}
+            {selected && (
+              <Box
+                sx={{
+                  position: "absolute",
+                  left: 0,
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  width: 3,
+                  height: "60%",
+                  borderRadius: "0 2px 2px 0",
+                  bgcolor: "primary.main",
+                  boxShadow: (theme) =>
+                    `4px 0 12px ${alpha(theme.palette.primary.main, 0.3)}`,
+                }}
+              />
+            )}
+          </ListItemButton>
+        </Tooltip>
+      );
+    });
+
+  const desktopDrawer = (
     <Box sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
       <Toolbar /> {/* spacer to clear the fixed AppBar */}
 
-      <List sx={{ pr: 1, flex: 1 }}>
-        {NAV_ITEMS_TOP.map((item) => {
-          const selected = location.pathname === item.path;
-          return (
-            <ListItemButton
-              key={item.path}
-              selected={selected}
-              onClick={() => {
-                navigate(item.path);
-                setMobileOpen(false);
-              }}
-              sx={{
-                mb: 0.5,
-                borderRadius: "0 24px 24px 0",
-                "& .MuiListItemIcon-root": {
-                  color: selected ? "primary.main" : "text.secondary",
-                  minWidth: 40,
-                },
-              }}
-            >
-              <ListItemIcon>{item.icon}</ListItemIcon>
-              <ListItemText
-                primary={item.label}
-                primaryTypographyProps={{
-                  fontWeight: selected ? 600 : 400,
-                  fontSize: 14,
-                }}
-              />
-              {selected && (
-                <Box
-                  sx={{
-                    width: 4,
-                    height: 20,
-                    borderRadius: 2,
-                    bgcolor: "primary.main",
-                    position: "absolute",
-                    right: 0,
-                  }}
-                />
-              )}
-            </ListItemButton>
-          );
-        })}
+      {!collapsed && (
+        <Box sx={{ px: 2, pb: 1.5 }}>
+          <Typography
+            variant="caption"
+            sx={{
+              fontWeight: 600,
+              textTransform: "uppercase",
+              letterSpacing: "0.1em",
+              color: "text.disabled",
+              fontSize: "0.65rem",
+            }}
+          >
+            Navigation
+          </Typography>
+        </Box>
+      )}
+
+      <List sx={{ pr: collapsed ? 0 : 1, flex: 1 }}>
+        {renderNavItems(NAV_ITEMS_TOP)}
       </List>
 
+      {!collapsed ? (
+        <Box sx={{ px: 2, pb: 0.5 }}>
+          <Box sx={{ borderTop: 1, borderColor: "divider", mb: 1.5 }} />
+          <Typography
+            variant="caption"
+            sx={{
+              fontWeight: 600,
+              textTransform: "uppercase",
+              letterSpacing: "0.1em",
+              color: "text.disabled",
+              fontSize: "0.65rem",
+            }}
+          >
+            System
+          </Typography>
+        </Box>
+      ) : (
+        <Box sx={{ mx: 1, mb: 0.5 }}>
+          <Box sx={{ borderTop: 1, borderColor: "divider" }} />
+        </Box>
+      )}
+
+      <List sx={{ pr: collapsed ? 0 : 1 }}>
+        {renderNavItems(NAV_ITEMS_BOTTOM)}
+      </List>
+
+      {/* Collapse toggle */}
+      <Box
+        sx={{
+          borderTop: 1,
+          borderColor: "divider",
+          display: "flex",
+          justifyContent: collapsed ? "center" : "flex-end",
+          p: 1,
+        }}
+      >
+        <Tooltip title={collapsed ? "Expand sidebar" : "Collapse sidebar"} placement="right">
+          <IconButton
+            onClick={() => setCollapsed((prev) => !prev)}
+            size="small"
+            sx={{ color: "text.secondary" }}
+          >
+            {collapsed ? <ChevronRightIcon /> : <ChevronLeftIcon />}
+          </IconButton>
+        </Tooltip>
+      </Box>
+    </Box>
+  );
+
+  const mobileDrawer = (
+    <Box sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
+      <Toolbar />
+
+      <Box sx={{ px: 2, pb: 1.5 }}>
+        <Typography
+          variant="caption"
+          sx={{
+            fontWeight: 600,
+            textTransform: "uppercase",
+            letterSpacing: "0.1em",
+            color: "text.disabled",
+            fontSize: "0.65rem",
+          }}
+        >
+          Navigation
+        </Typography>
+      </Box>
+
+      <List sx={{ pr: 1, flex: 1 }}>
+        {renderNavItems(NAV_ITEMS_TOP, true)}
+      </List>
+
+      <Box sx={{ px: 2, pb: 0.5 }}>
+        <Box sx={{ borderTop: 1, borderColor: "divider", mb: 1.5 }} />
+        <Typography
+          variant="caption"
+          sx={{
+            fontWeight: 600,
+            textTransform: "uppercase",
+            letterSpacing: "0.1em",
+            color: "text.disabled",
+            fontSize: "0.65rem",
+          }}
+        >
+          System
+        </Typography>
+      </Box>
+
       <List sx={{ pr: 1 }}>
-        {NAV_ITEMS_BOTTOM.map((item) => {
-          const selected = location.pathname === item.path;
-          return (
-            <ListItemButton
-              key={item.path}
-              selected={selected}
-              onClick={() => {
-                navigate(item.path);
-                setMobileOpen(false);
-              }}
-              sx={{
-                mb: 0.5,
-                borderRadius: "0 24px 24px 0",
-                "& .MuiListItemIcon-root": {
-                  color: selected ? "primary.main" : "text.secondary",
-                  minWidth: 40,
-                },
-              }}
-            >
-              <ListItemIcon>{item.icon}</ListItemIcon>
-              <ListItemText
-                primary={item.label}
-                primaryTypographyProps={{
-                  fontWeight: selected ? 600 : 400,
-                  fontSize: 14,
-                }}
-              />
-              {selected && (
-                <Box
-                  sx={{
-                    width: 4,
-                    height: 20,
-                    borderRadius: 2,
-                    bgcolor: "primary.main",
-                    position: "absolute",
-                    right: 0,
-                  }}
-                />
-              )}
-            </ListItemButton>
-          );
-        })}
+        {renderNavItems(NAV_ITEMS_BOTTOM, true)}
       </List>
     </Box>
   );
@@ -169,7 +258,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <Typography
             variant="h6"
             noWrap
-            sx={{ flexGrow: 1, fontWeight: 700, letterSpacing: "-0.02em" }}
+            sx={{
+              flexGrow: 1,
+              fontWeight: 700,
+              letterSpacing: "-0.02em",
+            }}
           >
             CooNet
           </Typography>
@@ -201,7 +294,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           "& .MuiDrawer-paper": { width: DRAWER_WIDTH },
         }}
       >
-        {drawer}
+        {mobileDrawer}
       </Drawer>
 
       {/* Desktop drawer */}
@@ -210,14 +303,19 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         sx={{
           display: { xs: "none", md: "block" },
           "& .MuiDrawer-paper": {
-            width: DRAWER_WIDTH,
+            width: currentWidth,
             boxSizing: "border-box",
             border: "none",
+            backgroundImage: isDark
+              ? "linear-gradient(180deg, rgba(30,41,59,1) 0%, rgba(15,23,42,0.95) 100%)"
+              : "linear-gradient(180deg, rgba(255,255,255,1) 0%, rgba(241,245,249,0.6) 100%)",
+            transition: "width 0.2s ease",
+            overflowX: "hidden",
           },
         }}
         open
       >
-        {drawer}
+        {desktopDrawer}
       </Drawer>
 
       <Box
@@ -225,9 +323,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         sx={{
           flexGrow: 1,
           p: { xs: 2, sm: 3 },
-          width: { md: `calc(100% - ${DRAWER_WIDTH}px)` },
-          ml: { md: `${DRAWER_WIDTH}px` },
+          width: { md: `calc(100% - ${currentWidth}px)` },
+          ml: { md: `${currentWidth}px` },
           mt: 8,
+          transition: "margin-left 0.2s ease, width 0.2s ease",
         }}
       >
         {children}
@@ -235,4 +334,3 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     </Box>
   );
 }
-

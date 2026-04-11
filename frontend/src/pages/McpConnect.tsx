@@ -276,10 +276,10 @@ export default function McpConnect() {
   return (
     <Box>
       {/* ── Header ── */}
-      <Typography variant="h4" sx={{ fontWeight: 700, mb: 0.5 }}>
+      <Typography className="animate-in stagger-1" variant="h4" sx={{ fontWeight: 700, mb: 0.5 }}>
         Connect Your LLM
       </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 4 }}>
+      <Typography className="animate-in stagger-1" variant="body2" color="text.secondary" sx={{ mb: 4 }}>
         CooNet exposes its news database over the{" "}
         <strong>Model Context Protocol (MCP)</strong>. Any compatible LLM or
         agent can query Croatian news articles, entities, and trends using
@@ -287,7 +287,7 @@ export default function McpConnect() {
       </Typography>
 
       {/* ── Quick Setup ── */}
-      <Card sx={{ mb: 4 }}>
+      <Card className="animate-in stagger-2" sx={{ mb: 4 }}>
         <CardContent>
           <Typography variant="h6" sx={{ fontWeight: 600, mb: 3 }}>
             Setup

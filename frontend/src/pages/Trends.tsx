@@ -230,7 +230,7 @@ export default function Trends() {
   return (
     <Box>
       {/* Header */}
-      <Box sx={{ mb: 4 }}>
+      <Box className="animate-in stagger-1" sx={{ mb: 4 }}>
         <Typography variant="h4">Entity Trends</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
           Track how people, organizations, and places trend in the news
@@ -238,7 +238,7 @@ export default function Trends() {
       </Box>
 
       {/* Filters */}
-      <Box sx={{ display: "flex", gap: 2, mb: 3, flexWrap: "wrap", alignItems: "center" }}>
+      <Box className="animate-in stagger-2" sx={{ display: "flex", gap: 2, mb: 3, flexWrap: "wrap", alignItems: "center" }}>
         <ToggleButtonGroup
           value={entityType}
           exclusive
@@ -288,7 +288,7 @@ export default function Trends() {
         </Tooltip>
       </Box>
 
-      <Grid container spacing={3}>
+      <Grid container spacing={3} className="animate-in stagger-3">
         {/* Trend chart */}
         <Grid size={{ xs: 12, md: 8 }}>
           <Card>

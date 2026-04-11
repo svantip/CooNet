@@ -74,10 +74,27 @@ const sharedComponents = {
 };
 
 const sharedTypography = {
-  fontFamily: "'Inter', 'Roboto', 'Helvetica', 'Arial', sans-serif",
-  h4: { fontWeight: 700, letterSpacing: "-0.02em" },
-  h6: { fontWeight: 600 },
+  fontFamily: "'Plus Jakarta Sans', 'Helvetica Neue', 'Arial', sans-serif",
+  h3: {
+    fontWeight: 800,
+    letterSpacing: "-0.03em",
+  },
+  h4: {
+    fontWeight: 700,
+    letterSpacing: "-0.02em",
+    fontSize: "2rem",
+  },
+  h5: {
+    fontWeight: 700,
+    letterSpacing: "-0.01em",
+  },
+  h6: {
+    fontWeight: 600,
+    letterSpacing: "-0.01em",
+  },
   subtitle2: { fontWeight: 600 },
+  body2: { letterSpacing: "0.01em" },
+  caption: { letterSpacing: "0.03em" },
 };
 
 function buildTheme(mode: Mode) {
@@ -92,7 +109,7 @@ function buildTheme(mode: Mode) {
       warning: { main: isDark ? "#fbbf24" : "#d97706" },
       error: { main: isDark ? "#f87171" : "#dc2626" },
       background: {
-        default: isDark ? "#0f172a" : "#f1f5f9",
+        default: isDark ? "#0f172a" : "#f8f9fb",
         paper: isDark ? "#1e293b" : "#ffffff",
       },
       divider: isDark ? "rgba(148,163,184,0.12)" : "rgba(0,0,0,0.08)",
@@ -103,10 +120,52 @@ function buildTheme(mode: Mode) {
       ...sharedComponents,
       MuiCssBaseline: {
         styleOverrides: {
+          "@keyframes fadeInUp": {
+            from: { opacity: 0, transform: "translateY(12px)" },
+            to: { opacity: 1, transform: "translateY(0)" },
+          },
+          "@keyframes fadeIn": {
+            from: { opacity: 0 },
+            to: { opacity: 1 },
+          },
+          "@keyframes scaleIn": {
+            from: { opacity: 0, transform: "scale(0.96)" },
+            to: { opacity: 1, transform: "scale(1)" },
+          },
+          ".animate-in": {
+            animation: "fadeInUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both",
+          },
+          ".animate-fade": {
+            animation: "fadeIn 0.4s ease both",
+          },
+          ".animate-scale": {
+            animation: "scaleIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) both",
+          },
+          ...Object.fromEntries(
+            Array.from({ length: 8 }, (_, i) => [
+              `.stagger-${i + 1}`,
+              { animationDelay: `${(i + 1) * 60}ms` },
+            ])
+          ),
           body: {
             backgroundImage: isDark
-              ? "radial-gradient(ellipse at 20% 50%, rgba(56,189,248,0.04) 0%, transparent 60%), radial-gradient(ellipse at 80% 20%, rgba(139,92,246,0.04) 0%, transparent 60%)"
-              : "radial-gradient(ellipse at 20% 50%, rgba(37,99,235,0.03) 0%, transparent 60%), radial-gradient(ellipse at 80% 20%, rgba(219,39,119,0.02) 0%, transparent 60%)",
+              ? "radial-gradient(ellipse at 15% 50%, rgba(56,189,248,0.06) 0%, transparent 50%), radial-gradient(ellipse at 85% 15%, rgba(139,92,246,0.05) 0%, transparent 50%), radial-gradient(circle, rgba(148,163,184,0.03) 1px, transparent 1px)"
+              : "radial-gradient(ellipse at 15% 50%, rgba(37,99,235,0.04) 0%, transparent 50%), radial-gradient(ellipse at 85% 15%, rgba(219,39,119,0.03) 0%, transparent 50%), radial-gradient(circle, rgba(0,0,0,0.015) 1px, transparent 1px)",
+            backgroundSize: "100% 100%, 100% 100%, 24px 24px",
+          },
+          "*::-webkit-scrollbar": {
+            width: 6,
+            height: 6,
+          },
+          "*::-webkit-scrollbar-track": {
+            background: "transparent",
+          },
+          "*::-webkit-scrollbar-thumb": {
+            background: isDark ? "rgba(148,163,184,0.2)" : "rgba(0,0,0,0.12)",
+            borderRadius: 3,
+          },
+          "*::-webkit-scrollbar-thumb:hover": {
+            background: isDark ? "rgba(148,163,184,0.35)" : "rgba(0,0,0,0.2)",
           },
         },
       },
@@ -118,7 +177,7 @@ function buildTheme(mode: Mode) {
             ...sharedComponents.MuiCard.styleOverrides.root,
             boxShadow: isDark
               ? "0 1px 3px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3)"
-              : "0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04)",
+              : "0 1px 2px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.04), 0 0 0 1px rgba(0,0,0,0.02)",
             border: isDark ? "1px solid rgba(148,163,184,0.08)" : "1px solid rgba(0,0,0,0.04)",
             "&:hover": {
               boxShadow: isDark

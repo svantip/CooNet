@@ -236,14 +236,19 @@ async def trending_entities(
         .subquery()
     )
 
-    # Baseline: average daily mentions over last 7 days
+    # Baseline: average daily mentions over the 7 days *before* the recent window
+    cutoff_9d = now - timedelta(days=9)
     baseline_sq = (
         select(
             Entity.entity_text,
             (func.count() / 7.0).label("avg_daily"),
         )
         .join(Article, Entity.article_id == Article.id)
-        .where(Article.published >= cutoff_7d, Entity.entity_type.in_(_ALLOWED))
+        .where(
+            Article.published >= cutoff_9d,
+            Article.published < cutoff_2d,
+            Entity.entity_type.in_(_ALLOWED),
+        )
         .group_by(Entity.entity_text)
         .subquery()
     )

@@ -106,6 +106,7 @@ export default function Portals() {
   return (
     <Box>
       <Box
+        className="animate-in stagger-1"
         sx={{
           display: "flex",
           justifyContent: "space-between",
@@ -177,13 +178,19 @@ export default function Portals() {
           </CardContent>
         </Card>
       ) : (
-        portals.map((p) => (
+        portals.map((p, index) => (
           <Card
             key={p.id}
+            className={`animate-in stagger-${Math.min(index + 2, 8)}`}
             sx={{
               mb: 2,
-              borderLeft: `4px solid ${p.is_active ? theme.palette.success.main : theme.palette.action.disabled}`,
-              transition: "all 0.2s ease",
+              transition: "all 0.25s cubic-bezier(0.16, 1, 0.3, 1)",
+              "&:hover": {
+                transform: "translateY(-1px)",
+                boxShadow: theme.palette.mode === "dark"
+                  ? "0 8px 30px rgba(0,0,0,0.4)"
+                  : "0 8px 30px rgba(0,0,0,0.08)",
+              },
             }}
           >
             <CardContent
@@ -195,6 +202,33 @@ export default function Portals() {
                 "&:last-child": { pb: 2 },
               }}
             >
+              <Box
+                sx={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 2.5,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  bgcolor: p.is_active
+                    ? alpha(theme.palette.success.main, 0.1)
+                    : alpha(theme.palette.action.disabled, 0.1),
+                  border: `1px solid ${p.is_active
+                    ? alpha(theme.palette.success.main, 0.2)
+                    : alpha(theme.palette.action.disabled, 0.15)}`,
+                  flexShrink: 0,
+                }}
+              >
+                <Typography
+                  sx={{
+                    fontWeight: 700,
+                    fontSize: "1.1rem",
+                    color: p.is_active ? "success.main" : "text.disabled",
+                  }}
+                >
+                  {(p.name.match(/[a-zA-Z]/)?.[0] ?? p.name.charAt(0)).toUpperCase()}
+                </Typography>
+              </Box>
               <Switch
                 checked={p.is_active}
                 onChange={() => handleToggle(p)}

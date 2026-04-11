@@ -209,6 +209,7 @@ export default function SettingsPage() {
   return (
     <Box>
       <Box
+        className="animate-in stagger-1"
         sx={{
           display: "flex",
           justifyContent: "space-between",

@@ -498,7 +498,7 @@ export default function EntityGraph() {
   return (
     <Box sx={{ display: "flex", flexDirection: "column", height: "calc(100vh - 64px - 48px)", minHeight: 400 }}>
       {/* Header */}
-      <Box sx={{ mb: 3 }}>
+      <Box className="animate-in stagger-1" sx={{ mb: 3 }}>
         <Typography variant="h5" fontWeight={700}>
           Entity Graph
         </Typography>
@@ -561,7 +561,7 @@ export default function EntityGraph() {
       </Grid>
 
       {/* Graph */}
-      <Card ref={cardRef} sx={{ position: "relative", overflow: "hidden", flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+      <Card ref={cardRef} className="animate-in stagger-2" sx={{ position: "relative", overflow: "hidden", flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
         {/* Gradient accent strip — matches Dashboard stat cards */}
         <Box
           sx={{

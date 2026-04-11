@@ -80,42 +80,77 @@ function StatCard({
   gradient?: string;
 }) {
   const theme = useTheme();
+  const isDark = theme.palette.mode === "dark";
   return (
-    <Card sx={{ height: "100%", position: "relative", overflow: "hidden" }}>
-      {gradient && (
-        <Box
-          sx={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 4,
-            background: gradient,
-          }}
-        />
-      )}
-      <CardContent sx={{ p: 3 }}>
-        <Box
-          sx={{
-            display: "inline-flex",
-            p: 1,
-            borderRadius: 2.5,
-            bgcolor: alpha(theme.palette.primary.main, 0.08),
-            mb: 1.5,
-          }}
-        >
-          {icon}
+    <Card
+      sx={{
+        height: "100%",
+        position: "relative",
+        overflow: "hidden",
+        "&::before": gradient
+          ? {
+              content: '""',
+              position: "absolute",
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 3,
+              background: gradient,
+            }
+          : {},
+        "&::after": {
+          content: '""',
+          position: "absolute",
+          top: 0,
+          right: 0,
+          width: "40%",
+          height: "100%",
+          background: gradient
+            ? `linear-gradient(135deg, transparent 0%, ${alpha(theme.palette.primary.main, isDark ? 0.03 : 0.02)} 100%)`
+            : "none",
+          pointerEvents: "none",
+        },
+      }}
+    >
+      <CardContent sx={{ p: 3, position: "relative" }}>
+        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+          <Box>
+            <Typography
+              variant="caption"
+              sx={{
+                fontWeight: 600,
+                textTransform: "uppercase",
+                letterSpacing: "0.08em",
+                color: "text.secondary",
+                mb: 1,
+                display: "block",
+              }}
+            >
+              {label}
+            </Typography>
+            {loading ? (
+              <Skeleton variant="text" width={80} height={52} />
+            ) : (
+              <Typography
+                variant="h3"
+                sx={{ fontWeight: 800, color, letterSpacing: "-0.03em", lineHeight: 1.1 }}
+              >
+                {value}
+              </Typography>
+            )}
+          </Box>
+          <Box
+            sx={{
+              display: "inline-flex",
+              p: 1.25,
+              borderRadius: 3,
+              bgcolor: alpha(theme.palette.primary.main, isDark ? 0.1 : 0.06),
+              border: `1px solid ${alpha(theme.palette.primary.main, isDark ? 0.15 : 0.08)}`,
+            }}
+          >
+            {icon}
+          </Box>
         </Box>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 0.5, fontWeight: 500 }}>
-          {label}
-        </Typography>
-        {loading ? (
-          <Skeleton variant="text" width={80} height={48} />
-        ) : (
-          <Typography variant="h3" sx={{ fontWeight: 800, color, letterSpacing: "-0.03em" }}>
-            {value}
-          </Typography>
-        )}
       </CardContent>
     </Card>
   );
@@ -308,6 +343,7 @@ export default function Dashboard() {
   return (
     <Box>
       <Box
+        className="animate-in stagger-1"
         sx={{
           display: "flex",
           justifyContent: "space-between",
@@ -350,7 +386,7 @@ export default function Dashboard() {
 
       {/* Stat cards */}
       <Grid container spacing={3} sx={{ mb: 4 }}>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }} className="animate-in stagger-2">
           <StatCard
             icon={<RssFeedIcon sx={{ color: "primary.main" }} />}
             label="Portals"
@@ -359,7 +395,7 @@ export default function Dashboard() {
             gradient={`linear-gradient(90deg, ${theme.palette.primary.main}, ${theme.palette.primary.light})`}
           />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }} className="animate-in stagger-3">
           <StatCard
             icon={<ArticleIcon sx={{ color: "secondary.main" }} />}
             label="Articles"
@@ -368,7 +404,7 @@ export default function Dashboard() {
             gradient={`linear-gradient(90deg, ${theme.palette.secondary.main}, ${theme.palette.secondary.light})`}
           />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }} className="animate-in stagger-4">
           <StatCard
             icon={statusIcon}
             label="Last Run Status"
@@ -378,7 +414,7 @@ export default function Dashboard() {
             gradient={`linear-gradient(90deg, ${theme.palette.success.main}, ${theme.palette.success.light})`}
           />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }} className="animate-in stagger-5">
           <Card sx={{ height: "100%", position: "relative", overflow: "hidden" }}>
             <Box
               sx={{
@@ -432,7 +468,7 @@ export default function Dashboard() {
       </Grid>
 
       {/* Trending Now */}
-      <Card sx={{ mb: 4 }}>
+      <Card className="animate-in stagger-6" sx={{ mb: 4 }}>
         <CardContent sx={{ p: 3 }}>
           <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0.5 }}>
             <TrendingUpIcon sx={{ color: "warning.main" }} />
@@ -465,14 +501,28 @@ export default function Dashboard() {
                     alignItems: "center",
                     gap: 1.5,
                     px: 2,
-                    py: 1.25,
-                    borderRadius: 1,
-                    border: "1px solid",
-                    borderColor: "divider",
+                    py: 1.5,
+                    borderRadius: 2,
                     cursor: "pointer",
-                    transition: "background-color 0.15s",
+                    bgcolor: alpha(
+                      t.entity_type === "PER"
+                        ? theme.palette.primary.main
+                        : t.entity_type === "ORG"
+                          ? theme.palette.secondary.main
+                          : theme.palette.success.main,
+                      theme.palette.mode === "dark" ? 0.06 : 0.03
+                    ),
+                    borderLeft: `3px solid ${
+                      t.entity_type === "PER"
+                        ? theme.palette.primary.main
+                        : t.entity_type === "ORG"
+                          ? theme.palette.secondary.main
+                          : theme.palette.success.main
+                    }`,
+                    transition: "all 0.2s ease",
                     "&:hover": {
-                      bgcolor: alpha(theme.palette.action.hover, 0.6),
+                      bgcolor: alpha(theme.palette.action.hover, 0.8),
+                      transform: "translateX(4px)",
                     },
                   }}
                 >
@@ -518,7 +568,7 @@ export default function Dashboard() {
       </Card>
 
       {/* Charts */}
-      <Grid container spacing={3}>
+      <Grid container spacing={3} className="animate-in stagger-7">
         {/* Articles over time */}
         <Grid size={{ xs: 12, md: 8 }}>
           <Card>
@@ -558,7 +608,7 @@ export default function Dashboard() {
                         <stop offset="95%" stopColor={theme.palette.primary.main} stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
+                    <CartesianGrid stroke={gridColor} strokeOpacity={0.5} vertical={false} />
                     <XAxis
                       dataKey="date"
                       tick={{ fill: chartText, fontSize: 12 }}
@@ -567,10 +617,17 @@ export default function Dashboard() {
                     <YAxis tick={{ fill: chartText, fontSize: 12 }} />
                     <RTooltip
                       contentStyle={{
-                        backgroundColor: theme.palette.background.paper,
+                        backgroundColor: theme.palette.mode === "dark" ? "rgba(30,41,59,0.95)" : "rgba(255,255,255,0.97)",
                         color: theme.palette.text.primary,
-                        border: `1px solid ${gridColor}`,
-                        borderRadius: 8,
+                        border: `1px solid ${alpha(theme.palette.divider, 0.3)}`,
+                        borderRadius: 10,
+                        backdropFilter: "blur(8px)",
+                        boxShadow: theme.palette.mode === "dark"
+                          ? "0 8px 32px rgba(0,0,0,0.4)"
+                          : "0 8px 32px rgba(0,0,0,0.08)",
+                        padding: "10px 14px",
+                        fontSize: 13,
+                        fontFamily: "'DM Sans', sans-serif",
                       }}
                       labelStyle={{ color: theme.palette.text.primary }}
                       itemStyle={{ color: theme.palette.text.secondary }}
@@ -580,7 +637,10 @@ export default function Dashboard() {
                       dataKey="articles"
                       stroke={theme.palette.primary.main}
                       fill="url(#colorArticles)"
-                      strokeWidth={2}
+                      strokeWidth={2.5}
+                      isAnimationActive={true}
+                      animationDuration={1200}
+                      animationEasing="ease-out"
                     />
                   </AreaChart>
                 </ResponsiveContainer>
@@ -620,6 +680,9 @@ export default function Dashboard() {
                       }}
                       labelLine={false}
                       style={{ fontSize: 11 }}
+                      isAnimationActive={true}
+                      animationDuration={1000}
+                      animationEasing="ease-out"
                     >
                       {catStats.map((_, i) => (
                         <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
@@ -627,10 +690,17 @@ export default function Dashboard() {
                     </Pie>
                     <RTooltip
                       contentStyle={{
-                        backgroundColor: theme.palette.background.paper,
+                        backgroundColor: theme.palette.mode === "dark" ? "rgba(30,41,59,0.95)" : "rgba(255,255,255,0.97)",
                         color: theme.palette.text.primary,
-                        border: `1px solid ${gridColor}`,
-                        borderRadius: 8,
+                        border: `1px solid ${alpha(theme.palette.divider, 0.3)}`,
+                        borderRadius: 10,
+                        backdropFilter: "blur(8px)",
+                        boxShadow: theme.palette.mode === "dark"
+                          ? "0 8px 32px rgba(0,0,0,0.4)"
+                          : "0 8px 32px rgba(0,0,0,0.08)",
+                        padding: "10px 14px",
+                        fontSize: 13,
+                        fontFamily: "'DM Sans', sans-serif",
                       }}
                       labelStyle={{ color: theme.palette.text.primary }}
                       itemStyle={{ color: theme.palette.text.secondary }}
@@ -658,7 +728,7 @@ export default function Dashboard() {
               ) : portalStats.length > 0 ? (
                 <ResponsiveContainer width="100%" height={300}>
                   <BarChart data={portalStats} layout="vertical" margin={{ left: 20 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
+                    <CartesianGrid stroke={gridColor} strokeOpacity={0.5} vertical={false} />
                     <XAxis type="number" tick={{ fill: chartText, fontSize: 12 }} />
                     <YAxis
                       type="category"
@@ -668,15 +738,28 @@ export default function Dashboard() {
                     />
                     <RTooltip
                       contentStyle={{
-                        backgroundColor: theme.palette.background.paper,
+                        backgroundColor: theme.palette.mode === "dark" ? "rgba(30,41,59,0.95)" : "rgba(255,255,255,0.97)",
                         color: theme.palette.text.primary,
-                        border: `1px solid ${gridColor}`,
-                        borderRadius: 8,
+                        border: `1px solid ${alpha(theme.palette.divider, 0.3)}`,
+                        borderRadius: 10,
+                        backdropFilter: "blur(8px)",
+                        boxShadow: theme.palette.mode === "dark"
+                          ? "0 8px 32px rgba(0,0,0,0.4)"
+                          : "0 8px 32px rgba(0,0,0,0.08)",
+                        padding: "10px 14px",
+                        fontSize: 13,
+                        fontFamily: "'DM Sans', sans-serif",
                       }}
                       labelStyle={{ color: theme.palette.text.primary }}
                       itemStyle={{ color: theme.palette.text.secondary }}
                     />
-                    <Bar dataKey="articles" radius={[0, 6, 6, 0]}>
+                    <Bar
+                      dataKey="articles"
+                      radius={[0, 6, 6, 0]}
+                      isAnimationActive={true}
+                      animationDuration={800}
+                      animationEasing="ease-out"
+                    >
                       {portalStats.map((_, i) => (
                         <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
                       ))}
