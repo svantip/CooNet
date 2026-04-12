@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Box,
   Card,
@@ -86,6 +87,7 @@ function formatDateTick(v: string, days: number) {
 
 export default function Trends() {
   const theme = useTheme();
+  const navigate = useNavigate();
   const [entityType, setEntityType] = useState("");
   const [days, setDays] = useState(30);
   const [mode, setMode] = useState<"mentions" | "share_of_voice">("mentions");
@@ -360,7 +362,25 @@ export default function Trends() {
                           stroke={getColor(name)}
                           strokeWidth={2}
                           dot={false}
-                          activeDot={{ r: 4 }}
+                          activeDot={{
+                            r: 5,
+                            cursor: "pointer",
+                            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                            onClick: (_: any, payload: any) => {
+                              const date = payload?.payload?.date as string | undefined;
+                              if (!date) return;
+                              const entityType = sidebarEntities.find(
+                                (e) => e.entity_text === name,
+                              )?.entity_type || "";
+                              const params = new URLSearchParams({
+                                entity_text: name,
+                                ...(entityType && { entity_type: entityType }),
+                                date_from: date,
+                                date_to: date,
+                              });
+                              navigate(`/articles?${params.toString()}`);
+                            },
+                          }}
                         />
                       ))}
                     </LineChart>

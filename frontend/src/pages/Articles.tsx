@@ -18,9 +18,10 @@ import {
   DialogActions,
   Button,
   IconButton,
-  alpha,
   useTheme,
 } from "@mui/material";
+import { DatePicker } from "@mui/x-date-pickers/DatePicker";
+import dayjs, { type Dayjs } from "dayjs";
 import { DataGrid, type GridColDef } from "@mui/x-data-grid";
 import SearchIcon from "@mui/icons-material/Search";
 import CloseIcon from "@mui/icons-material/Close";
@@ -58,6 +59,8 @@ export default function Articles() {
       return null;
     },
   );
+  const [dateFrom, setDateFrom] = useState(() => searchParams.get("date_from") || "");
+  const [dateTo, setDateTo] = useState(() => searchParams.get("date_to") || "");
 
   const [portals, setPortals] = useState<Portal[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
@@ -97,6 +100,8 @@ export default function Articles() {
         category: category || undefined,
         entity_type: selectedEntity?.entity_type,
         entity_text: selectedEntity?.entity_text,
+        date_from: dateFrom || undefined,
+        date_to: dateTo || undefined,
       });
       setArticles(data.items);
       setTotal(data.total);
@@ -105,7 +110,7 @@ export default function Articles() {
     } finally {
       setLoading(false);
     }
-  }, [page, pageSize, portalId, searchQuery, category, selectedEntity]);
+  }, [page, pageSize, portalId, searchQuery, category, selectedEntity, dateFrom, dateTo]);
 
   useEffect(() => {
     loadArticles();
@@ -128,10 +133,12 @@ export default function Articles() {
     setPortalId("");
     setCategory("");
     setSelectedEntity(null);
+    setDateFrom("");
+    setDateTo("");
     setPage(0);
   };
 
-  const hasFilters = searchQuery || portalId || category || selectedEntity;
+  const hasFilters = searchQuery || portalId || category || selectedEntity || dateFrom || dateTo;
 
   const entityColor = (type: string) => {
     switch (type) {
@@ -338,6 +345,24 @@ export default function Articles() {
               ))}
             </Select>
           </FormControl>
+          <DatePicker
+            label="From"
+            value={dateFrom ? dayjs(dateFrom) : null}
+            onChange={(v: Dayjs | null) => {
+              setDateFrom(v ? v.format("YYYY-MM-DD") : "");
+              setPage(0);
+            }}
+            slotProps={{ textField: { size: "small", sx: { minWidth: 160 } } }}
+          />
+          <DatePicker
+            label="To"
+            value={dateTo ? dayjs(dateTo) : null}
+            onChange={(v: Dayjs | null) => {
+              setDateTo(v ? v.format("YYYY-MM-DD") : "");
+              setPage(0);
+            }}
+            slotProps={{ textField: { size: "small", sx: { minWidth: 160 } } }}
+          />
           {hasFilters && (
             <Button
               size="small"

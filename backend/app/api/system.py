@@ -241,6 +241,7 @@ async def trending_entities(
     baseline_sq = (
         select(
             Entity.entity_text,
+            func.count().label("baseline_count"),
             (func.count() / 7.0).label("avg_daily"),
         )
         .join(Article, Entity.article_id == Article.id)
@@ -250,11 +251,13 @@ async def trending_entities(
             Entity.entity_type.in_(_ALLOWED),
         )
         .group_by(Entity.entity_text)
+        .having(func.count() >= 3)
         .subquery()
     )
 
-    # Join and compute spike ratio
+    # Join and compute spike ratio, rank by ratio * log(volume) for quality ordering
     spike_expr = (recent_sq.c.recent_count / (baseline_sq.c.avg_daily * 2)).label("spike_ratio")
+    rank_expr = (spike_expr * func.log(recent_sq.c.recent_count + 1)).label("rank_score")
 
     q = (
         select(
@@ -266,7 +269,7 @@ async def trending_entities(
         )
         .join(baseline_sq, recent_sq.c.entity_text == baseline_sq.c.entity_text)
         .where(recent_sq.c.recent_count >= 3)
-        .order_by(spike_expr.desc())
+        .order_by(rank_expr.desc())
         .limit(limit)
     )
 

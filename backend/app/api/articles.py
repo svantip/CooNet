@@ -1,3 +1,5 @@
+from datetime import date, datetime, time, timezone
+
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select, func, or_
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,8 +23,8 @@ async def list_articles(
     entity_type: str | None = None,
     entity_text: str | None = None,
     entity_text_2: str | None = None,
-    date_from: str | None = None,
-    date_to: str | None = None,
+    date_from: date | None = None,
+    date_to: date | None = None,
     db: AsyncSession = Depends(get_db),
 ):
     q = select(Article).options(
@@ -45,9 +47,9 @@ async def list_articles(
         sub2 = select(Entity.article_id).where(Entity.entity_text == entity_text_2)
         q = q.where(Article.id.in_(sub2))
     if date_from:
-        q = q.where(Article.published >= date_from)
+        q = q.where(Article.published >= datetime.combine(date_from, time.min, tzinfo=timezone.utc))
     if date_to:
-        q = q.where(Article.published <= date_to)
+        q = q.where(Article.published <= datetime.combine(date_to, time.max, tzinfo=timezone.utc))
 
     # Count
     count_q = select(func.count()).select_from(q.subquery())

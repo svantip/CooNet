@@ -67,6 +67,8 @@ export interface ArticleFilters {
   entity_type?: string;
   entity_text?: string;
   entity_text_2?: string;
+  date_from?: string;
+  date_to?: string;
 }
 
 export const getArticles = (filters: ArticleFilters = {}) =>
