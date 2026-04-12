@@ -14,8 +14,10 @@ A resilient, full-stack news scraper and aggregation portal for Croatian (and an
   - [RSS Parsing](#2-rss-parsing)
   - [Full Article Extraction](#3-full-article-extraction)
   - [NER Pipeline](#4-ner-pipeline)
-  - [Scheduled Scraping](#5-scheduled-scraping)
-  - [Notifications](#6-notifications)
+  - [Entity Quality Scoring](#5-entity-quality-scoring)
+  - [Scheduled Scraping](#6-scheduled-scraping)
+  - [Notifications](#7-notifications)
+- [MCP Server (LLM Integration)](#mcp-server-llm-integration)
 - [API Reference](#api-reference)
 - [Configuration](#configuration)
 - [CLI Scraper (Legacy)](#cli-scraper-legacy)
@@ -53,22 +55,23 @@ The scraper runs automatically on a cron schedule (default: every hour). You can
 ## Architecture
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                     Docker Compose                          │
-│                                                             │
-│  ┌──────────┐  ┌──────────────────────┐  ┌──────────────┐  │
-│  │ Frontend │  │      Backend         │  │  PostgreSQL  │  │
-│  │  React   │──│  FastAPI + Scheduler │──│    :5432     │  │
-│  │  :3000   │  │  + NER Pipeline      │  │              │  │
-│  │          │  │       :8000          │  │              │  │
-│  └──────────┘  └──────────────────────┘  └──────────────┘  │
-└─────────────────────────────────────────────────────────────┘
-                         │
-              ┌──────────┴──────────┐
-              │  Notifications      │
-              │  • Email (SMTP)     │
-              │  • Discord webhook  │
-              └─────────────────────┘
+┌──────────────────────────────────────────────────────────────────────┐
+│                          Docker Compose                              │
+│                                                                      │
+│  ┌──────────┐  ┌──────────────────────┐  ┌──────────────┐           │
+│  │ Frontend │  │      Backend         │  │  PostgreSQL  │           │
+│  │  React   │──│  FastAPI + Scheduler │──│    :5432     │           │
+│  │  :3000   │  │  + NER Pipeline      │  │              │           │
+│  │          │  │  + MCP Server (SSE)  │  │              │           │
+│  │          │  │       :8000          │  │              │           │
+│  └──────────┘  └──────────────────────┘  └──────────────┘           │
+└──────────────────────────────────────────────────────────────────────┘
+                         │                          │
+              ┌──────────┴──────────┐    ┌──────────┴──────────┐
+              │  Notifications      │    │  MCP Clients         │
+              │  • Email (SMTP)     │    │  • Claude Code/Desktop│
+              │  • Discord webhook  │    │  • Any LLM agent     │
+              └─────────────────────┘    └──────────────────────┘
 ```
 
 | Component | Technology | Purpose |
@@ -79,6 +82,7 @@ The scraper runs automatically on a cron schedule (default: every hour). You can
 | ORM | SQLAlchemy 2.0 + Alembic | Async sessions, schema migrations |
 | Scheduler | APScheduler | In-process cron, configurable from env vars |
 | NER | spaCy (hr_core_news_lg) | Croatian named entity recognition |
+| MCP Server | FastMCP 2.x | Model Context Protocol server for LLM integration |
 | Extraction | trafilatura | Universal article text extraction |
 | Notifications | SMTP + Discord | Failure/partial run alerts |
 
@@ -159,13 +163,100 @@ Content is fetched concurrently with async HTTP (httpx with semaphore-limited co
 
 ### 4. NER Pipeline
 
-After article content is extracted, [spaCy](https://spacy.io/) with the `hr_core_news_lg` Croatian language model runs Named Entity Recognition on each article. Extracted entities (PERSON, ORG, LOC, MISC) are stored in the `entities` table and used to power the faceted filter sidebar in the Articles page.
+After article content is extracted, [spaCy](https://spacy.io/) with the `hr_core_news_lg` Croatian language model runs Named Entity Recognition on each article. The pipeline extracts three entity types — **PER** (people), **ORG** (organizations), **LOC** (locations) — and applies extensive Croatian-specific post-processing:
 
-NER is **best-effort** — if the model isn't available or extraction fails for an article, the scrape continues without entities.
+- **Lemma-based deduplication** — groups inflected forms ("Trumpa", "Trumpu" → "Trump")
+- **Canonical corrections** — fixes known spaCy lemmatizer errors (e.g. "Teslu" → "Tesla", "Osijeka" → "Osijek")
+- **Entity type overrides** — corrects misclassified types (e.g. "Iran" tagged as PER → LOC, "Hamas" as PER → ORG)
+- **Multi-layer blocklist** — removes portal boilerplate, social media platforms, demonyms, generic nouns, and regex-matched noise (URLs, all-caps strings, numbers)
+- **Subname deduplication** — if both "Trump" and "Donald Trump" appear, keeps only the shorter canonical form
+- **Frequency ranking** — keeps top 15 entities per article, ranked by mention count
+
+Entities are stored in the `entities` table and power the faceted filter sidebar in the Articles page, the MCP server's entity tools, and trend analysis.
+
+NER is **best-effort** — if the model isn't available or extraction fails for an article, the scrape continues without entities. Re-run NER on all articles via `POST /api/reprocess-ner`.
+
+#### Extraction-Time Structural Heuristics
+
+The blocklist uses category-level rules rather than individual entries wherever possible:
+
+| Rule | What it catches |
+|------|----------------|
+| Demonym suffix regex (`anac`, `anka`, `anin`, ...) | All Croatian demonym forms (Amerikanac, Mađar, Švicarac, etc.) |
+| Slash regex (`/`) | All attributions (V.K./HRT, Pixsell/..., Instagram/...) |
+| Score regex (`\d+:\d+`) | Sports scores (7:0, 14:26, etc.) |
+| Trailing period (`\.\s*$`) | Malformed entities (BiH., etc.) |
+| Foto prefix (`^foto\s`) | Photo attributions (Foto Instagram, Foto AFP, etc.) |
+
+The exact blocklist is reserved for ~40 items that can't be caught structurally: portal names, platforms, wire services, zodiac signs, and persistent spaCy misclassifications.
 
 ---
 
-### 5. Scheduled Scraping
+### 5. Entity Quality Scoring
+
+The spaCy Croatian model misclassifies common nouns as proper nouns at a rate of ~2-5%. With 72k+ articles, this produces thousands of garbage entities. The extraction-time blocklist catches known categories, but novel garbage still leaks through. A **query-time quality scoring system** acts as a second filter layer.
+
+#### How It Works
+
+A PostgreSQL **materialized view** (`entity_quality`) pre-computes a 0.0-1.0 quality score for every unique `(entity_type, entity_text)` pair in the database. The score combines three independent signals:
+
+| Signal | Weight | Logic |
+|--------|--------|-------|
+| **Article count** | 0.4 | Entities in <3 distinct articles score 0 immediately (kills the long tail of one-off misclassifications). Scales linearly up to 20 articles. |
+| **Type consistency** | 0.4 | What fraction of an entity's total mentions belong to its most common type? Real entities are consistent ("Zagreb" = 95% LOC). Ambiguous words split across types score low ("Milan" = PER/ORG/LOC split). |
+| **Structural bonus** | 0.2 | Multi-word entities get full bonus (almost always real). Single-word non-PER entities get half. Single-word PER entities get zero (most likely to be garbage). |
+
+**Combined formula:**
+```
+quality_score = CASE
+    WHEN article_count < 3 THEN 0.0
+    ELSE LEAST(1.0,
+        0.4 * min(article_count / 20.0, 1.0) +
+        0.4 * type_consistency +
+        0.2 * structural_bonus
+    )
+END
+```
+
+**Example scores:**
+
+| Entity | Score | Passes 0.3? |
+|--------|-------|-------------|
+| Andrej Plenković (PER, 4000+ articles) | 0.98 | Yes |
+| Zagreb (LOC, 7400+ articles) | 0.90 | Yes |
+| HDZ (ORG, 2100+ articles) | 0.90 | Yes |
+| IZNENADIT (1 article) | 0.00 | No |
+| Melbourne as PER (13 articles, low consistency) | 0.29 | No |
+
+#### API Integration
+
+All four entity-facing endpoints accept a `min_quality` query parameter (default: `0.3`):
+- `GET /api/stats/trending-entities?min_quality=0.3`
+- `GET /api/stats/entity-trends?min_quality=0.3`
+- `GET /api/stats/entity-portal-matrix?min_quality=0.3`
+- `GET /api/articles/entities/facets?min_quality=0.3`
+
+Set `min_quality=0` to disable filtering. Raise it (e.g. `0.5`) for stricter results.
+
+#### View Refresh
+
+The materialized view is refreshed automatically (with `CONCURRENTLY` to avoid blocking reads):
+- After each scrape that produces new articles (`worker.py`)
+- After NER reprocessing (`reprocess_ner.py`)
+
+The unique index on `(entity_type, entity_text)` enables concurrent refresh and fast lookups.
+
+#### Why Two Layers?
+
+Neither layer alone is sufficient:
+- **Extraction-time rules** catch high-volume systematic garbage (zodiac signs, demonyms, attributions) that would otherwise score well in the quality view.
+- **Query-time scoring** catches the long tail of novel garbage that no hand-maintained blocklist can anticipate — one-off misclassifications, ambiguous words, low-frequency noise.
+
+Together, the two layers cover both systematic and novel entity noise.
+
+---
+
+### 6. Scheduled Scraping
 
 [APScheduler](https://apscheduler.readthedocs.io/) runs inside the FastAPI process with a configurable cron trigger:
 
@@ -188,7 +279,7 @@ Portals are **isolated** — one portal failing doesn't stop the others.
 
 ---
 
-### 6. Notifications
+### 7. Notifications
 
 On `failed` or `partial` scrape runs, the system sends alerts via:
 
@@ -196,6 +287,68 @@ On `failed` or `partial` scrape runs, the system sends alerts via:
 - **Email**: SMTP with HTML body
 
 Configure via environment variables (see [Configuration](#configuration)).
+
+---
+
+## MCP Server (LLM Integration)
+
+CooNet exposes its news database over the **Model Context Protocol (MCP)** — an open standard that lets any compatible LLM or agent query Croatian news articles using natural language.
+
+### Quick Start
+
+```bash
+# 1. Install the package
+pip install coonet-mcp
+
+# 2. Add config — all you need is a database connection string
+```
+
+**Claude Code** — place `.mcp.json` at your project root:
+
+```json
+{
+  "mcpServers": {
+    "coonet": {
+      "command": "coonet-mcp",
+      "env": {
+        "DATABASE_URL": "postgresql+asyncpg://coonet:coonet_dev@localhost:5432/coonet"
+      }
+    }
+  }
+}
+```
+
+**Claude Desktop** — add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "coonet": {
+      "command": "coonet-mcp",
+      "env": {
+        "DATABASE_URL": "postgresql+asyncpg://coonet:coonet_dev@localhost:5432/coonet"
+      }
+    }
+  }
+}
+```
+
+That's it. The package connects directly to your database and exposes 8 tools that your LLM discovers automatically.
+
+### Available Tools
+
+| Tool | Description |
+|------|-------------|
+| `get_stats()` | Database statistics: total articles, portals, entity count, date range |
+| `list_portals()` | All portals with IDs and status |
+| `list_categories()` | All distinct article categories |
+| `search_articles(...)` | Keyword search with portal, category, date filters |
+| `get_article(id)` | Full article content by ID with optional NER entities |
+| `get_entity_mentions(...)` | Most frequently mentioned entities (PER/ORG/LOC) |
+| `get_entity_co_occurrences(...)` | Entities that co-occur with a given entity (relationship discovery) |
+| `get_articles_by_entity(...)` | Articles mentioning a specific entity via NER tags |
+
+See the **MCP Connect** page in the web UI for the full tool reference and example queries.
 
 ---
 
@@ -211,7 +364,7 @@ All endpoints are prefixed with `/api`. Interactive docs at `http://localhost:80
 | `DELETE` | `/api/portals/{id}` | Remove a portal |
 | `GET` | `/api/articles` | Search/filter/paginate articles |
 | `GET` | `/api/articles/categories` | List distinct categories |
-| `GET` | `/api/articles/entities/facets` | NER entity facets (type + count) |
+| `GET` | `/api/articles/entities/facets` | NER entity facets (type + count), filtered by `min_quality` |
 | `GET` | `/api/runs` | Scrape run history |
 | `GET` | `/api/runs/{id}` | Run detail with per-portal results |
 | `POST` | `/api/scrape` | Trigger manual scrape |
@@ -220,6 +373,9 @@ All endpoints are prefixed with `/api`. Interactive docs at `http://localhost:80
 | `GET` | `/api/stats/articles-by-portal` | Article counts per portal (bar chart) |
 | `GET` | `/api/stats/articles-by-day` | Article counts per day (area chart) |
 | `GET` | `/api/stats/categories-top` | Top categories by article count |
+| `GET` | `/api/stats/trending-entities` | Entities spiking above their baseline, filtered by `min_quality` |
+| `GET` | `/api/stats/entity-trends` | Entity mention counts over time, filtered by `min_quality` |
+| `GET` | `/api/stats/entity-portal-matrix` | Entity x portal cross-tabulation heatmap, filtered by `min_quality` |
 | `GET` | `/api/settings` | Read runtime settings (masked) |
 | `PUT` | `/api/settings` | Update runtime settings |
 | `POST` | `/api/settings/test-discord` | Validate and ping Discord webhook |
@@ -290,13 +446,16 @@ coonet/
 │   ├── alembic/
 │   │   ├── env.py              # Async migration config
 │   │   └── versions/
-│   │       └── 001_initial_schema.py
+│   │       ├── 001_initial_schema.py
+│   │       ├── ...
+│   │       └── 005_entity_quality_view.py
 │   ├── seed.py                 # Seeds 9 Croatian portals
 │   └── app/
 │       ├── main.py             # FastAPI entry + lifespan (scheduler)
 │       ├── config.py           # Pydantic settings from env
 │       ├── database.py         # SQLAlchemy async engine + sessions
 │       ├── models.py           # ORM models (7 tables)
+│       ├── quality.py          # Entity quality materialized view integration
 │       ├── schemas.py          # Pydantic request/response schemas
 │       ├── runtime_settings.py # DB-backed settings with env fallback
 │       ├── api/
@@ -313,6 +472,14 @@ coonet/
 │           ├── worker.py           # Main scrape orchestrator
 │           ├── scheduler.py        # APScheduler cron config
 │           └── notifier.py         # Discord + email alerts
+│
+├── mcp-server/                     # Standalone MCP server package
+│   ├── pyproject.toml
+│   └── src/coonet_mcp/
+│       ├── server.py               # FastMCP tools, resources, instructions
+│       ├── models.py               # Read-only SQLAlchemy models
+│       ├── database.py             # Async session factory
+│       └── cli.py                  # CLI entry point (stdio/sse/streamable-http)
 │
 ├── frontend/
 │   ├── Dockerfile
@@ -397,8 +564,12 @@ The CLI scraper writes to `portals.json` and `articles.json` (file-based). It in
 - Fails on pure JavaScript SPAs and media-only URLs (.mp4, .mp3)
 
 ### NER
-- Croatian NER model (`hr_core_news_lg`) is best-effort — accuracy varies
+- Croatian NER model (`hr_core_news_lg`) is best-effort — accuracy varies by portal and article style
+- Two-layer quality system: extraction-time structural heuristics (demonym regex, slash/score/foto patterns, blocklist) + query-time materialized view scoring (article count, type consistency, structural bonus)
+- Entity quality view is auto-refreshed after each scrape and NER reprocessing
+- All entity API endpoints filter by `min_quality=0.3` by default — set to `0` to see unfiltered results
 - NER failures never block the scrape pipeline
+- Re-run `POST /api/reprocess-ner` after updating the NER pipeline to apply changes to existing articles
 
 ---
 
@@ -452,6 +623,7 @@ alembic revision --autogenerate -m "description"  # New migration
 | aiosmtplib | Async email sending |
 | pydantic + pydantic-settings | Validation + environment-based configuration |
 | python-multipart | Form data parsing for FastAPI |
+| fastmcp | MCP server framework (standalone package in `mcp-server/`) |
 
 ### Frontend
 | Package | Purpose |
