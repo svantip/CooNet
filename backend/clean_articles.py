@@ -14,8 +14,8 @@ from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.config import settings
-from app.models import Article, Portal
-from app.scraper.content_fetcher import clean_article_text
+from app.models import Article, JunkPattern, Portal
+from app.scraper.content_fetcher import clean_article_text, compile_extra_patterns
 
 logging.basicConfig(
     level=logging.INFO,
@@ -31,6 +31,7 @@ async def clean_portal_articles(
     db: AsyncSession,
     portal: Portal | None,
     dry_run: bool,
+    extra_patterns: list | None = None,
 ) -> tuple[int, int]:
     """Clean articles for one portal (or all if portal is None).
 
@@ -70,7 +71,7 @@ async def clean_portal_articles(
             scanned += 1
             last_id = article.id
             original = article.content
-            cleaned_text = clean_article_text(original)
+            cleaned_text = clean_article_text(original, extra_patterns=extra_patterns)
             if cleaned_text != original:
                 cleaned += 1
                 if not dry_run:
@@ -93,6 +94,15 @@ async def main(apply: bool, portal_name: str | None):
     log.info(f"Mode: {mode}")
 
     async with session_factory() as db:
+        # Load user-defined junk patterns from DB
+        junk_result = await db.execute(
+            select(JunkPattern.pattern, JunkPattern.action_type)
+        )
+        extra_patterns = compile_extra_patterns(
+            [(r.pattern, r.action_type) for r in junk_result]
+        )
+        log.info(f"Loaded {len(extra_patterns)} junk patterns from DB")
+
         portal = None
         if portal_name:
             result = await db.execute(select(Portal).where(Portal.name == portal_name))
@@ -101,7 +111,7 @@ async def main(apply: bool, portal_name: str | None):
                 log.error(f"Portal '{portal_name}' not found")
                 return
 
-        scanned, cleaned = await clean_portal_articles(db, portal, dry_run=not apply)
+        scanned, cleaned = await clean_portal_articles(db, portal, dry_run=not apply, extra_patterns=extra_patterns)
 
         log.info(f"Done: {scanned} scanned, {cleaned} cleaned")
         if not apply and cleaned > 0:

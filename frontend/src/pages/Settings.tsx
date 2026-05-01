@@ -19,10 +19,13 @@ import NotificationsIcon from "@mui/icons-material/Notifications";
 import EmailIcon from "@mui/icons-material/Email";
 import ScheduleIcon from "@mui/icons-material/Schedule";
 import PaletteIcon from "@mui/icons-material/Palette";
+import FactCheckOutlinedIcon from "@mui/icons-material/FactCheckOutlined";
 import SaveIcon from "@mui/icons-material/Save";
 import SendIcon from "@mui/icons-material/Send";
 import { useThemeMode } from "../theme/ThemeContext";
+import ApiKeyCard from "../components/ApiKeyCard";
 import {
+  getApiKey,
   getSettings,
   updateSettings,
   testDiscord,
@@ -75,7 +78,8 @@ export default function SettingsPage() {
   const [form, setForm] = useState<AppSettings | null>(null);
   const [intervalHours, setIntervalHours] = useState(1);
   const [intervalMinutes, setIntervalMinutes] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [keyVerified, setKeyVerified] = useState<boolean>(!!getApiKey());
+  const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [testingDiscord, setTestingDiscord] = useState(false);
   const [testingEmail, setTestingEmail] = useState(false);
@@ -89,6 +93,8 @@ export default function SettingsPage() {
   const theme = useTheme();
 
   useEffect(() => {
+    if (!keyVerified) return;
+    setLoading(true);
     getSettings()
       .then((s) => {
         setForm(s);
@@ -103,7 +109,7 @@ export default function SettingsPage() {
         setToast({ msg: "Failed to load settings", severity: "error" }),
       )
       .finally(() => setLoading(false));
-  }, []);
+  }, [keyVerified]);
 
   const handleChange =
     (key: keyof AppSettings) => (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -198,14 +204,6 @@ export default function SettingsPage() {
     </Box>
   );
 
-  if (loading) {
-    return (
-      <Box sx={{ display: "flex", justifyContent: "center", mt: 8 }}>
-        <CircularProgress />
-      </Box>
-    );
-  }
-
   return (
     <Box>
       <Box
@@ -223,22 +221,34 @@ export default function SettingsPage() {
             Configure scraping, notifications, and appearance
           </Typography>
         </Box>
-        <Button
-          variant="contained"
-          startIcon={
-            saving ? (
-              <CircularProgress size={18} color="inherit" />
-            ) : (
-              <SaveIcon />
-            )
-          }
-          onClick={handleSave}
-          disabled={saving || !form}
-          sx={{ borderRadius: 3, textTransform: "none", px: 3 }}
-        >
-          {saving ? "Saving…" : "Save Changes"}
-        </Button>
+        {keyVerified && (
+          <Button
+            variant="contained"
+            startIcon={
+              saving ? (
+                <CircularProgress size={18} color="inherit" />
+              ) : (
+                <SaveIcon />
+              )
+            }
+            onClick={handleSave}
+            disabled={saving || !form}
+            sx={{ borderRadius: 3, textTransform: "none", px: 3 }}
+          >
+            {saving ? "Saving…" : "Save Changes"}
+          </Button>
+        )}
       </Box>
+
+      <ApiKeyCard onVerified={() => setKeyVerified(true)} />
+
+      {keyVerified && loading && (
+        <Box sx={{ display: "flex", justifyContent: "center", mt: 4 }}>
+          <CircularProgress />
+        </Box>
+      )}
+
+      {keyVerified && !loading && (<>
 
       {/* Appearance */}
       <Card sx={{ mb: 3 }}>
@@ -341,6 +351,44 @@ export default function SettingsPage() {
           >
             Scrapes <b>{describeInterval(intervalHours, intervalMinutes)}</b>
           </Box>
+        </CardContent>
+      </Card>
+
+      {/* Entity threshold */}
+      <Card sx={{ mb: 3 }}>
+        <CardContent sx={{ p: 3 }}>
+          <SectionHeader
+            icon={
+              <FactCheckOutlinedIcon
+                sx={{ color: "primary.main", fontSize: 20 }}
+              />
+            }
+            title="Entity Threshold"
+          />
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            A term must appear in at least this many distinct articles before it
+            counts as an entity. Sub-threshold terms are hidden everywhere
+            (Articles, Trends, Entity Graph, Curation queue, MCP) so the
+            curation backlog stays manageable.
+          </Typography>
+          <TextField
+            label="Minimum articles per entity"
+            type="number"
+            value={form?.entity_min_articles ?? 2}
+            onChange={(e) => {
+              if (!form) return;
+              const v = parseInt(e.target.value, 10);
+              if (Number.isFinite(v)) {
+                setForm({
+                  ...form,
+                  entity_min_articles: Math.max(1, Math.min(10, v)),
+                });
+              }
+            }}
+            slotProps={{ htmlInput: { min: 1, max: 10 } }}
+            sx={{ width: 220 }}
+            helperText="Range: 1–10. Saving refreshes the entity view immediately."
+          />
         </CardContent>
       </Card>
 
@@ -456,6 +504,8 @@ export default function SettingsPage() {
           </Box>
         </CardContent>
       </Card>
+
+      </>)}
 
       <Snackbar
         open={!!toast}

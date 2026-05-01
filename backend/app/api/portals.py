@@ -1,8 +1,11 @@
+from urllib.parse import urlparse
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.auth import require_api_key
 from app.database import get_db
 from app.models import Article, Portal
 from app.schemas import PortalCreate, PortalOut, PortalToggle
@@ -17,10 +20,13 @@ async def list_portals(db: AsyncSession = Depends(get_db)):
     return result.scalars().all()
 
 
-@router.post("", response_model=PortalOut, status_code=201)
+@router.post(
+    "",
+    response_model=PortalOut,
+    status_code=201,
+    dependencies=[Depends(require_api_key)],
+)
 async def add_portal(body: PortalCreate, db: AsyncSession = Depends(get_db)):
-    from urllib.parse import urlparse
-
     parsed = urlparse(body.url)
     base_url = f"{parsed.scheme}://{parsed.netloc}"
     portal_name = parsed.netloc.replace("www.", "")
@@ -52,7 +58,11 @@ async def add_portal(body: PortalCreate, db: AsyncSession = Depends(get_db)):
     return portal
 
 
-@router.patch("/{portal_id}", response_model=PortalOut)
+@router.patch(
+    "/{portal_id}",
+    response_model=PortalOut,
+    dependencies=[Depends(require_api_key)],
+)
 async def update_portal(
     portal_id: int,
     body: PortalToggle,
@@ -69,13 +79,17 @@ async def update_portal(
     return portal
 
 
-@router.delete("/{portal_id}", status_code=204)
+@router.delete(
+    "/{portal_id}",
+    status_code=204,
+    dependencies=[Depends(require_api_key)],
+)
 async def delete_portal(portal_id: int, db: AsyncSession = Depends(get_db)):
     result = await db.execute(
         select(Portal)
         .where(Portal.id == portal_id)
         .options(
-            selectinload(Portal.articles).selectinload(Article.entities),
+            selectinload(Portal.articles).selectinload(Article.mentions),
             selectinload(Portal.run_portals),
         )
     )

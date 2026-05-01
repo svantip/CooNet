@@ -207,6 +207,12 @@ class TestNerResilienceShould:
             }
         ]
         content_map = {"https://news.hr/ner-fail": "Content that triggers NER"}
+        raw_map = {
+            "https://news.hr/ner-fail": (
+                "Raw content that triggers NER",
+                "Content that triggers NER",
+            )
+        }
 
         import logging
         portal_logger = logging.getLogger("test.ner_resilience")
@@ -217,7 +223,7 @@ class TestNerResilienceShould:
             side_effect=RuntimeError("spaCy model not loaded"),
         ):
             await _store_articles_with_ner(
-                db, portal, articles, content_map, portal_logger
+                db, portal, articles, content_map, raw_map, portal_logger
             )
             await db.flush()
 
@@ -240,6 +246,10 @@ class TestNerResilienceShould:
             "https://news.hr/fail": "content a",
             "https://news.hr/ok": "content b",
         }
+        raw_map = {
+            "https://news.hr/fail": ("raw a", "content a"),
+            "https://news.hr/ok": ("raw b", "content b"),
+        }
 
         ner_mock = AsyncMock(side_effect=[RuntimeError("boom"), None])
         import logging
@@ -247,7 +257,7 @@ class TestNerResilienceShould:
 
         with patch("app.scraper.worker.process_article_ner", ner_mock):
             await _store_articles_with_ner(
-                db, portal, articles, content_map, portal_logger
+                db, portal, articles, content_map, raw_map, portal_logger
             )
 
         assert ner_mock.call_count == 2
@@ -281,15 +291,19 @@ def _patch_worker_network(monkeypatch, fetch_side_effect=None):
         arts[0]["url"] = f"{url}/article-1"
         return arts
 
-    async def mock_fetch_content_batch(urls, max_concurrent=8):
-        return {url: "Full article content text here" for url in urls}
+    async def mock_fetch_content_with_raw(urls, max_concurrent=8):
+        body = "Full article content text here"
+        return {url: (body, body) for url in urls}
 
     async def mock_process_ner(db, article):
         pass
 
     monkeypatch.setattr("app.scraper.worker.verify_feed", mock_verify_feed)
     monkeypatch.setattr("app.scraper.worker.fetch_articles_from_feed", mock_fetch_articles)
-    monkeypatch.setattr("app.scraper.worker.fetch_articles_content_batch", mock_fetch_content_batch)
+    monkeypatch.setattr(
+        "app.scraper.worker.fetch_articles_content_with_raw",
+        mock_fetch_content_with_raw,
+    )
     monkeypatch.setattr("app.scraper.worker.process_article_ner", mock_process_ner)
 
 

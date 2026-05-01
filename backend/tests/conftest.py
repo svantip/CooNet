@@ -6,17 +6,25 @@ from datetime import datetime, timezone
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.models import (
-    Base, Portal, Article, Entity,
+    Base, Portal, Article, EntityTerm, EntityMention,
     ScrapeRun, ScrapeRunPortal, AppSetting,
+    JunkPattern, JunkPatternVersion, CurationJob, CurationApplication,
+    ApiKey,
 )
 
 _TESTABLE_TABLES = [
     Portal.__table__,
     Article.__table__,
-    Entity.__table__,
+    EntityTerm.__table__,
+    EntityMention.__table__,
     ScrapeRun.__table__,
     ScrapeRunPortal.__table__,
     AppSetting.__table__,
+    JunkPattern.__table__,
+    JunkPatternVersion.__table__,
+    CurationJob.__table__,
+    CurationApplication.__table__,
+    ApiKey.__table__,
 ]
 
 

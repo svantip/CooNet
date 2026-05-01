@@ -33,6 +33,19 @@ async def scheduled_scrape():
                 logger.exception(f"Scheduled scrape failed: {e}")
 
 
+async def scheduled_suggestions_recompute():
+    """Refresh the cached Discover-tab suggestions table.
+
+    Runs after the daily scrape so suggestions reflect newly ingested content.
+    """
+    from app.services.junk_pattern_suggestions import recompute_and_store
+
+    try:
+        await recompute_and_store()
+    except Exception as e:
+        logger.exception(f"Scheduled suggestions recompute failed: {e}")
+
+
 async def start_scheduler(db=None):
     """Start the APScheduler with cron trigger from DB settings (env fallback)."""
     from app.runtime_settings import get_setting
@@ -53,8 +66,23 @@ async def start_scheduler(db=None):
         replace_existing=True,
         name="Scrape all active portals",
     )
+
+    # Refresh the Discover-tab suggestions cache an hour after the scrape so
+    # newly ingested content is reflected without recomputing on every tab open.
+    suggestions_hour = (int(cron_hour) + 1) % 24 if str(cron_hour).isdigit() else 4
+    scheduler.add_job(
+        scheduled_suggestions_recompute,
+        trigger=CronTrigger(hour=suggestions_hour, minute=cron_minute),
+        id="suggestions_recompute",
+        replace_existing=True,
+        name="Recompute junk-pattern suggestions",
+    )
+
     scheduler.start()
-    logger.info(f"Scheduler started: hour={cron_hour}, minute={cron_minute}")
+    logger.info(
+        f"Scheduler started: scrape={cron_hour}:{cron_minute}, "
+        f"suggestions={suggestions_hour}:{cron_minute}"
+    )
 
 
 def stop_scheduler():

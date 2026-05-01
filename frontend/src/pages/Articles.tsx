@@ -55,7 +55,7 @@ export default function Articles() {
     () => {
       const et = searchParams.get("entity_text");
       const etype = searchParams.get("entity_type");
-      if (et) return { entity_text: et, entity_type: etype || "PER", count: 0 };
+      if (et) return { entity_text: et, entity_type: etype || "", count: 0 };
       return null;
     },
   );
@@ -98,7 +98,7 @@ export default function Articles() {
         portal_id: portalId || undefined,
         search: searchQuery || undefined,
         category: category || undefined,
-        entity_type: selectedEntity?.entity_type,
+        entity_type: selectedEntity?.entity_type || undefined,
         entity_text: selectedEntity?.entity_text,
         date_from: dateFrom || undefined,
         date_to: dateTo || undefined,
@@ -209,7 +209,7 @@ export default function Articles() {
         >
           {(params.value as Article["entities"])?.slice(0, 4).map((e) => (
             <Chip
-              key={e.id}
+              key={`${e.entity_type}::${e.entity_text}`}
               label={e.entity_text}
               size="small"
               color={entityColor(e.entity_type)}
@@ -378,7 +378,7 @@ export default function Articles() {
         {selectedEntity && (
           <Box sx={{ mt: 1.5 }}>
             <Chip
-              label={`Filtered by: ${selectedEntity.entity_text} (${selectedEntity.entity_type})`}
+              label={`Filtered by: ${selectedEntity.entity_text}${selectedEntity.entity_type ? ` (${selectedEntity.entity_type})` : ""}`}
               onDelete={() => {
                 setSelectedEntity(null);
                 setPage(0);
@@ -528,7 +528,7 @@ export default function Articles() {
                 >
                   {previewArticle.entities.map((e) => (
                     <Chip
-                      key={e.id}
+                      key={`${e.entity_type}::${e.entity_text}`}
                       label={e.entity_text}
                       size="small"
                       color={entityColor(e.entity_type)}

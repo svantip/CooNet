@@ -20,6 +20,7 @@ CONFIGURABLE_KEYS: dict[str, str] = {
     "smtp_email": "smtp_email",
     "smtp_password": "smtp_password",
     "smtp_to": "smtp_to",
+    "entity_min_articles": "entity_min_articles",
 }
 
 # Keys whose values should be masked in API responses

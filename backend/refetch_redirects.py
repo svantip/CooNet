@@ -14,11 +14,11 @@ import asyncio
 import logging
 import time
 
-from sqlalchemy import select, delete, func
+from sqlalchemy import select, delete
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app.database import async_session
-from app.models import Article, Entity
+from app.models import Article, EntityMention, EntityTerm
 from app.scraper.content_fetcher import fetch_article_content
 from app.scraper.ner_pipeline import extract_entities
 
@@ -64,23 +64,36 @@ async def refetch(dry_run: bool):
                     article.content = content
                     fetched += 1
 
-                # Delete old entities for this article
+                # Delete old mentions for this article (curation state in
+                # entity_terms is preserved).
                 await db.execute(
-                    delete(Entity).where(Entity.article_id == article.id)
+                    delete(EntityMention).where(EntityMention.article_id == article.id)
                 )
 
                 # Re-run NER if we got real content
                 if article.content:
                     entities = extract_entities(article.content)
                     for e in entities:
-                        stmt = pg_insert(Entity).values(
-                            article_id=article.id,
-                            entity_type=e["entity_type"],
-                            entity_text=e["entity_text"],
-                            start_char=e["start_char"],
-                            end_char=e["end_char"],
-                        ).on_conflict_do_nothing(constraint="uq_entity_per_article")
-                        await db.execute(stmt)
+                        term_id = await db.scalar(
+                            pg_insert(EntityTerm)
+                            .values(
+                                entity_type=e["entity_type"],
+                                entity_text=e["entity_text"],
+                            )
+                            .on_conflict_do_update(
+                                constraint="uq_entity_terms_type_text",
+                                set_={"entity_type": e["entity_type"]},
+                            )
+                            .returning(EntityTerm.id)
+                        )
+                        await db.execute(
+                            pg_insert(EntityMention).values(
+                                article_id=article.id,
+                                term_id=term_id,
+                                start_char=e["start_char"],
+                                end_char=e["end_char"],
+                            )
+                        )
                     new_ents += len(entities)
 
             except Exception as exc:

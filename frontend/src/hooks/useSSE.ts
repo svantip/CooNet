@@ -4,7 +4,10 @@ export type SSEEventType =
   | "connected"
   | "scrape_started"
   | "portal_complete"
-  | "scrape_complete";
+  | "scrape_complete"
+  | "junk_reprocess_started"
+  | "junk_reprocess_progress"
+  | "junk_reprocess_complete";
 
 export interface ScrapeStartedData {
   run_id: number;
@@ -28,6 +31,36 @@ export interface ScrapeCompleteData {
   total_articles: number;
   total_errors: number;
   summary: string;
+}
+
+export interface JunkReprocessStartedData {
+  job_id: number;
+  pattern_ids: number[];
+  pattern_id?: number | null;
+  pattern?: string;
+  total: number;
+  mode: "apply" | "restore";
+}
+
+export interface JunkReprocessProgressData {
+  job_id: number;
+  pattern_ids: number[];
+  pattern_id?: number | null;
+  processed: number;
+  total: number;
+  mode: "apply" | "restore";
+  phase?: "scanning" | "cleaning" | "ner" | "finalizing";
+}
+
+export interface JunkReprocessCompleteData {
+  job_id: number;
+  pattern_ids: number[];
+  pattern_id?: number | null;
+  changed: number;
+  total: number;
+  mode: "apply" | "restore";
+  cancelled?: boolean;
+  error?: string;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -58,6 +91,9 @@ export function useSSE(handlers: Partial<Record<SSEEventType, EventHandler>>) {
       "scrape_started",
       "portal_complete",
       "scrape_complete",
+      "junk_reprocess_started",
+      "junk_reprocess_progress",
+      "junk_reprocess_complete",
     ];
 
     for (const type of eventTypes) {

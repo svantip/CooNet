@@ -8,7 +8,8 @@ import aiosmtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
@@ -35,6 +36,7 @@ class SettingsOut(BaseModel):
     smtp_email: str = ""
     smtp_password: str = ""
     smtp_to: str = ""
+    entity_min_articles: int = 2
 
 
 class SettingsUpdate(BaseModel):
@@ -44,6 +46,7 @@ class SettingsUpdate(BaseModel):
     smtp_email: str | None = None
     smtp_password: str | None = None
     smtp_to: str | None = None
+    entity_min_articles: int | None = Field(None, ge=1, le=10)
 
 
 class TestResult(BaseModel):
@@ -65,26 +68,42 @@ class TestEmailBody(BaseModel):
 # GET / PUT settings
 # ---------------------------------------------------------------------------
 
+def _coerce_settings_payload(data: dict[str, str]) -> dict[str, object]:
+    """Coerce string-stored settings into the typed shape `SettingsOut` expects."""
+    out: dict[str, object] = dict(data)
+    raw = out.get("entity_min_articles")
+    try:
+        out["entity_min_articles"] = int(raw) if raw not in (None, "") else 2
+    except (TypeError, ValueError):
+        out["entity_min_articles"] = 2
+    return out
+
+
 @router.get("", response_model=SettingsOut)
 async def read_settings(db: AsyncSession = Depends(get_db)):
     """Return all configurable settings (sensitive values masked)."""
     data = await get_all_settings(db, mask_sensitive=True)
-    return SettingsOut(**data)
+    return SettingsOut(**_coerce_settings_payload(data))
 
 
 @router.put("", response_model=SettingsOut)
 async def update_settings(body: SettingsUpdate, db: AsyncSession = Depends(get_db)):
     """Update settings. Only provided (non-null) fields are changed.
-    After saving, reschedules the scraper if cron settings changed."""
+    Reschedules the scraper if cron settings changed; refreshes the
+    `entity_canonical` materialized view if the entity threshold changed."""
     changed_keys: list[str] = []
     payload = body.model_dump(exclude_none=True)
 
     for key, value in payload.items():
-        if key in CONFIGURABLE_KEYS:
-            if value.startswith("••••"):
-                continue
-            await set_setting(db, key, value)
-            changed_keys.append(key)
+        if key not in CONFIGURABLE_KEYS:
+            continue
+        # The DB stores everything as a string. Sensitive masked placeholders
+        # arrive as "••••…" — only strings can have that prefix, so the check
+        # only applies to text fields.
+        if isinstance(value, str) and value.startswith("••••"):
+            continue
+        await set_setting(db, key, str(value))
+        changed_keys.append(key)
 
     # Validate cron BEFORE committing so bad values never persist
     cron_keys = {"scrape_cron_hour", "scrape_cron_minute"}
@@ -99,8 +118,15 @@ async def update_settings(body: SettingsUpdate, db: AsyncSession = Depends(get_d
     if cron_changed:
         _reschedule(hour, minute)  # noqa: F821 — guarded by same condition
 
+    if "entity_min_articles" in changed_keys:
+        # Refresh the view so the new threshold takes effect everywhere.
+        # REFRESH MATERIALIZED VIEW CONCURRENTLY must run outside an open
+        # transaction, mirroring `_refresh_canonical` in `entities.py`.
+        await db.execute(text("REFRESH MATERIALIZED VIEW CONCURRENTLY entity_canonical"))
+        await db.commit()
+
     data = await get_all_settings(db, mask_sensitive=True)
-    return SettingsOut(**data)
+    return SettingsOut(**_coerce_settings_payload(data))
 
 
 # ---------------------------------------------------------------------------

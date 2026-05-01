@@ -1,8 +1,56 @@
-import axios from "axios";
+import axios, { AxiosError } from "axios";
 
 const API_BASE = "/api";
+const API_KEY_STORAGE = "coonet_api_key";
 
 const api = axios.create({ baseURL: API_BASE });
+
+api.interceptors.request.use((config) => {
+  const key = localStorage.getItem(API_KEY_STORAGE);
+  if (key) config.headers["X-API-Key"] = key;
+  return config;
+});
+
+export const setApiKey = (k: string) => localStorage.setItem(API_KEY_STORAGE, k);
+export const getApiKey = () => localStorage.getItem(API_KEY_STORAGE);
+export const clearApiKey = () => localStorage.removeItem(API_KEY_STORAGE);
+
+/**
+ * Extracts a human-readable message from an error, preferring the server's
+ * `detail` field (FastAPI standard) over the generic Axios status message.
+ */
+export function getErrorMessage(e: unknown, fallback: string): string {
+  if (e instanceof AxiosError) {
+    const detail = e.response?.data?.detail;
+    if (typeof detail === "string" && detail.length > 0) return detail;
+  }
+  if (e instanceof Error && e.message) return e.message;
+  return fallback;
+}
+
+// ── API Keys ────────────────────────────────────────
+
+export interface ApiKey {
+  id: number;
+  name: string;
+  prefix: string;
+  is_primary: boolean;
+  created_at: string;
+  last_used_at: string | null;
+  revoked_at: string | null;
+}
+
+export interface ApiKeyWithPlaintext extends ApiKey {
+  key: string;
+}
+
+export const getMyKey = () => api.get<ApiKey>("/api-keys/me").then((r) => r.data);
+export const listApiKeys = () => api.get<ApiKey[]>("/api-keys").then((r) => r.data);
+export const rotatePrimaryKey = () =>
+  api.post<ApiKeyWithPlaintext>("/api-keys/rotate-primary").then((r) => r.data);
+export const createApiKey = (name: string) =>
+  api.post<ApiKeyWithPlaintext>("/api-keys", { name }).then((r) => r.data);
+export const revokeApiKey = (id: number) => api.delete(`/api-keys/${id}`);
 
 // ── Portals ─────────────────────────────────────────
 
@@ -31,7 +79,6 @@ export const deletePortal = (id: number) => api.delete(`/portals/${id}`);
 // ── Articles ────────────────────────────────────────
 
 export interface Entity {
-  id: number;
   entity_type: string;
   entity_text: string;
 }
@@ -281,6 +328,7 @@ export interface AppSettings {
   smtp_email: string;
   smtp_password: string;
   smtp_to: string;
+  entity_min_articles: number;
 }
 
 export const getSettings = () =>
@@ -303,3 +351,313 @@ export const testEmail = (params?: Partial<AppSettings>) =>
     smtp_password: params?.smtp_password,
     smtp_to: params?.smtp_to,
   }).then((r) => r.data);
+
+// ── Entity curation ─────────────────────────────────
+
+export interface EntityTerm {
+  id: number;
+  entity_type: string;
+  entity_text: string;
+  canonical_id: number | null;
+  canonical_text: string | null;
+  blocked: boolean;
+  mention_count: number;
+  article_count: number;
+  curated_at: string | null;
+  flags: string[];
+  suspicion_score: number;
+  sample_title: string | null;
+}
+
+export interface TermListResponse {
+  items: EntityTerm[];
+  total: number;
+}
+
+export interface TermSearchResult {
+  id: number;
+  entity_type: string;
+  entity_text: string;
+}
+
+export const getUncuratedTerms = (params: {
+  limit?: number;
+  offset?: number;
+  min_mentions?: number;
+  min_articles?: number;
+  entity_type?: string;
+  search?: string;
+  sort?: "mentions" | "suspicion" | "articles";
+  direction?: "asc" | "desc";
+  suspicious_only?: boolean;
+} = {}) =>
+  api.get<TermListResponse>("/entities/terms/uncurated", { params }).then((r) => r.data);
+
+export const getCuratedTerms = (params: {
+  limit?: number;
+  offset?: number;
+  entity_type?: string;
+  search?: string;
+  sort?: "curated_at" | "mentions" | "articles";
+} = {}) =>
+  api.get<TermListResponse>("/entities/terms/curated", { params }).then((r) => r.data);
+
+export const searchTerms = (search: string, entity_type?: string, limit = 20) =>
+  api
+    .get<{ items: TermSearchResult[] }>("/entities/terms", {
+      params: { search, entity_type, limit },
+    })
+    .then((r) => r.data.items);
+
+export type TermAction = "block" | "unblock" | "retype" | "merge" | "unmerge";
+
+export interface PatchTermBody {
+  action: TermAction;
+  target_type?: string;
+  target_term_id?: number;
+}
+
+export const patchTerm = (id: number, body: PatchTermBody) =>
+  api.patch(`/entities/terms/${id}`, body).then((r) => r.data);
+
+export interface TermArticle {
+  id: number;
+  title: string;
+  url: string;
+  published: string | null;
+  portal_name: string | null;
+}
+
+export interface TermArticleListResponse {
+  items: TermArticle[];
+  total: number;
+}
+
+export const getTermArticles = (id: number, offset = 0, limit = 5) =>
+  api
+    .get<TermArticleListResponse>(`/entities/terms/${id}/articles`, {
+      params: { offset, limit },
+    })
+    .then((r) => r.data);
+
+// ── Junk patterns ────────────────────────────────────
+
+export type JunkPatternActionType = "literal_remove" | "cut_from_marker";
+
+export interface JunkPattern {
+  id: number;
+  pattern: string;
+  description: string | null;
+  action_type: JunkPatternActionType;
+  created_at: string;
+  last_applied_at: string | null;
+  articles_cleaned: number;
+}
+
+export interface JunkPatternPreviewItem {
+  id: number;
+  title: string;
+  url: string;
+  portal_name: string | null;
+  published: string | null;
+  snippet: string;
+}
+
+export interface JunkPatternPreview {
+  total: number;
+  items: JunkPatternPreviewItem[];
+}
+
+export const getJunkPatterns = (params?: {
+  search?: string;
+  sort?: "created" | "pattern" | "articles_cleaned";
+  direction?: "asc" | "desc";
+}) => api.get<JunkPattern[]>("/junk-patterns", { params }).then((r) => r.data);
+
+export const createJunkPattern = (data: {
+  pattern: string;
+  description?: string;
+  action_type?: JunkPatternActionType;
+}) => api.post<JunkPattern>("/junk-patterns", data).then((r) => r.data);
+
+export interface BulkCreateResultItem {
+  pattern: string;
+  status: "created" | "duplicate" | "too_short";
+  id: number | null;
+}
+
+export interface BulkCreateResult {
+  created: JunkPattern[];
+  skipped: BulkCreateResultItem[];
+  total_created: number;
+  total_skipped: number;
+}
+
+export const createJunkPatternsBulk = (data: {
+  patterns: string[];
+  description?: string;
+  action_type?: JunkPatternActionType;
+}) => api.post<BulkCreateResult>("/junk-patterns/bulk", data).then((r) => r.data);
+
+export interface CurationJobAck {
+  job_id: number | null;
+}
+
+export const deleteJunkPattern = (id: number) =>
+  api.delete<CurationJobAck>(`/junk-patterns/${id}`).then((r) => r.data);
+
+export const reapplyJunkPattern = (id: number, mode: "apply" | "restore" = "apply") =>
+  api
+    .post<CurationJobAck>(`/junk-patterns/${id}/apply`, null, { params: { mode } })
+    .then((r) => r.data);
+
+export const applyJunkPatternsBulk = (pattern_ids: number[]) =>
+  api
+    .post<CurationJobAck>("/junk-patterns/apply-bulk", { pattern_ids })
+    .then((r) => r.data);
+
+export const updateJunkPattern = (
+  id: number,
+  data: {
+    pattern?: string;
+    description?: string | null;
+    action_type?: JunkPatternActionType;
+  },
+) => api.patch<JunkPattern>(`/junk-patterns/${id}`, data).then((r) => r.data);
+
+export type CurationJobKind = "apply" | "restore" | "bulk_apply";
+export type CurationJobStatus =
+  | "queued"
+  | "running"
+  | "complete"
+  | "failed"
+  | "cancelled";
+export type CurationJobPhase = "scanning" | "cleaning" | "ner" | "finalizing" | "done";
+
+export interface CurationJob {
+  id: number;
+  kind: CurationJobKind;
+  pattern_ids: number[];
+  status: CurationJobStatus;
+  phase: CurationJobPhase | null;
+  processed: number;
+  total: number;
+  changed_article_count: number;
+  new_entity_count: number;
+  error_message: string | null;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+}
+
+export interface CurationJobList {
+  items: CurationJob[];
+  total: number;
+}
+
+export const getCurationJobs = (params?: {
+  status?: CurationJobStatus;
+  offset?: number;
+  limit?: number;
+}) =>
+  api
+    .get<CurationJobList>("/curation-jobs", { params })
+    .then((r) => r.data);
+
+export const getCurationJob = (id: number) =>
+  api.get<CurationJob>(`/curation-jobs/${id}`).then((r) => r.data);
+
+export const cancelCurationJob = (id: number) =>
+  api.post(`/curation-jobs/${id}/cancel`).then((r) => r.data);
+
+export interface CurationApplication {
+  id: number;
+  job_id: number;
+  article_id: number;
+  article_title: string | null;
+  article_url: string | null;
+  portal_name: string | null;
+  pattern_id: number | null;
+  pattern_version_id: number | null;
+  pattern_text_at_apply: string | null;
+  action_type_at_apply: JunkPatternActionType | null;
+  content_before: string;
+  content_after: string;
+  bytes_removed: number;
+  created_at: string;
+}
+
+export interface CurationApplicationList {
+  items: CurationApplication[];
+  total: number;
+}
+
+export const getPatternApplications = (
+  pattern_id: number,
+  offset = 0,
+  limit = 20,
+) =>
+  api
+    .get<CurationApplicationList>(`/junk-patterns/${pattern_id}/applications`, {
+      params: { offset, limit },
+    })
+    .then((r) => r.data);
+
+export const revertApplication = (application_id: number) =>
+  api
+    .post<{ application_id: number; article_id: number }>(
+      `/junk-patterns/applications/${application_id}/revert`,
+    )
+    .then((r) => r.data);
+
+export const previewJunkPattern = (id: number, offset = 0, limit = 10) =>
+  api
+    .get<JunkPatternPreview>(`/junk-patterns/${id}/preview`, {
+      params: { offset, limit },
+    })
+    .then((r) => r.data);
+
+export const previewJunkPatternByText = (
+  pattern: string,
+  offset = 0,
+  limit = 10,
+  action_type: JunkPatternActionType = "literal_remove",
+) =>
+  api
+    .get<JunkPatternPreview>("/junk-patterns/preview", {
+      params: { pattern, offset, limit, action_type },
+    })
+    .then((r) => r.data);
+
+export interface JunkPatternSuggestion {
+  portal_name: string;
+  lines: string[];
+  article_count: number;
+  score: number;
+  avg_position: number;
+  suggested_action: JunkPatternActionType;
+  tail_preview: string[];
+  mid_article_warning: boolean;
+}
+
+export type JunkPatternSuggestionsStatus = "idle" | "running" | "failed";
+
+export interface JunkPatternSuggestionsResponse {
+  suggestions: JunkPatternSuggestion[];
+  computed_at: string | null;
+  status: JunkPatternSuggestionsStatus;
+  count: number;
+  last_error: string | null;
+}
+
+export const getJunkPatternSuggestions = () =>
+  api
+    .get<JunkPatternSuggestionsResponse>("/junk-patterns/suggestions")
+    .then((r) => r.data);
+
+export const refreshJunkPatternSuggestions = () =>
+  api
+    .post<{ status: JunkPatternSuggestionsStatus }>(
+      "/junk-patterns/suggestions/refresh",
+    )
+    .then((r) => r.data);

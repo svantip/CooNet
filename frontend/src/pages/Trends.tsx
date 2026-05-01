@@ -369,12 +369,14 @@ export default function Trends() {
                             onClick: (_: any, payload: any) => {
                               const date = payload?.payload?.date as string | undefined;
                               if (!date) return;
-                              const entityType = sidebarEntities.find(
-                                (e) => e.entity_text === name,
-                              )?.entity_type || "";
+                              const resolvedType = entityType
+                                || sidebarEntities.find(
+                                  (e) => e.entity_text === name,
+                                )?.entity_type
+                                || "";
                               const params = new URLSearchParams({
                                 entity_text: name,
-                                ...(entityType && { entity_type: entityType }),
+                                ...(resolvedType && { entity_type: resolvedType }),
                                 date_from: date,
                                 date_to: date,
                               });

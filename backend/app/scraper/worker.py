@@ -11,8 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.category_normalizer import normalize_category
 from app.events import event_bus
-from app.models import Article, Portal, ScrapeRun, ScrapeRunPortal
-from app.scraper.content_fetcher import fetch_articles_content_batch
+from app.models import Article, JunkPattern, Portal, ScrapeRun, ScrapeRunPortal
+from app.scraper.content_fetcher import fetch_articles_content_with_raw, set_extra_patterns
 from app.scraper.feed_discovery import discover_feed, discover_sitemap, verify_feed
 from app.scraper.ner_pipeline import process_article_ner
 from app.scraper.rss_parser import fetch_articles_from_feed
@@ -133,13 +133,22 @@ async def _store_articles_with_ner(
     portal: Portal,
     new_articles: list[dict],
     content_map: dict[str, str],
+    raw_map: dict[str, tuple[str, str]],
     portal_logger: logging.Logger,
-) -> None:
-    """Insert articles into the DB and run best-effort NER on each."""
+) -> list[dict]:
+    """Insert articles into the DB and run best-effort NER on each.
+
+    Returns the subset of new_articles that were actually stored (i.e. had
+    fetchable content). The caller must use this list — not new_articles — to
+    advance portal.last_scraped, otherwise the timestamp can leap past articles
+    that were never persisted, permanently locking them out of future scrapes.
+    """
+    stored: list[dict] = []
     for a in new_articles:
         content = content_map.get(a["url"], "")
         if not content:
             continue
+        raw, _ = raw_map.get(a["url"], ("", ""))
         article = Article(
             portal_id=portal.id,
             title=a["title"],
@@ -149,6 +158,7 @@ async def _store_articles_with_ner(
             normalized_category=normalize_category(a.get("category")),
             summary=a.get("summary"),
             content=content,
+            raw_content=raw or None,
         )
         db.add(article)
         await db.flush()
@@ -158,6 +168,9 @@ async def _store_articles_with_ner(
                 await process_article_ner(db, article)
             except Exception as e:
                 portal_logger.warning(f"NER failed for article {article.id}: {e}")
+
+        stored.append(a)
+    return stored
 
 
 def _update_last_scraped(portal: Portal, new_articles: list[dict]) -> None:
@@ -215,15 +228,16 @@ async def _scrape_portal(
 
         # Fetch content & store
         if new_articles:
-            content_map = await fetch_articles_content_batch(
+            raw_map = await fetch_articles_content_with_raw(
                 [a["url"] for a in new_articles]
             )
+            content_map = {url: cleaned for url, (_, cleaned) in raw_map.items()}
             content_count = sum(1 for v in content_map.values() if v)
             rp.content_fetched = content_count
             portal_logger.info(f"Got content for {content_count}/{len(new_articles)}")
 
-            await _store_articles_with_ner(db, portal, new_articles, content_map, portal_logger)
-            _update_last_scraped(portal, new_articles)
+            stored_articles = await _store_articles_with_ner(db, portal, new_articles, content_map, raw_map, portal_logger)
+            _update_last_scraped(portal, stored_articles)
 
         rp.status = "success"
         return len(new_articles), True
@@ -288,6 +302,12 @@ async def run_scrape(
     others. NER is best-effort and never blocks the pipeline. Returns the
     persisted ScrapeRun record.
     """
+    # Load user-defined junk patterns from DB so new articles are cleaned with them
+    junk_result = await db.execute(
+        select(JunkPattern.pattern, JunkPattern.action_type)
+    )
+    set_extra_patterns([(r.pattern, r.action_type) for r in junk_result])
+
     portals = await _get_active_portals(db, portal_name)
 
     run = ScrapeRun(
@@ -327,13 +347,13 @@ async def run_scrape(
             "total": len(portals),
         })
 
-    # Refresh entity quality materialized view
+    # Refresh the canonical entity view so curation + new mentions are visible
     if total_new > 0:
         try:
-            await db.execute(sa_text("REFRESH MATERIALIZED VIEW CONCURRENTLY entity_quality"))
-            logger.info("Refreshed entity_quality materialized view")
+            await db.execute(sa_text("REFRESH MATERIALIZED VIEW CONCURRENTLY entity_canonical"))
+            logger.info("Refreshed entity_canonical materialized view")
         except Exception:
-            logger.warning("Could not refresh entity_quality view (may not exist yet)")
+            logger.warning("Could not refresh entity_canonical view (may not exist yet)")
 
     # Finalize
     run.finished_at = datetime.now(timezone.utc)

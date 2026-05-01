@@ -48,19 +48,41 @@ class Article(Base):
     )
 
     portal: Mapped["Portal"] = relationship(back_populates="articles")
-    entities: Mapped[list["Entity"]] = relationship(back_populates="article")
+    mentions: Mapped[list["EntityMention"]] = relationship(back_populates="article")
 
 
-class Entity(Base):
-    __tablename__ = "entities"
+class EntityTerm(Base):
+    __tablename__ = "entity_terms"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    entity_type: Mapped[str] = mapped_column(String(10), nullable=False)
+    entity_text: Mapped[str] = mapped_column(String(500), nullable=False)
+    canonical_id: Mapped[int | None] = mapped_column(
+        ForeignKey("entity_terms.id", ondelete="SET NULL"), nullable=True
+    )
+    blocked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    curated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    canonical: Mapped["EntityTerm | None"] = relationship(
+        "EntityTerm", remote_side="EntityTerm.id", foreign_keys=[canonical_id]
+    )
+
+
+class EntityMention(Base):
+    __tablename__ = "entity_mentions"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     article_id: Mapped[int] = mapped_column(
         ForeignKey("articles.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    entity_type: Mapped[str] = mapped_column(String(50), nullable=False)
-    entity_text: Mapped[str] = mapped_column(String(500), nullable=False)
+    term_id: Mapped[int] = mapped_column(
+        ForeignKey("entity_terms.id", ondelete="CASCADE"), nullable=False, index=True
+    )
     start_char: Mapped[int | None] = mapped_column(Integer)
     end_char: Mapped[int | None] = mapped_column(Integer)
 
-    article: Mapped["Article"] = relationship(back_populates="entities")
+    article: Mapped["Article"] = relationship(back_populates="mentions")
+    term: Mapped["EntityTerm"] = relationship()

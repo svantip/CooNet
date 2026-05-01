@@ -11,6 +11,8 @@ import RunHistory from "./pages/RunHistory";
 import Settings from "./pages/Settings";
 import McpConnect from "./pages/McpConnect";
 import EntityGraph from "./pages/EntityGraph";
+import EntityCuration from "./pages/EntityCuration";
+import ArticleCuration from "./pages/ArticleCuration";
 
 export default function App() {
   return (
@@ -24,6 +26,8 @@ export default function App() {
               <Route path="/articles" element={<Articles />} />
               <Route path="/trends" element={<Trends />} />
               <Route path="/entity-graph" element={<EntityGraph />} />
+              <Route path="/curation" element={<EntityCuration />} />
+              <Route path="/curation/articles" element={<ArticleCuration />} />
               <Route path="/runs" element={<RunHistory />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/mcp-connect" element={<McpConnect />} />

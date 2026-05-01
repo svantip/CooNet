@@ -1,6 +1,7 @@
 from datetime import datetime
+from typing import Literal
 
-from pydantic import BaseModel, HttpUrl
+from pydantic import BaseModel, Field, HttpUrl
 
 
 # ── Portal schemas ───────────────────────────────────
@@ -30,7 +31,6 @@ class PortalToggle(BaseModel):
 # ── Article schemas ──────────────────────────────────
 
 class EntityOut(BaseModel):
-    id: int
     entity_type: str
     entity_text: str
 
@@ -122,3 +122,147 @@ class HealthResponse(BaseModel):
     status: str
     portals: int
     articles: int
+
+
+# ── Junk pattern schemas ─────────────────────────────
+
+JunkPatternActionType = Literal["literal_remove", "cut_from_marker"]
+
+
+class JunkPatternCreate(BaseModel):
+    pattern: str
+    description: str | None = None
+    action_type: JunkPatternActionType = "literal_remove"
+
+
+class JunkPatternOut(BaseModel):
+    id: int
+    pattern: str
+    description: str | None
+    action_type: JunkPatternActionType
+    created_at: datetime
+    last_applied_at: datetime | None
+    articles_cleaned: int
+
+    model_config = {"from_attributes": True}
+
+
+class JunkPatternPreviewItem(BaseModel):
+    id: int
+    title: str
+    url: str
+    portal_name: str | None
+    published: datetime | None
+    snippet: str
+
+
+class JunkPatternPreview(BaseModel):
+    total: int
+    items: list[JunkPatternPreviewItem]
+
+
+class JunkPatternBulkCreate(BaseModel):
+    patterns: list[str] = Field(..., max_length=100)
+    description: str | None = None
+    action_type: JunkPatternActionType = "literal_remove"
+
+
+class JunkPatternBulkResultItem(BaseModel):
+    pattern: str
+    status: Literal["created", "duplicate", "too_short"]
+    id: int | None = None
+
+
+class JunkPatternBulkResult(BaseModel):
+    created: list[JunkPatternOut]
+    skipped: list[JunkPatternBulkResultItem]
+    total_created: int
+    total_skipped: int
+
+
+class JunkPatternUpdate(BaseModel):
+    pattern: str | None = None
+    description: str | None = None
+    action_type: JunkPatternActionType | None = None
+
+
+class JunkPatternSuggestion(BaseModel):
+    portal_name: str
+    lines: list[str]
+    article_count: int
+    score: float
+    avg_position: float
+    suggested_action: JunkPatternActionType
+    tail_preview: list[str] = Field(default_factory=list)
+    mid_article_warning: bool = False
+
+
+class JunkPatternSuggestionsResponse(BaseModel):
+    """Wrapper that pairs the cached suggestion list with freshness metadata."""
+    suggestions: list[JunkPatternSuggestion]
+    computed_at: datetime | None = None
+    status: Literal["idle", "running", "failed"] = "idle"
+    count: int = 0
+    last_error: str | None = None
+
+
+# ── Curation job schemas ─────────────────────────────
+
+CurationJobKind = Literal["apply", "restore", "bulk_apply"]
+CurationJobStatus = Literal["queued", "running", "complete", "failed", "cancelled"]
+CurationJobPhase = Literal["scanning", "cleaning", "ner", "finalizing", "done"]
+
+
+class CurationJobOut(BaseModel):
+    id: int
+    kind: CurationJobKind
+    pattern_ids: list[int]
+    status: CurationJobStatus
+    phase: CurationJobPhase | None
+    processed: int
+    total: int
+    changed_article_count: int
+    new_entity_count: int
+    error_message: str | None
+    created_at: datetime
+    started_at: datetime | None
+    finished_at: datetime | None
+
+    model_config = {"from_attributes": True}
+
+
+class CurationJobList(BaseModel):
+    items: list[CurationJobOut]
+    total: int
+
+
+class CurationJobAck(BaseModel):
+    job_id: int | None = None
+
+
+class BulkApplyRequest(BaseModel):
+    pattern_ids: list[int] = Field(..., min_length=1, max_length=100)
+
+
+class CurationApplicationOut(BaseModel):
+    id: int
+    job_id: int
+    article_id: int
+    article_title: str | None = None
+    article_url: str | None = None
+    portal_name: str | None = None
+    pattern_id: int | None
+    pattern_version_id: int | None
+    pattern_text_at_apply: str | None = None
+    action_type_at_apply: str | None = None
+    content_before: str
+    content_after: str
+    bytes_removed: int
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class CurationApplicationList(BaseModel):
+    items: list[CurationApplicationOut]
+    total: int

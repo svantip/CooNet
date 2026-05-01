@@ -6,11 +6,57 @@ from typing import Annotated
 
 from fastmcp import FastMCP
 from pydantic import BeforeValidator
-from sqlalchemy import select, func
-from sqlalchemy.orm import load_only, selectinload
+from sqlalchemy import Column, Float, Integer, MetaData, String, Table, func, or_, select
+from sqlalchemy.orm import aliased, load_only, selectinload
 
 from coonet_mcp.database import init_database, get_session_factory
-from coonet_mcp.models import Article, Entity, Portal
+from coonet_mcp.models import Article, EntityMention, EntityTerm, Portal
+
+# Lightweight Table binding for the entity_canonical materialized view.
+# The view is owned by Alembic migration 008 — this module only reads it.
+_ec_metadata = MetaData()
+entity_canonical_table = Table(
+    "entity_canonical",
+    _ec_metadata,
+    Column("entity_type", String, primary_key=True),
+    Column("entity_text", String, primary_key=True),
+    Column("mention_count", Integer),
+    Column("article_count", Integer),
+    Column("quality_score", Float),
+)
+
+# Default quality threshold — matches the dashboard's default so the MCP
+# and REST read paths return the same curated set.
+_DEFAULT_MIN_QUALITY = 0.3
+
+
+def _canonical_mentions_subquery():
+    """Return a subquery of (article_id, entity_type, entity_text) for all
+    non-blocked mentions, with aliases folded into their canonical term.
+    """
+    t = aliased(EntityTerm)
+    c = aliased(EntityTerm)
+    return (
+        select(
+            EntityMention.article_id.label("article_id"),
+            func.coalesce(c.entity_type, t.entity_type).label("entity_type"),
+            func.coalesce(c.entity_text, t.entity_text).label("entity_text"),
+        )
+        .select_from(EntityMention)
+        .join(t, t.id == EntityMention.term_id)
+        .outerjoin(c, c.id == t.canonical_id)
+        .where(~t.blocked)
+        .where(or_(c.id.is_(None), ~c.blocked))
+        .subquery()
+    )
+
+
+def _canonical_text_subquery(min_quality: float = _DEFAULT_MIN_QUALITY):
+    """Subquery of canonical entity_text values passing the quality threshold."""
+    return (
+        select(entity_canonical_table.c.entity_text)
+        .where(entity_canonical_table.c.quality_score >= min_quality)
+    )
 
 # MCP clients sometimes send ints/bools as strings — coerce them.
 CoercedInt = Annotated[int, BeforeValidator(lambda v: int(v))]
@@ -120,7 +166,7 @@ async def get_stats() -> dict:
                     Article.published >= week_ago)
             )
         ).scalar() or 0
-        total_entities = (await db.execute(select(func.count(Entity.id)))).scalar() or 0
+        total_entities = (await db.execute(select(func.count(EntityMention.id)))).scalar() or 0
 
         return {
             "total_articles": total_articles,
@@ -256,7 +302,11 @@ async def get_article(article_id: CoercedInt, include_entities: CoercedBool = Fa
     async with get_session_factory()() as db:
         opts = [selectinload(Article.portal).load_only(Portal.name)]
         if include_entities:
-            opts.append(selectinload(Article.entities))
+            opts.append(
+                selectinload(Article.mentions)
+                .selectinload(EntityMention.term)
+                .selectinload(EntityTerm.canonical)
+            )
 
         result = await db.execute(
             select(Article).options(*opts).where(Article.id == article_id)
@@ -283,10 +333,23 @@ async def get_article(article_id: CoercedInt, include_entities: CoercedBool = Fa
             "scraped_at": a.scraped_at.isoformat() if a.scraped_at else None,
         }
         if include_entities:
-            data["entities"] = [
-                {"entity_type": e.entity_type, "entity_text": e.entity_text}
-                for e in a.entities
-            ]
+            seen: set[tuple[str, str]] = set()
+            canonical_entities: list[dict] = []
+            for m in a.mentions:
+                term = m.term
+                if term.blocked:
+                    continue
+                canon = term.canonical
+                if canon is not None and canon.blocked:
+                    continue
+                etype = canon.entity_type if canon else term.entity_type
+                etext = canon.entity_text if canon else term.entity_text
+                key = (etype, etext)
+                if key in seen:
+                    continue
+                seen.add(key)
+                canonical_entities.append({"entity_type": etype, "entity_text": etext})
+            data["entities"] = canonical_entities
         return data
 
 
@@ -304,18 +367,15 @@ async def get_entity_mentions(
     limit = min(max(int(limit), 1), 50)
 
     async with get_session_factory()() as db:
+        ec = entity_canonical_table.c
         q = (
-            select(Entity.entity_type, Entity.entity_text,
-                   func.count().label("count"))
-            .where(Entity.entity_type.in_(["PER", "ORG", "LOC"]))
+            select(ec.entity_type, ec.entity_text, ec.mention_count.label("count"))
+            .where(ec.entity_type.in_(["PER", "ORG", "LOC"]))
+            .where(ec.quality_score >= _DEFAULT_MIN_QUALITY)
         )
         if entity_type:
-            q = q.where(Entity.entity_type == entity_type)
-        q = (
-            q.group_by(Entity.entity_type, Entity.entity_text)
-            .order_by(func.count().desc())
-            .limit(limit)
-        )
+            q = q.where(ec.entity_type == entity_type)
+        q = q.order_by(ec.mention_count.desc()).limit(limit)
 
         result = await db.execute(q)
         return [
@@ -338,24 +398,29 @@ async def get_entity_co_occurrences(
     limit = min(max(int(limit), 1), 30)
 
     async with get_session_factory()() as db:
-        # Find article IDs containing the target entity
+        cm_seed = _canonical_mentions_subquery()
+        cm_co = _canonical_mentions_subquery()
+
         target_articles = (
-            select(Entity.article_id)
-            .where(Entity.entity_text.ilike(f"%{entity_text}%"))
+            select(cm_seed.c.article_id)
+            .where(cm_seed.c.entity_text.ilike(f"%{entity_text}%"))
         )
         if entity_type:
-            target_articles = target_articles.where(Entity.entity_type == entity_type)
+            target_articles = target_articles.where(cm_seed.c.entity_type == entity_type)
 
-        # Find other entities in those articles, excluding the target itself
         q = (
-            select(Entity.entity_type, Entity.entity_text,
-                   func.count(func.distinct(Entity.article_id)).label("shared_articles"))
-            .where(
-                Entity.article_id.in_(target_articles),
-                ~Entity.entity_text.ilike(f"%{entity_text}%"),
+            select(
+                cm_co.c.entity_type,
+                cm_co.c.entity_text,
+                func.count(func.distinct(cm_co.c.article_id)).label("shared_articles"),
             )
-            .group_by(Entity.entity_type, Entity.entity_text)
-            .order_by(func.count(func.distinct(Entity.article_id)).desc())
+            .where(
+                cm_co.c.article_id.in_(target_articles),
+                ~cm_co.c.entity_text.ilike(f"%{entity_text}%"),
+                cm_co.c.entity_text.in_(_canonical_text_subquery()),
+            )
+            .group_by(cm_co.c.entity_type, cm_co.c.entity_text)
+            .order_by(func.count(func.distinct(cm_co.c.article_id)).desc())
             .limit(limit)
         )
 
@@ -388,11 +453,12 @@ async def get_articles_by_entity(
     page = max(page, 1)
 
     async with get_session_factory()() as db:
-        entity_q = select(Entity.article_id).where(
-            Entity.entity_text.ilike(f"%{entity_text}%")
+        cm = _canonical_mentions_subquery()
+        entity_q = select(cm.c.article_id).where(
+            cm.c.entity_text.ilike(f"%{entity_text}%")
         )
         if entity_type:
-            entity_q = entity_q.where(Entity.entity_type == entity_type)
+            entity_q = entity_q.where(cm.c.entity_type == entity_type)
 
         columns = [
             Article.id, Article.title, Article.url,

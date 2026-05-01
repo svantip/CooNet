@@ -16,6 +16,10 @@ class Settings(BaseSettings):
 
     discord_webhook_url: str = ""
 
+    entity_min_articles: int = 2
+
+    admin_api_key: str = ""
+
     @field_validator("secret_key")
     @classmethod
     def _reject_placeholder_secret(cls, v: str) -> str:

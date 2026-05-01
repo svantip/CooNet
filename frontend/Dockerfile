@@ -28,13 +28,8 @@ RUN npm run build
 # ── Stage 4: Production (Nginx) ───────────────────────────────────────
 FROM nginx:alpine AS production
 
-RUN apk add --no-cache apache2-utils
-
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder /app/dist /usr/share/nginx/html
-
-# Default htpasswd (admin:coonet) — override by mounting your own file
-RUN htpasswd -cb /etc/nginx/.htpasswd admin coonet
 
 EXPOSE 80
 

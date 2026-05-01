@@ -1,16 +1,42 @@
 from datetime import date, datetime, time, timezone
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select, func, or_
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import aliased, selectinload
 
+from app.auth import require_api_key
 from app.database import get_db
-from app.models import Article, Entity, Portal
-from app.quality import quality_subquery
-from app.schemas import ArticleList, ArticleOut, EntityFacet, EntityFacetList
+from app.models import Article, EntityMention, EntityTerm
+from app.quality import entity_canonical_table
+from app.schemas import ArticleList, ArticleOut, EntityFacet, EntityFacetList, EntityOut
 
 router = APIRouter()
+
+
+def _canonical_match_subquery(entity_text: str, entity_type: str | None):
+    """Return a subquery of article_ids whose mentions canonicalize to entity_text.
+
+    Matches when either the term itself or the term's canonical target has
+    the given (entity_type, entity_text). Blocked terms are excluded.
+    """
+    term = aliased(EntityTerm)
+    canon = aliased(EntityTerm)
+
+    canon_text = func.coalesce(canon.entity_text, term.entity_text)
+    canon_type = func.coalesce(canon.entity_type, term.entity_type)
+
+    q = (
+        select(EntityMention.article_id)
+        .join(term, term.id == EntityMention.term_id)
+        .outerjoin(canon, canon.id == term.canonical_id)
+        .where(~term.blocked)
+        .where(or_(canon.id.is_(None), ~canon.blocked))
+        .where(canon_text == entity_text)
+    )
+    if entity_type:
+        q = q.where(canon_type == entity_type)
+    return q
 
 
 @router.get("", response_model=ArticleList)
@@ -28,7 +54,10 @@ async def list_articles(
     db: AsyncSession = Depends(get_db),
 ):
     q = select(Article).options(
-        selectinload(Article.portal), selectinload(Article.entities)
+        selectinload(Article.portal),
+        selectinload(Article.mentions)
+        .selectinload(EntityMention.term)
+        .selectinload(EntityTerm.canonical),
     )
 
     if portal_id:
@@ -39,31 +68,55 @@ async def list_articles(
         pattern = f"%{search}%"
         q = q.where(or_(Article.title.ilike(pattern), Article.content.ilike(pattern)))
     if entity_text:
-        sub1 = select(Entity.article_id).where(Entity.entity_text == entity_text)
-        if entity_type:
-            sub1 = sub1.where(Entity.entity_type == entity_type)
-        q = q.where(Article.id.in_(sub1))
+        q = q.where(Article.id.in_(_canonical_match_subquery(entity_text, entity_type)))
     if entity_text_2:
-        sub2 = select(Entity.article_id).where(Entity.entity_text == entity_text_2)
-        q = q.where(Article.id.in_(sub2))
+        q = q.where(Article.id.in_(_canonical_match_subquery(entity_text_2, None)))
     if date_from:
         q = q.where(Article.published >= datetime.combine(date_from, time.min, tzinfo=timezone.utc))
     if date_to:
         q = q.where(Article.published <= datetime.combine(date_to, time.max, tzinfo=timezone.utc))
 
-    # Count
     count_q = select(func.count()).select_from(q.subquery())
     total = (await db.execute(count_q)).scalar() or 0
 
-    # Paginate
     q = q.order_by(Article.published.desc())
     q = q.offset((page - 1) * page_size).limit(page_size)
     result = await db.execute(q)
-    articles = result.scalars().all()
+    articles = result.scalars().unique().all()
+
+    # Restrict the chips on each article to canonical entities that pass the
+    # global threshold. The view already encodes the threshold, so the set of
+    # allowed (type, text) pairs is just everything `entity_canonical` exposes.
+    allowed_rows = await db.execute(
+        select(entity_canonical_table.c.entity_type, entity_canonical_table.c.entity_text)
+    )
+    allowed_canonical: set[tuple[str, str]] = {(r[0], r[1]) for r in allowed_rows}
 
     items = []
     for a in articles:
+        # Collapse mentions to unique canonical (type, text), skipping blocked
+        # and anything filtered out of `entity_canonical`.
+        seen: set[tuple[str, str]] = set()
+        canonical_entities: list[EntityOut] = []
+        for m in a.mentions:
+            term = m.term
+            if term.blocked:
+                continue
+            canon = term.canonical
+            if canon is not None and canon.blocked:
+                continue
+            etype = canon.entity_type if canon else term.entity_type
+            etext = canon.entity_text if canon else term.entity_text
+            key = (etype, etext)
+            if key in seen:
+                continue
+            if key not in allowed_canonical:
+                continue
+            seen.add(key)
+            canonical_entities.append(EntityOut(entity_type=etype, entity_text=etext))
+
         out = ArticleOut.model_validate(a)
+        out.entities = canonical_entities
         out.portal_name = a.portal.name if a.portal else None
         items.append(out)
 
@@ -84,7 +137,11 @@ async def list_categories(db: AsyncSession = Depends(get_db)):
 _ALLOWED_ENTITY_TYPES = ("PER", "ORG", "LOC")
 
 
-@router.get("/entities/facets", response_model=EntityFacetList)
+@router.get(
+    "/entities/facets",
+    response_model=EntityFacetList,
+    dependencies=[Depends(require_api_key)],
+)
 async def entity_facets(
     entity_type: str | None = None,
     search: str | None = None,
@@ -92,18 +149,18 @@ async def entity_facets(
     min_quality: float = Query(0.3, ge=0.0, le=1.0),
     db: AsyncSession = Depends(get_db),
 ):
+    ec = entity_canonical_table.c
     q = (
-        select(Entity.entity_type, Entity.entity_text, func.count().label("count"))
-        .where(Entity.entity_type.in_(_ALLOWED_ENTITY_TYPES))
-        .where(Entity.entity_text.in_(quality_subquery(min_quality)))
-        .group_by(Entity.entity_type, Entity.entity_text)
-        .order_by(func.count().desc())
+        select(ec.entity_type, ec.entity_text, ec.mention_count.label("count"))
+        .where(ec.entity_type.in_(_ALLOWED_ENTITY_TYPES))
+        .where(ec.quality_score >= min_quality)
+        .order_by(ec.mention_count.desc())
         .limit(limit)
     )
     if entity_type:
-        q = q.where(Entity.entity_type == entity_type)
+        q = q.where(ec.entity_type == entity_type)
     if search:
-        q = q.where(Entity.entity_text.ilike(f"%{search}%"))
+        q = q.where(ec.entity_text.ilike(f"%{search}%"))
 
     result = await db.execute(q)
     facets = [

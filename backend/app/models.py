@@ -1,6 +1,7 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Index, Integer, String, Text, func, text
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -43,29 +44,62 @@ class Article(Base):
     normalized_category: Mapped[str | None] = mapped_column(String(50))
     summary: Mapped[str | None] = mapped_column(Text)
     content: Mapped[str | None] = mapped_column(Text)
+    raw_content: Mapped[str | None] = mapped_column(Text)
     scraped_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
 
     portal: Mapped["Portal"] = relationship(back_populates="articles")
-    entities: Mapped[list["Entity"]] = relationship(
+    mentions: Mapped[list["EntityMention"]] = relationship(
         back_populates="article", cascade="all, delete-orphan"
     )
 
 
-class Entity(Base):
-    __tablename__ = "entities"
+class EntityTerm(Base):
+    """One row per distinct (entity_type, entity_text).
+
+    Curation state (block / retype / merge) lives directly on this row,
+    so every cleanup action is an O(1) point update regardless of how
+    many mentions reference the term.
+    """
+    __tablename__ = "entity_terms"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    entity_type: Mapped[str] = mapped_column(String(10), nullable=False)
+    entity_text: Mapped[str] = mapped_column(String(500), nullable=False)
+    canonical_id: Mapped[int | None] = mapped_column(
+        ForeignKey("entity_terms.id", ondelete="SET NULL"), nullable=True
+    )
+    blocked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    curated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    canonical: Mapped["EntityTerm | None"] = relationship(
+        "EntityTerm", remote_side="EntityTerm.id", foreign_keys=[canonical_id]
+    )
+    mentions: Mapped[list["EntityMention"]] = relationship(
+        back_populates="term", cascade="all, delete-orphan"
+    )
+
+
+class EntityMention(Base):
+    """One row per occurrence of a term in an article."""
+    __tablename__ = "entity_mentions"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     article_id: Mapped[int] = mapped_column(
         ForeignKey("articles.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    entity_type: Mapped[str] = mapped_column(String(50), nullable=False)
-    entity_text: Mapped[str] = mapped_column(String(500), nullable=False)
+    term_id: Mapped[int] = mapped_column(
+        ForeignKey("entity_terms.id", ondelete="CASCADE"), nullable=False, index=True
+    )
     start_char: Mapped[int | None] = mapped_column(Integer)
     end_char: Mapped[int | None] = mapped_column(Integer)
 
-    article: Mapped["Article"] = relationship(back_populates="entities")
+    article: Mapped["Article"] = relationship(back_populates="mentions")
+    term: Mapped["EntityTerm"] = relationship(back_populates="mentions")
 
 
 class ScrapeRun(Base):
@@ -113,3 +147,173 @@ class AppSetting(Base):
 
     key: Mapped[str] = mapped_column(String(100), primary_key=True)
     value: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class JunkPattern(Base):
+    """User-defined junk patterns to strip from article content."""
+    __tablename__ = "junk_patterns"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    pattern: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    description: Mapped[str | None] = mapped_column(Text)
+    action_type: Mapped[str] = mapped_column(
+        String(20), nullable=False, server_default="literal_remove"
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    last_applied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    articles_cleaned: Mapped[int] = mapped_column(Integer, server_default="0", nullable=False)
+
+    versions: Mapped[list["JunkPatternVersion"]] = relationship(
+        back_populates="pattern_ref",
+        cascade="all, delete-orphan",
+        order_by="JunkPatternVersion.created_at",
+    )
+
+
+class JunkPatternVersion(Base):
+    """Append-only version history for a junk pattern.
+
+    Audit rows in `curation_applications` reference a specific version so the
+    text-at-apply-time is preserved even if the pattern is later edited.
+    """
+    __tablename__ = "junk_pattern_versions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    pattern_id: Mapped[int] = mapped_column(
+        ForeignKey("junk_patterns.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    pattern: Mapped[str] = mapped_column(Text, nullable=False)
+    description: Mapped[str | None] = mapped_column(Text)
+    action_type: Mapped[str] = mapped_column(
+        String(20), nullable=False, server_default="literal_remove"
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    pattern_ref: Mapped["JunkPattern"] = relationship(back_populates="versions")
+
+
+class CurationJob(Base):
+    """Tracks the lifecycle of an apply / restore / bulk_apply job."""
+    __tablename__ = "curation_jobs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    pattern_ids: Mapped[list[int]] = mapped_column(
+        ARRAY(Integer).with_variant(JSON, "sqlite"),
+        nullable=False,
+        server_default="{}",
+    )
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, server_default="queued"
+    )
+    phase: Mapped[str | None] = mapped_column(String(20))
+    processed: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    total: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    changed_article_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default="0"
+    )
+    new_entity_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default="0"
+    )
+    error_message: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class CurationApplication(Base):
+    """One row per (article, pattern) content change produced by a CurationJob.
+
+    Records full before/after content so rollback is possible even when
+    `raw_content` is missing.  `pattern_id` uses ON DELETE SET NULL so the
+    audit trail survives pattern deletion.
+    """
+    __tablename__ = "curation_applications"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    job_id: Mapped[int] = mapped_column(
+        ForeignKey("curation_jobs.id", ondelete="CASCADE"), nullable=False
+    )
+    article_id: Mapped[int] = mapped_column(
+        ForeignKey("articles.id", ondelete="CASCADE"), nullable=False
+    )
+    pattern_id: Mapped[int | None] = mapped_column(
+        ForeignKey("junk_patterns.id", ondelete="SET NULL")
+    )
+    pattern_version_id: Mapped[int | None] = mapped_column(
+        ForeignKey("junk_pattern_versions.id", ondelete="SET NULL")
+    )
+    content_before: Mapped[str] = mapped_column(Text, nullable=False)
+    content_after: Mapped[str] = mapped_column(Text, nullable=False)
+    bytes_removed: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default="0"
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class ApiKey(Base):
+    """API key for protected endpoints.
+
+    Stores only the sha256 hash of the plaintext token.  At most one row
+    has ``is_primary = True`` and is the key the SPA uses; named
+    secondary keys live alongside it for external consumers.  Revoked
+    keys are kept (audit trail) but rejected by the auth dependency.
+    """
+    __tablename__ = "api_keys"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    key_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
+    prefix: Mapped[str] = mapped_column(String(8), nullable=False)
+    is_primary: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false"), default=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        Index(
+            "ix_api_keys_one_primary",
+            "is_primary",
+            unique=True,
+            postgresql_where=text("is_primary = true AND revoked_at IS NULL"),
+            sqlite_where=text("is_primary = 1 AND revoked_at IS NULL"),
+        ),
+    )
+
+
+class JunkPatternSuggestionRow(Base):
+    """Cached Discover-tab suggestion.
+
+    Populated by the scheduled recompute (see services/junk_pattern_suggestions.py)
+    and read by GET /api/junk-patterns/suggestions.  ``rank`` mirrors the score
+    ordering at write time so the read endpoint can ``ORDER BY rank`` instead of
+    re-sorting.
+    """
+    __tablename__ = "junk_pattern_suggestions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    portal_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    lines: Mapped[list[str]] = mapped_column(JSON, nullable=False)
+    article_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    score: Mapped[float] = mapped_column(Float, nullable=False)
+    avg_position: Mapped[float] = mapped_column(Float, nullable=False)
+    suggested_action: Mapped[str] = mapped_column(String(32), nullable=False)
+    tail_preview: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    mid_article_warning: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
+    rank: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
