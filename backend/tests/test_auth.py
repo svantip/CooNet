@@ -18,7 +18,7 @@ from app import auth as auth_module
 from app import database as database_module
 from app.api import api_keys as api_keys_router
 from app.api import portals as portals_router
-from app.auth import hash_key, require_api_key
+from app.auth import hash_key, require_admin_key
 from app.models import ApiKey, Base
 from tests.conftest import _TESTABLE_TABLES
 
@@ -45,15 +45,15 @@ async def app_and_seed(monkeypatch):
     app = FastAPI()
 
     # Mirror main.py: per-endpoint deps on mixed routers (portals: GET
-    # public, writes protected); router-level dep on admin routers
-    # (api-keys). The article router is omitted from these tests because
+    # read-key protected, writes admin protected); router-level dep on
+    # admin routers (api-keys). The article router is omitted because
     # its entity-facet handler depends on a Postgres-only materialized
     # view that the SQLite test DB doesn't expose.
     app.include_router(portals_router.router, prefix="/api/portals")
     app.include_router(
         api_keys_router.router,
         prefix="/api/api-keys",
-        dependencies=[Depends(require_api_key)],
+        dependencies=[Depends(require_admin_key)],
     )
 
     yield app, factory
@@ -78,10 +78,14 @@ async def _seed_primary(factory, plaintext: str = "primary-key-plaintext-1234567
 # ── Public endpoints ──────────────────────────────────────
 
 
-async def test_public_get_works_without_key(app_and_seed):
-    app, _ = app_and_seed
+async def test_portal_read_requires_key(app_and_seed):
+    app, factory = app_and_seed
+    plaintext = await _seed_primary(factory)
     with TestClient(app) as client:
         r = client.get("/api/portals")
+        assert r.status_code == 401
+
+        r = client.get("/api/portals", headers={"X-API-Key": plaintext})
         assert r.status_code == 200
         assert r.json() == []
 
@@ -164,15 +168,18 @@ async def test_create_secondary_key_returns_plaintext_once(app_and_seed):
         assert body["name"] == "my-cli"
         secondary = body["key"]
 
-        # The new secondary key authenticates for write calls
+        assert body["scope"] == "read"
+
+        # Read-only keys can consume data endpoints but cannot write.
+        r = client.get("/api/portals", headers={"X-API-Key": secondary})
+        assert r.status_code == 200
+
         r = client.post(
             "/api/portals",
             json={"url": "https://x.com"},
             headers={"X-API-Key": secondary},
         )
-        # Even if the create logic fails for other reasons (no DNS in tests),
-        # auth should pass — anything other than 401/403 is auth-success.
-        assert r.status_code not in (401, 403)
+        assert r.status_code == 403
 
 
 # ── Rotation ──────────────────────────────────────────────

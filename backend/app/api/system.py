@@ -7,7 +7,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import Date, cast, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth import require_api_key
+from app.auth import require_admin_key, require_read_key
 from app.database import async_session, get_db
 from app.events import event_bus
 from app.models import Article, Portal
@@ -51,7 +51,7 @@ async def health(db: AsyncSession = Depends(get_db)):
     return HealthResponse(status="ok", portals=portals, articles=articles)
 
 
-@router.get("/events")
+@router.get("/events", dependencies=[Depends(require_read_key)])
 async def sse_events(request: Request):
     """Server-Sent Events stream for real-time dashboard updates."""
     queue = event_bus.subscribe()
@@ -81,7 +81,7 @@ async def sse_events(request: Request):
     )
 
 
-@router.get("/stats/articles-by-portal")
+@router.get("/stats/articles-by-portal", dependencies=[Depends(require_read_key)])
 async def articles_by_portal(db: AsyncSession = Depends(get_db)):
     """Article counts per portal for bar chart."""
     q = (
@@ -94,7 +94,7 @@ async def articles_by_portal(db: AsyncSession = Depends(get_db)):
     return [{"portal": row[0], "articles": row[1]} for row in result]
 
 
-@router.get("/stats/articles-by-day")
+@router.get("/stats/articles-by-day", dependencies=[Depends(require_read_key)])
 async def articles_by_day(days: int = Query(14, ge=1, le=730), db: AsyncSession = Depends(get_db)):
     """Article counts per day for area chart."""
     today = datetime.now(timezone.utc).date()
@@ -119,7 +119,7 @@ async def articles_by_day(days: int = Query(14, ge=1, le=730), db: AsyncSession 
     return [{"date": d, "articles": count_map.get(d, 0)} for d in all_dates]
 
 
-@router.get("/stats/categories-top")
+@router.get("/stats/categories-top", dependencies=[Depends(require_read_key)])
 async def top_categories(limit: int = 10, db: AsyncSession = Depends(get_db)):
     """Top categories by article count."""
     q = (
@@ -133,7 +133,7 @@ async def top_categories(limit: int = 10, db: AsyncSession = Depends(get_db)):
     return [{"category": row[0], "articles": row[1]} for row in result]
 
 
-@router.get("/stats/entity-trends")
+@router.get("/stats/entity-trends", dependencies=[Depends(require_read_key)])
 async def entity_trends(
     days: int = Query(30, ge=1, le=730),
     entity_type: str | None = None,
@@ -267,7 +267,7 @@ _TRENDING_ENTITIES_SQL = text(
 )
 
 
-@router.get("/stats/trending-entities")
+@router.get("/stats/trending-entities", dependencies=[Depends(require_read_key)])
 async def trending_entities(
     limit: int = Query(5, ge=1, le=10),
     min_quality: float = Query(0.3, ge=0.0, le=1.0),
@@ -311,7 +311,7 @@ async def trending_entities(
     return {"trending": trending}
 
 
-@router.get("/stats/entity-portal-matrix")
+@router.get("/stats/entity-portal-matrix", dependencies=[Depends(require_read_key)])
 async def entity_portal_matrix(
     days: int = Query(30, ge=1, le=730),
     entity_type: str | None = None,
@@ -368,7 +368,7 @@ async def entity_portal_matrix(
     return {"entities": top_names, "portals": portals, "matrix": matrix}
 
 
-@router.get("/stats/entity-graph")
+@router.get("/stats/entity-graph", dependencies=[Depends(require_read_key)])
 async def entity_graph(
     days: int = Query(30, ge=1, le=730),
     entity_type: str | None = None,
@@ -456,7 +456,7 @@ async def entity_graph(
     return {"nodes": nodes, "edges": edges}
 
 
-@router.get("/stats/entity-co-occurrences")
+@router.get("/stats/entity-co-occurrences", dependencies=[Depends(require_read_key)])
 async def entity_co_occurrences(
     entity_text: str = Query(..., min_length=1),
     entity_type: str | None = None,
@@ -531,7 +531,7 @@ async def _background_scrape(portal_name: str | None, fetch_all: bool):
             logger.exception("Background scrape failed")
 
 
-@router.post("/scrape", dependencies=[Depends(require_api_key)])
+@router.post("/scrape", dependencies=[Depends(require_admin_key)])
 async def trigger_scrape(
     body: ScrapeRequest,
     background_tasks: BackgroundTasks,

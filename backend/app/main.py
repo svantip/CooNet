@@ -5,17 +5,26 @@ from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from sqlalchemy import func, select
 
-from app.auth import hash_key, require_api_key
+from app.auth import (
+    API_KEY_SCOPE_ADMIN,
+    API_KEY_SCOPE_READ,
+    extract_key,
+    get_api_key_by_plaintext,
+    hash_key,
+    require_admin_key,
+)
 from app.config import settings
 from app.database import async_session
 from app.models import ApiKey, Portal
 from app.api import (
     api_keys as api_keys_api,
     articles,
+    auth as auth_api,
     curation_jobs as curation_jobs_api,
     entities,
     junk_patterns as junk_patterns_api,
@@ -83,6 +92,7 @@ async def _seed_primary_api_key():
                 name="app",
                 key_hash=hash_key(plaintext),
                 prefix=plaintext[:8],
+                scope=API_KEY_SCOPE_ADMIN,
                 is_primary=True,
             )
         )
@@ -139,6 +149,24 @@ app.add_middleware(
     allow_headers=["Content-Type", "Authorization"],
 )
 
+
+@app.middleware("http")
+async def protect_mcp_mount(request: Request, call_next):
+    if not request.url.path.startswith("/mcp"):
+        return await call_next(request)
+
+    plaintext = extract_key(
+        request.headers.get("authorization"), request.headers.get("x-api-key")
+    )
+    if not plaintext:
+        return JSONResponse({"detail": "API key required"}, status_code=401)
+
+    async with async_session() as db:
+        row = await get_api_key_by_plaintext(db, plaintext)
+        if row is None or row.scope not in (API_KEY_SCOPE_ADMIN, API_KEY_SCOPE_READ):
+            return JSONResponse({"detail": "Invalid or revoked API key"}, status_code=403)
+    return await call_next(request)
+
 mcp = create_server(settings.database_url)
 app.mount("/mcp", mcp.sse_app())
 
@@ -146,9 +174,10 @@ app.mount("/mcp", mcp.sse_app())
 app.include_router(portals.router, prefix="/api/portals", tags=["portals"])
 app.include_router(articles.router, prefix="/api/articles", tags=["articles"])
 app.include_router(system.router, prefix="/api", tags=["system"])
+app.include_router(auth_api.router, prefix="/api/auth", tags=["auth"])
 
 # Wholly admin routers — every endpoint requires a key
-_admin_only = [Depends(require_api_key)]
+_admin_only = [Depends(require_admin_key)]
 app.include_router(entities.router, prefix="/api/entities", tags=["entities"], dependencies=_admin_only)
 app.include_router(runs.router, prefix="/api/runs", tags=["runs"], dependencies=_admin_only)
 app.include_router(settings_api.router, prefix="/api/settings", tags=["settings"], dependencies=_admin_only)

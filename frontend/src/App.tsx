@@ -13,28 +13,44 @@ import McpConnect from "./pages/McpConnect";
 import EntityGraph from "./pages/EntityGraph";
 import EntityCuration from "./pages/EntityCuration";
 import ArticleCuration from "./pages/ArticleCuration";
+import Login from "./pages/Login";
+import ApiKeys from "./pages/ApiKeys";
+import { AuthProvider, RequireAuth } from "./auth/AuthContext";
 
 export default function App() {
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <BrowserRouter>
-        <ErrorBoundary>
-          <Layout>
+        <AuthProvider>
+          <ErrorBoundary>
             <Routes>
-              <Route path="/" element={<Dashboard />} />
-              <Route path="/portals" element={<Portals />} />
-              <Route path="/articles" element={<Articles />} />
-              <Route path="/trends" element={<Trends />} />
-              <Route path="/entity-graph" element={<EntityGraph />} />
-              <Route path="/curation" element={<EntityCuration />} />
-              <Route path="/curation/articles" element={<ArticleCuration />} />
-              <Route path="/runs" element={<RunHistory />} />
-              <Route path="/settings" element={<Settings />} />
-              <Route path="/mcp-connect" element={<McpConnect />} />
-              <Route path="*" element={<Navigate to="/" />} />
+              <Route path="/login" element={<Login />} />
+              <Route
+                path="*"
+                element={
+                  <RequireAuth>
+                    <Layout>
+                      <Routes>
+                        <Route path="/" element={<Dashboard />} />
+                        <Route path="/portals" element={<Portals />} />
+                        <Route path="/articles" element={<Articles />} />
+                        <Route path="/trends" element={<Trends />} />
+                        <Route path="/entity-graph" element={<EntityGraph />} />
+                        <Route path="/curation" element={<EntityCuration />} />
+                        <Route path="/curation/articles" element={<ArticleCuration />} />
+                        <Route path="/runs" element={<RunHistory />} />
+                        <Route path="/api-keys" element={<ApiKeys />} />
+                        <Route path="/settings" element={<Settings />} />
+                        <Route path="/mcp-connect" element={<McpConnect />} />
+                        <Route path="*" element={<Navigate to="/" />} />
+                      </Routes>
+                    </Layout>
+                  </RequireAuth>
+                }
+              />
             </Routes>
-          </Layout>
-        </ErrorBoundary>
+          </ErrorBoundary>
+        </AuthProvider>
       </BrowserRouter>
     </LocalizationProvider>
   );

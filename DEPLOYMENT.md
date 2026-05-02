@@ -69,6 +69,7 @@ DATABASE_URL=postgresql+asyncpg://coonet:<SAME_PASSWORD_HERE>@db:5432/coonet
 # ── Backend ──────────────────────────────────────────
 SECRET_KEY=<GENERATE_WITH: openssl rand -base64 32>
 ADMIN_API_KEY=<GENERATE_WITH: openssl rand -hex 32>
+ADMIN_PASSWORD=<SET_A_STRONG_ADMIN_LOGIN_PASSWORD>
 CORS_ORIGINS=http://<SERVER_IP>:9080
 
 # ── Scraper ──────────────────────────────────────────
@@ -97,6 +98,9 @@ openssl rand -base64 16
 
 # Generate ADMIN_API_KEY (bootstrap key for the app's primary API key)
 openssl rand -hex 32
+
+# Generate an admin password, or set your own strong password
+openssl rand -base64 24
 ```
 
 **Important:** Replace `<GENERATE_A_STRONG_PASSWORD>`, `<SAME_PASSWORD_HERE>`,
@@ -149,31 +153,21 @@ cat coonet_backup_*.sql | docker compose -f docker-compose.prod.yml exec -T db \
     psql -U coonet coonet
 ```
 
-## Step 7: Bootstrap the primary API key
+## Step 7: Login and API keys
 
-The site's read endpoints (articles, portals list, stats, MCP mount) are
-public — no credentials needed.  Write endpoints and admin reads (settings,
-curation, junk patterns, runs) are protected by the backend's `X-API-Key`
-header.  The `ADMIN_API_KEY` you set in `.env` (Step 3) is consumed once
-on first boot to seed the **primary** row in the `api_keys` table.
+Open `http://<SERVER_IP>:9080` in a browser and sign in with
+`ADMIN_PASSWORD`. If `ADMIN_PASSWORD` is not set yet, the backend temporarily
+accepts the legacy `ADMIN_API_KEY` value to avoid locking out existing
+deployments. The backend generates an admin-scoped browser API key and the SPA
+stores it in localStorage. The key is sent as `X-API-Key` on API requests.
 
-After first boot, the SPA's Settings page is your control panel:
+Use the **API Keys** page to create named read-only keys for external
+scripts, notebooks, or MCP clients. Read-only keys can consume data endpoints
+but cannot change settings, run scrapes, curate entities, or create other keys.
 
-1.  Open `http://<SERVER_IP>:9080/settings` in a browser.
-2.  Paste the value of `ADMIN_API_KEY` into the "App key" card and click
-    **Unlock**.  The key is stored in your browser's localStorage and
-    sent as `X-API-Key` on every request.
-3.  Click **Regenerate** on the App key card to rotate the bootstrap
-    value into a fresh production key.  The old key is revoked
-    immediately; the SPA on this device switches to the new one
-    automatically.
-4.  (Optional) Use the "Additional API keys" section to mint named
-    secondary keys for external scripts or MCP clients.
-
-The `ADMIN_API_KEY` env var is **not** consulted on subsequent boots
-once a primary row exists in the DB — the DB row is the source of
-truth.  You can leave it in `.env` (ignored) or clear it after first
-boot.
+`GET /api/health` and `POST /api/auth/login` are public; all other API and MCP
+requests require a valid API key. Scheduled scraping runs internally in the
+backend and does not depend on browser login state.
 
 ## Step 8: Start the full stack
 

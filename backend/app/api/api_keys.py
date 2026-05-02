@@ -1,16 +1,15 @@
 """API-key management endpoints.
 
-The router itself is mounted with ``Depends(require_api_key)`` so every
-endpoint requires a valid key.  ``require_api_key`` returns the row of
-the calling key, which we re-fetch via ``Depends`` on each handler so we
-can show "the key you're currently authenticated with" in /me.
+The router itself is mounted with ``Depends(require_admin_key)`` so key
+management is admin-only. ``require_admin_key`` returns the row of the
+calling key, which we re-fetch via ``Depends`` on each handler so we can
+show "the key you're currently authenticated with" in /me.
 
 Plaintext keys are returned exactly once — on creation or rotation.
 We only ever store the sha256 hash + an 8-char prefix for display.
 """
 
 import logging
-import secrets
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -18,7 +17,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth import hash_key, require_api_key
+from app.auth import API_KEY_SCOPE_ADMIN, API_KEY_SCOPE_READ, generate_api_key, hash_key, require_admin_key
 from app.database import get_db
 from app.models import ApiKey
 
@@ -33,6 +32,7 @@ class ApiKeyOut(BaseModel):
     id: int
     name: str
     prefix: str
+    scope: str
     is_primary: bool
     created_at: datetime
     last_used_at: datetime | None
@@ -49,19 +49,11 @@ class ApiKeyCreate(BaseModel):
     name: str = Field(min_length=1, max_length=120)
 
 
-# ── Helpers ─────────────────────────────────────────
-
-
-def _generate_plaintext() -> str:
-    # token_urlsafe(32) → 43-char URL-safe key (256 bits of entropy)
-    return secrets.token_urlsafe(32)
-
-
 # ── Endpoints ───────────────────────────────────────
 
 
 @router.get("/me", response_model=ApiKeyOut)
-async def whoami(caller: ApiKey = Depends(require_api_key)):
+async def whoami(caller: ApiKey = Depends(require_admin_key)):
     """Return the metadata of the API key used to authenticate this call."""
     return caller
 
@@ -91,11 +83,12 @@ async def rotate_primary(db: AsyncSession = Depends(get_db)):
         existing.revoked_at = datetime.now(timezone.utc)
         existing.is_primary = False  # free the partial unique index slot
 
-    plaintext = _generate_plaintext()
+    plaintext = generate_api_key()
     new_row = ApiKey(
         name="app",
         key_hash=hash_key(plaintext),
         prefix=plaintext[:8],
+        scope=API_KEY_SCOPE_ADMIN,
         is_primary=True,
     )
     db.add(new_row)
@@ -109,12 +102,13 @@ async def rotate_primary(db: AsyncSession = Depends(get_db)):
 
 @router.post("", response_model=ApiKeyWithPlaintext, status_code=201)
 async def create_secondary_key(body: ApiKeyCreate, db: AsyncSession = Depends(get_db)):
-    """Mint a named, non-primary API key for external use. Plaintext returned once."""
-    plaintext = _generate_plaintext()
+    """Mint a named read-only API key for external use. Plaintext returned once."""
+    plaintext = generate_api_key()
     row = ApiKey(
         name=body.name,
         key_hash=hash_key(plaintext),
         prefix=plaintext[:8],
+        scope=API_KEY_SCOPE_READ,
         is_primary=False,
     )
     db.add(row)

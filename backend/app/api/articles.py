@@ -5,7 +5,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
 
-from app.auth import require_api_key
+from app.auth import require_read_key
 from app.database import get_db
 from app.models import Article, EntityMention, EntityTerm
 from app.quality import entity_canonical_table
@@ -39,7 +39,7 @@ def _canonical_match_subquery(entity_text: str, entity_type: str | None):
     return q
 
 
-@router.get("", response_model=ArticleList)
+@router.get("", response_model=ArticleList, dependencies=[Depends(require_read_key)])
 async def list_articles(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
@@ -123,7 +123,7 @@ async def list_articles(
     return ArticleList(items=items, total=total, page=page, page_size=page_size)
 
 
-@router.get("/categories", response_model=list[str])
+@router.get("/categories", response_model=list[str], dependencies=[Depends(require_read_key)])
 async def list_categories(db: AsyncSession = Depends(get_db)):
     result = await db.execute(
         select(Article.normalized_category)
@@ -140,7 +140,7 @@ _ALLOWED_ENTITY_TYPES = ("PER", "ORG", "LOC")
 @router.get(
     "/entities/facets",
     response_model=EntityFacetList,
-    dependencies=[Depends(require_api_key)],
+    dependencies=[Depends(require_read_key)],
 )
 async def entity_facets(
     entity_type: str | None = None,

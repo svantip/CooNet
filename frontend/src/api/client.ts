@@ -11,9 +11,29 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error instanceof AxiosError && [401, 403].includes(error.response?.status ?? 0)) {
+      localStorage.removeItem(API_KEY_STORAGE);
+    }
+    return Promise.reject(error);
+  },
+);
+
 export const setApiKey = (k: string) => localStorage.setItem(API_KEY_STORAGE, k);
 export const getApiKey = () => localStorage.getItem(API_KEY_STORAGE);
 export const clearApiKey = () => localStorage.removeItem(API_KEY_STORAGE);
+
+export const login = (password: string) =>
+  api
+    .post<{ api_key: string; key: ApiKey }>("/auth/login", { password })
+    .then((r) => {
+      setApiKey(r.data.api_key);
+      return r.data.key;
+    });
+
+export const logout = () => api.post("/auth/logout").finally(clearApiKey);
 
 /**
  * Extracts a human-readable message from an error, preferring the server's
@@ -34,6 +54,7 @@ export interface ApiKey {
   id: number;
   name: string;
   prefix: string;
+  scope: "admin" | "read";
   is_primary: boolean;
   created_at: string;
   last_used_at: string | null;

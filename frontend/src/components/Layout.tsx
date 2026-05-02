@@ -24,6 +24,8 @@ import ArticleIcon from "@mui/icons-material/Article";
 import HistoryIcon from "@mui/icons-material/History";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import SettingsIcon from "@mui/icons-material/Settings";
+import KeyIcon from "@mui/icons-material/Key";
+import LogoutIcon from "@mui/icons-material/Logout";
 import CableIcon from "@mui/icons-material/Cable";
 import BubbleChartIcon from "@mui/icons-material/BubbleChart";
 import FactCheckOutlinedIcon from "@mui/icons-material/FactCheckOutlined";
@@ -31,6 +33,7 @@ import FilterAltOutlinedIcon from "@mui/icons-material/FilterAltOutlined";
 import DarkModeIcon from "@mui/icons-material/DarkMode";
 import LightModeIcon from "@mui/icons-material/LightMode";
 import CooNetLogo from "./CooNetLogo";
+import { useAuth } from "../auth/AuthContext";
 import { useThemeMode } from "../theme/ThemeContext";
 
 const DRAWER_WIDTH = 260;
@@ -49,6 +52,7 @@ const NAV_ITEMS_TOP = [
 
 const NAV_ITEMS_BOTTOM = [
   { label: "MCP Connect", path: "/mcp-connect", icon: <CableIcon /> },
+  { label: "API Keys", path: "/api-keys", icon: <KeyIcon /> },
   { label: "Settings", path: "/settings", icon: <SettingsIcon /> },
 ];
 
@@ -58,6 +62,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { mode, toggleTheme } = useThemeMode();
+  const { logout } = useAuth();
   const theme = useTheme();
   const isDark = mode === "dark";
 
@@ -283,6 +288,20 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               ) : (
                 <DarkModeIcon sx={{ color: "text.secondary", fontSize: 20 }} />
               )}
+            </IconButton>
+          </Tooltip>
+          <Tooltip title="Sign out">
+            <IconButton
+              onClick={() => logout()}
+              sx={{
+                color: "text.secondary",
+                "&:hover": {
+                  bgcolor: alpha(theme.palette.error.main, 0.08),
+                  color: "error.main",
+                },
+              }}
+            >
+              <LogoutIcon />
             </IconButton>
           </Tooltip>
         </Toolbar>

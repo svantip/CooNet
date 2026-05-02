@@ -23,9 +23,7 @@ import FactCheckOutlinedIcon from "@mui/icons-material/FactCheckOutlined";
 import SaveIcon from "@mui/icons-material/Save";
 import SendIcon from "@mui/icons-material/Send";
 import { useThemeMode } from "../theme/ThemeContext";
-import ApiKeyCard from "../components/ApiKeyCard";
 import {
-  getApiKey,
   getSettings,
   updateSettings,
   testDiscord,
@@ -78,7 +76,6 @@ export default function SettingsPage() {
   const [form, setForm] = useState<AppSettings | null>(null);
   const [intervalHours, setIntervalHours] = useState(1);
   const [intervalMinutes, setIntervalMinutes] = useState(0);
-  const [keyVerified, setKeyVerified] = useState<boolean>(!!getApiKey());
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [testingDiscord, setTestingDiscord] = useState(false);
@@ -93,7 +90,6 @@ export default function SettingsPage() {
   const theme = useTheme();
 
   useEffect(() => {
-    if (!keyVerified) return;
     setLoading(true);
     getSettings()
       .then((s) => {
@@ -109,7 +105,7 @@ export default function SettingsPage() {
         setToast({ msg: "Failed to load settings", severity: "error" }),
       )
       .finally(() => setLoading(false));
-  }, [keyVerified]);
+  }, []);
 
   const handleChange =
     (key: keyof AppSettings) => (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -221,34 +217,30 @@ export default function SettingsPage() {
             Configure scraping, notifications, and appearance
           </Typography>
         </Box>
-        {keyVerified && (
-          <Button
-            variant="contained"
-            startIcon={
-              saving ? (
-                <CircularProgress size={18} color="inherit" />
-              ) : (
-                <SaveIcon />
-              )
-            }
-            onClick={handleSave}
-            disabled={saving || !form}
-            sx={{ borderRadius: 3, textTransform: "none", px: 3 }}
-          >
-            {saving ? "Saving…" : "Save Changes"}
-          </Button>
-        )}
+        <Button
+          variant="contained"
+          startIcon={
+            saving ? (
+              <CircularProgress size={18} color="inherit" />
+            ) : (
+              <SaveIcon />
+            )
+          }
+          onClick={handleSave}
+          disabled={saving || !form}
+          sx={{ borderRadius: 3, textTransform: "none", px: 3 }}
+        >
+          {saving ? "Saving…" : "Save Changes"}
+        </Button>
       </Box>
 
-      <ApiKeyCard onVerified={() => setKeyVerified(true)} />
-
-      {keyVerified && loading && (
+      {loading && (
         <Box sx={{ display: "flex", justifyContent: "center", mt: 4 }}>
           <CircularProgress />
         </Box>
       )}
 
-      {keyVerified && !loading && (<>
+      {!loading && (<>
 
       {/* Appearance */}
       <Card sx={{ mb: 3 }}>

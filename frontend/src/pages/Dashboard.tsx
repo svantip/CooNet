@@ -198,7 +198,7 @@ export default function Dashboard() {
     try {
       const [h, runs, t] = await Promise.all([
         getHealth(),
-        getRuns(1, 1),
+        getRuns(1, 1).catch(() => ({ items: [], total: 0, page: 1, page_size: 1 })),
         getTrendingEntities().catch(() => [] as TrendingEntity[]),
       ]);
       setHealth(h);

@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     entity_min_articles: int = 2
 
     admin_api_key: str = ""
+    admin_password: str = ""
 
     @field_validator("secret_key")
     @classmethod

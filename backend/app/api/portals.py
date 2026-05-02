@@ -5,7 +5,7 @@ from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.auth import require_api_key
+from app.auth import require_admin_key, require_read_key
 from app.database import get_db
 from app.models import Article, Portal
 from app.schemas import PortalCreate, PortalOut, PortalToggle
@@ -14,7 +14,7 @@ from app.scraper.feed_discovery import discover_all
 router = APIRouter()
 
 
-@router.get("", response_model=list[PortalOut])
+@router.get("", response_model=list[PortalOut], dependencies=[Depends(require_read_key)])
 async def list_portals(db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(Portal).order_by(Portal.name))
     return result.scalars().all()
@@ -24,7 +24,7 @@ async def list_portals(db: AsyncSession = Depends(get_db)):
     "",
     response_model=PortalOut,
     status_code=201,
-    dependencies=[Depends(require_api_key)],
+    dependencies=[Depends(require_admin_key)],
 )
 async def add_portal(body: PortalCreate, db: AsyncSession = Depends(get_db)):
     parsed = urlparse(body.url)
@@ -61,7 +61,7 @@ async def add_portal(body: PortalCreate, db: AsyncSession = Depends(get_db)):
 @router.patch(
     "/{portal_id}",
     response_model=PortalOut,
-    dependencies=[Depends(require_api_key)],
+    dependencies=[Depends(require_admin_key)],
 )
 async def update_portal(
     portal_id: int,
@@ -82,7 +82,7 @@ async def update_portal(
 @router.delete(
     "/{portal_id}",
     status_code=204,
-    dependencies=[Depends(require_api_key)],
+    dependencies=[Depends(require_admin_key)],
 )
 async def delete_portal(portal_id: int, db: AsyncSession = Depends(get_db)):
     result = await db.execute(
