@@ -5,19 +5,11 @@ from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
 from sqlalchemy import func, select
 
-from app.auth import (
-    API_KEY_SCOPE_ADMIN,
-    API_KEY_SCOPE_READ,
-    extract_key,
-    get_api_key_by_plaintext,
-    hash_key,
-    require_admin_key,
-)
+from app.auth import API_KEY_SCOPE_ADMIN, hash_key, require_admin_key
 from app.config import settings
 from app.database import async_session
 from app.models import ApiKey, Portal
@@ -40,7 +32,6 @@ from app.services.junk_pattern_suggestions import (
     KEY_COMPUTED_AT,
     trigger_recompute_background,
 )
-from coonet_mcp.server import create_server
 from seed import seed as seed_portals
 
 logger = logging.getLogger("coonet")
@@ -149,26 +140,6 @@ app.add_middleware(
     allow_headers=["Content-Type", "Authorization"],
 )
 
-
-@app.middleware("http")
-async def protect_mcp_mount(request: Request, call_next):
-    if not request.url.path.startswith("/mcp"):
-        return await call_next(request)
-
-    plaintext = extract_key(
-        request.headers.get("authorization"), request.headers.get("x-api-key")
-    )
-    if not plaintext:
-        return JSONResponse({"detail": "API key required"}, status_code=401)
-
-    async with async_session() as db:
-        row = await get_api_key_by_plaintext(db, plaintext)
-        if row is None or row.scope not in (API_KEY_SCOPE_ADMIN, API_KEY_SCOPE_READ):
-            return JSONResponse({"detail": "Invalid or revoked API key"}, status_code=403)
-    return await call_next(request)
-
-mcp = create_server(settings.database_url)
-app.mount("/mcp", mcp.sse_app())
 
 # Mixed routers — public GETs, per-endpoint Depends on writes / admin reads
 app.include_router(portals.router, prefix="/api/portals", tags=["portals"])

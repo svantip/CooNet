@@ -2,6 +2,11 @@ import axios, { AxiosError } from "axios";
 
 const API_BASE = "/api";
 const API_KEY_STORAGE = "coonet_api_key";
+// Header tag used to distinguish the session-validation call from regular
+// API requests. Only a 401/403 on a tagged request means the stored key is
+// actually invalid — for everything else, a permission error on one action
+// must not log the user out of the whole app.
+const AUTH_PROBE_HEADER = "X-Auth-Probe";
 
 const api = axios.create({ baseURL: API_BASE });
 
@@ -14,8 +19,12 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error instanceof AxiosError && [401, 403].includes(error.response?.status ?? 0)) {
-      localStorage.removeItem(API_KEY_STORAGE);
+    if (error instanceof AxiosError) {
+      const status = error.response?.status ?? 0;
+      const wasProbe = error.config?.headers?.[AUTH_PROBE_HEADER] === "1";
+      if (wasProbe && [401, 403].includes(status)) {
+        localStorage.removeItem(API_KEY_STORAGE);
+      }
     }
     return Promise.reject(error);
   },
@@ -65,7 +74,10 @@ export interface ApiKeyWithPlaintext extends ApiKey {
   key: string;
 }
 
-export const getMyKey = () => api.get<ApiKey>("/api-keys/me").then((r) => r.data);
+export const getMyKey = () =>
+  api
+    .get<ApiKey>("/api-keys/me", { headers: { [AUTH_PROBE_HEADER]: "1" } })
+    .then((r) => r.data);
 export const listApiKeys = () => api.get<ApiKey[]>("/api-keys").then((r) => r.data);
 export const rotatePrimaryKey = () =>
   api.post<ApiKeyWithPlaintext>("/api-keys/rotate-primary").then((r) => r.data);

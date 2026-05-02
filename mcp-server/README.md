@@ -12,6 +12,14 @@ pip install coonet-mcp
 
 All you need is a PostgreSQL connection string to a CooNet database.
 
+| Environment | `DATABASE_URL` |
+|---|---|
+| Local dev (backend via `docker compose up`) | `postgresql+asyncpg://coonet:coonet_dev@localhost:5432/coonet` |
+| Production over Tailscale | `postgresql+asyncpg://coonet:PASSWORD@100.65.11.47:5432/coonet` |
+| Production via DNS | `postgresql+asyncpg://coonet:PASSWORD@infocov-compute.uniri.hr:5432/coonet` |
+
+The CooNet backend's HTTP API and its API keys are unrelated to MCP. Postgres reachability (Tailscale in production) is the access boundary.
+
 ### Claude Code
 
 Place `.mcp.json` at your project root:

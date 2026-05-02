@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import API_KEY_SCOPE_ADMIN, generate_api_key, hash_key, require_admin_key
@@ -11,6 +12,8 @@ from app.database import get_db
 from app.models import ApiKey
 
 router = APIRouter()
+
+BROWSER_SESSION_KEY_NAME = "browser session"
 
 
 class LoginRequest(BaseModel):
@@ -49,9 +52,22 @@ async def login(body: LoginRequest, db: AsyncSession = Depends(get_db)):
             detail="Invalid password",
         )
 
+    # At most one active browser session at a time: revoke any prior
+    # unrevoked session keys before minting a new one. Otherwise the
+    # api_keys table accumulates a row per login.
+    await db.execute(
+        update(ApiKey)
+        .where(
+            ApiKey.name == BROWSER_SESSION_KEY_NAME,
+            ApiKey.is_primary.is_(False),
+            ApiKey.revoked_at.is_(None),
+        )
+        .values(revoked_at=datetime.now(timezone.utc))
+    )
+
     plaintext = generate_api_key()
     row = ApiKey(
-        name="browser session",
+        name=BROWSER_SESSION_KEY_NAME,
         key_hash=hash_key(plaintext),
         prefix=plaintext[:8],
         scope=API_KEY_SCOPE_ADMIN,

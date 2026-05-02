@@ -27,6 +27,7 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const theme = useTheme();
+  const isDark = theme.palette.mode === "dark";
 
   const from =
     (location.state as { from?: { pathname?: string } } | null)?.from?.pathname || "/";
@@ -48,37 +49,82 @@ export default function Login() {
     }
   };
 
+  const gradient = `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`;
+
   return (
     <Box
       sx={{
         minHeight: "100vh",
         display: "flex",
         alignItems: "center",
-        background:
-          theme.palette.mode === "dark"
-            ? "radial-gradient(circle at top left, #12324d, #080b12 55%)"
-            : "radial-gradient(circle at top left, #dbeafe, #f8fafc 55%)",
+        background: isDark
+          ? "radial-gradient(circle at top left, #12324d, #080b12 55%)"
+          : "radial-gradient(circle at top left, #dbeafe, #f8fafc 55%)",
       }}
     >
       <Container maxWidth="xs">
         <Card
           sx={{
+            position: "relative",
+            overflow: "hidden",
             borderRadius: 5,
             border: `1px solid ${alpha(theme.palette.primary.main, 0.18)}`,
             boxShadow: `0 24px 70px ${alpha(theme.palette.common.black, 0.22)}`,
+            "&::before": {
+              content: '""',
+              position: "absolute",
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 3,
+              background: gradient,
+            },
           }}
         >
           <CardContent sx={{ p: 4 }}>
             <Stack spacing={3} component="form" onSubmit={handleSubmit}>
-              <Stack spacing={1.5} alignItems="center">
-                <CooNetLogo sx={{ fontSize: 54 }} />
-                <Typography variant="h4" fontWeight={800}>
-                  CooNet Admin
-                </Typography>
-                <Typography variant="body2" color="text.secondary" textAlign="center">
-                  Enter the admin password to unlock the application.
-                </Typography>
+              <Stack direction="row" spacing={2} alignItems="center">
+                <CooNetLogo sx={{ fontSize: 48 }} />
+                <Box sx={{ flex: 1 }}>
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      fontWeight: 600,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.08em",
+                      color: "text.secondary",
+                      display: "block",
+                      lineHeight: 1.2,
+                    }}
+                  >
+                    Authentication
+                  </Typography>
+                  <Typography
+                    variant="h4"
+                    sx={{ fontWeight: 800, letterSpacing: "-0.02em" }}
+                  >
+                    CooNet
+                  </Typography>
+                </Box>
+                <Box
+                  sx={{
+                    display: "inline-flex",
+                    p: 1.25,
+                    borderRadius: 3,
+                    bgcolor: alpha(theme.palette.primary.main, isDark ? 0.1 : 0.06),
+                    border: `1px solid ${alpha(
+                      theme.palette.primary.main,
+                      isDark ? 0.15 : 0.08,
+                    )}`,
+                  }}
+                >
+                  <LockOutlinedIcon color="primary" />
+                </Box>
               </Stack>
+
+              <Typography variant="body2" color="text.secondary">
+                Enter the admin password to unlock the dashboard.
+              </Typography>
 
               {error && <Alert severity="error">{error}</Alert>}
 
@@ -96,7 +142,7 @@ export default function Login() {
                 variant="contained"
                 size="large"
                 disabled={busy || !password}
-                startIcon={busy ? <CircularProgress color="inherit" size={18} /> : <LockOutlinedIcon />}
+                startIcon={busy ? <CircularProgress color="inherit" size={18} /> : undefined}
                 sx={{ borderRadius: 3, textTransform: "none", py: 1.2 }}
               >
                 Sign in

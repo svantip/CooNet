@@ -1,4 +1,5 @@
 import { useEffect, useRef, useCallback } from "react";
+import { getApiKey } from "../api/client";
 
 export type SSEEventType =
   | "connected"
@@ -83,7 +84,16 @@ export function useSSE(handlers: Partial<Record<SSEEventType, EventHandler>>) {
       sourceRef.current.close();
     }
 
-    const es = new EventSource("/api/events");
+    // EventSource cannot send custom headers, so the API key travels as a
+    // query param. Defer connecting until a key is present (the dashboard is
+    // behind RequireAuth, but useSSE may mount before the key is set).
+    const key = getApiKey();
+    if (!key) {
+      retryRef.current = setTimeout(connect, 1000);
+      return;
+    }
+
+    const es = new EventSource(`/api/events?key=${encodeURIComponent(key)}`);
     sourceRef.current = es;
 
     const eventTypes: SSEEventType[] = [

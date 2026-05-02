@@ -12,7 +12,7 @@ import logging
 import secrets
 from datetime import datetime, timezone
 
-from fastapi import Depends, Header, HTTPException, status
+from fastapi import Depends, Header, HTTPException, Request, status
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -76,11 +76,17 @@ async def _bump_last_used(key_id: int) -> None:
 
 
 async def require_api_key(
+    request: Request,
     authorization: str | None = Header(default=None),
     x_api_key: str | None = Header(default=None, alias="X-API-Key"),
     db: AsyncSession = Depends(get_db),
 ) -> ApiKey:
     plaintext = _extract_key(authorization, x_api_key)
+    # SSE / EventSource fallback: the browser EventSource API cannot attach
+    # custom headers, so SSE endpoints accept the key as a `?key=` query
+    # parameter. Header forms still take precedence for everything else.
+    if not plaintext:
+        plaintext = request.query_params.get("key")
     if not plaintext:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

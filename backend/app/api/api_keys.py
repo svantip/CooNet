@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.auth import BROWSER_SESSION_KEY_NAME
 from app.auth import API_KEY_SCOPE_ADMIN, API_KEY_SCOPE_READ, generate_api_key, hash_key, require_admin_key
 from app.database import get_db
 from app.models import ApiKey
@@ -60,10 +61,18 @@ async def whoami(caller: ApiKey = Depends(require_admin_key)):
 
 @router.get("", response_model=list[ApiKeyOut])
 async def list_keys(db: AsyncSession = Depends(get_db)):
-    """List all non-revoked API keys (no plaintext, no hash)."""
+    """List all manageable, non-revoked API keys.
+
+    Browser-session keys are an internal artifact of the password-login
+    flow and are not user-managed credentials, so they are filtered out.
+    The currently-authenticated session is still discoverable via /me.
+    """
     rows = await db.execute(
         select(ApiKey)
-        .where(ApiKey.revoked_at.is_(None))
+        .where(
+            ApiKey.revoked_at.is_(None),
+            ~((ApiKey.name == BROWSER_SESSION_KEY_NAME) & (ApiKey.is_primary.is_(False))),
+        )
         .order_by(ApiKey.is_primary.desc(), ApiKey.created_at.desc())
     )
     return list(rows.scalars().all())
@@ -121,7 +130,11 @@ async def create_secondary_key(body: ApiKeyCreate, db: AsyncSession = Depends(ge
 
 
 @router.delete("/{key_id}", status_code=204)
-async def revoke_key(key_id: int, db: AsyncSession = Depends(get_db)):
+async def revoke_key(
+    key_id: int,
+    caller: ApiKey = Depends(require_admin_key),
+    db: AsyncSession = Depends(get_db),
+):
     row = await db.get(ApiKey, key_id)
     if row is None or row.revoked_at is not None:
         raise HTTPException(404, "API key not found")
@@ -130,6 +143,12 @@ async def revoke_key(key_id: int, db: AsyncSession = Depends(get_db)):
             400,
             "Cannot revoke the primary key directly — use rotate-primary instead, "
             "which atomically replaces it with a new one.",
+        )
+    if row.id == caller.id:
+        raise HTTPException(
+            400,
+            "Cannot revoke the key you are currently authenticated with — "
+            "sign out instead.",
         )
     row.revoked_at = datetime.now(timezone.utc)
     await db.commit()

@@ -9,10 +9,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     rm -rf /var/lib/apt/lists/*
 
 COPY backend/requirements.txt .
-COPY mcp-server/ /tmp/mcp-server
-RUN pip install --no-cache-dir /tmp/mcp-server -r requirements.txt && \
-    python -m spacy download hr_core_news_lg && \
-    rm -rf /tmp/mcp-server
+RUN pip install --no-cache-dir -r requirements.txt && \
+    python -m spacy download hr_core_news_lg
 
 COPY --chown=appuser:appuser backend/ .
 
