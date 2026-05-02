@@ -44,6 +44,7 @@ services:
     environment:
       DATABASE_URL: ${DATABASE_URL}
       SECRET_KEY: ${SECRET_KEY}
+      ADMIN_API_KEY: ${ADMIN_API_KEY}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:9080}
       SCRAPE_CRON_HOUR: ${SCRAPE_CRON_HOUR:-*/1}
       SCRAPE_CRON_MINUTE: ${SCRAPE_CRON_MINUTE:-0}
