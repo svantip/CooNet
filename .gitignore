@@ -11,7 +11,5 @@ articles.json
 articles.json.bak
 portals.json.bak
 scraper.py.bak
-package-lock.json
 
 CODE_REVIEW.md
-DEPLOYMENT.md

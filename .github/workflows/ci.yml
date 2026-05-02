@@ -27,6 +27,11 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Run tests
+        env:
+          # Tests use SQLite via conftest.py; these env vars only need to
+          # satisfy the pydantic-settings validators at module-import time.
+          DATABASE_URL: postgresql+asyncpg://ci:ci@localhost:5432/ci
+          SECRET_KEY: ci-only-not-a-real-secret-1234567890
         run: python -m pytest tests/ -v
 
   frontend-typecheck:
