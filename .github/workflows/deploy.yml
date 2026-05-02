@@ -69,12 +69,9 @@ jobs:
 
       - name: Deploy via Tailscale SSH
         run: |
-          tailscale ssh \
-            -o StrictHostKeyChecking=accept-new \
-            svantipuric@coonet-server \
-            'bash -ec "
-              cd ~/coonet
-              docker compose -f docker-compose.prod.yml pull
-              docker compose -f docker-compose.prod.yml up -d --remove-orphans
-              docker image prune -f
-            "'
+          tailscale ssh svantipuric@coonet-server bash -ec '
+            cd ~/coonet
+            docker compose -f docker-compose.prod.yml pull
+            docker compose -f docker-compose.prod.yml up -d --remove-orphans
+            docker image prune -f
+          '
