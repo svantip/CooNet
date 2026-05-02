@@ -60,12 +60,18 @@ jobs:
     if: github.ref == 'refs/heads/main'
 
     steps:
+      - uses: actions/checkout@v4
+
       - name: Connect to tailnet
         uses: tailscale/github-action@v3
         with:
           authkey: ${{ secrets.TS_AUTHKEY_CI }}
           tags: tag:ci
           hostname: coonet-ci-runner
+
+      - name: Sync production compose file
+        run: |
+          tailscale ssh svantipuric@100.65.11.47 'mkdir -p ~/coonet && cat > ~/coonet/docker-compose.prod.yml' < docker-compose.prod.yml
 
       - name: Deploy via Tailscale SSH
         run: |
