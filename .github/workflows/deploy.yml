@@ -47,7 +47,12 @@ jobs:
             ${{ env.FRONTEND_IMAGE }}:latest
             ${{ env.FRONTEND_IMAGE }}:${{ github.sha }}
 
-  # ── Deploy to server via SSH ────────────────────────────────────────
+  # ── Deploy to server over Tailscale ─────────────────────────────────
+  # uniri's perimeter firewall blocks inbound SSH from the public
+  # internet, so we can't reach infocov-compute from a Microsoft-hosted
+  # runner directly.  Instead, the runner joins our tailnet (outbound
+  # connections only) as an ephemeral tag:ci node and SSHes to the
+  # tag:server device over the overlay using Tailscale's built-in SSH.
   deploy:
     name: Deploy to Server
     needs: build
@@ -55,15 +60,21 @@ jobs:
     if: github.ref == 'refs/heads/main'
 
     steps:
-      - name: Deploy via SSH
-        uses: appleboy/ssh-action@v1
+      - name: Connect to tailnet
+        uses: tailscale/github-action@v3
         with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          passphrase: ${{ secrets.SSH_PASSPHRASE }}
-          script: |
-            cd ~/coonet
-            docker compose -f docker-compose.prod.yml pull
-            docker compose -f docker-compose.prod.yml up -d --remove-orphans
-            docker image prune -f
+          authkey: ${{ secrets.TS_AUTHKEY_CI }}
+          tags: tag:ci
+          hostname: coonet-ci-runner
+
+      - name: Deploy via Tailscale SSH
+        run: |
+          tailscale ssh \
+            -o StrictHostKeyChecking=accept-new \
+            svantipuric@coonet-server \
+            'bash -ec "
+              cd ~/coonet
+              docker compose -f docker-compose.prod.yml pull
+              docker compose -f docker-compose.prod.yml up -d --remove-orphans
+              docker image prune -f
+            "'
