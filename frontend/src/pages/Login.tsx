@@ -1,4 +1,4 @@
-import { FormEvent, useState } from "react";
+import { useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import {
   Alert,
@@ -11,10 +11,8 @@ import {
   Stack,
   TextField,
   Typography,
-  alpha,
   useTheme,
 } from "@mui/material";
-import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import CooNetLogo from "../components/CooNetLogo";
 import { getErrorMessage } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
@@ -34,8 +32,7 @@ export default function Login() {
 
   if (key) return <Navigate to={from} replace />;
 
-  const handleSubmit = async (event: FormEvent) => {
-    event.preventDefault();
+  const handleSubmit = async () => {
     if (!password) return;
     setBusy(true);
     setError("");
@@ -49,8 +46,6 @@ export default function Login() {
     }
   };
 
-  const gradient = `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`;
-
   return (
     <Box
       sx={{
@@ -63,68 +58,26 @@ export default function Login() {
       }}
     >
       <Container maxWidth="xs">
-        <Card
-          sx={{
-            position: "relative",
-            overflow: "hidden",
-            borderRadius: 5,
-            border: `1px solid ${alpha(theme.palette.primary.main, 0.18)}`,
-            boxShadow: `0 24px 70px ${alpha(theme.palette.common.black, 0.22)}`,
-            "&::before": {
-              content: '""',
-              position: "absolute",
-              top: 0,
-              left: 0,
-              right: 0,
-              height: 3,
-              background: gradient,
-            },
-          }}
-        >
+        <Card className="animate-in stagger-1">
           <CardContent sx={{ p: 4 }}>
-            <Stack spacing={3} component="form" onSubmit={handleSubmit}>
-              <Stack direction="row" spacing={2} alignItems="center">
+            <Stack
+              spacing={3}
+              component="form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleSubmit();
+              }}
+              alignItems="stretch"
+            >
+              <Stack spacing={1.5} alignItems="center">
                 <CooNetLogo sx={{ fontSize: 48 }} />
-                <Box sx={{ flex: 1 }}>
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      fontWeight: 600,
-                      textTransform: "uppercase",
-                      letterSpacing: "0.08em",
-                      color: "text.secondary",
-                      display: "block",
-                      lineHeight: 1.2,
-                    }}
-                  >
-                    Authentication
+                <Box sx={{ textAlign: "center" }}>
+                  <Typography variant="h4">CooNet</Typography>
+                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                    Sign in to access the dashboard
                   </Typography>
-                  <Typography
-                    variant="h4"
-                    sx={{ fontWeight: 800, letterSpacing: "-0.02em" }}
-                  >
-                    CooNet
-                  </Typography>
-                </Box>
-                <Box
-                  sx={{
-                    display: "inline-flex",
-                    p: 1.25,
-                    borderRadius: 3,
-                    bgcolor: alpha(theme.palette.primary.main, isDark ? 0.1 : 0.06),
-                    border: `1px solid ${alpha(
-                      theme.palette.primary.main,
-                      isDark ? 0.15 : 0.08,
-                    )}`,
-                  }}
-                >
-                  <LockOutlinedIcon color="primary" />
                 </Box>
               </Stack>
-
-              <Typography variant="body2" color="text.secondary">
-                Enter the admin password to unlock the dashboard.
-              </Typography>
 
               {error && <Alert severity="error">{error}</Alert>}
 
@@ -143,9 +96,18 @@ export default function Login() {
                 size="large"
                 disabled={busy || !password}
                 startIcon={busy ? <CircularProgress color="inherit" size={18} /> : undefined}
-                sx={{ borderRadius: 3, textTransform: "none", py: 1.2 }}
+                sx={{
+                  borderRadius: 3,
+                  textTransform: "none",
+                  px: 3,
+                  py: 1.2,
+                  background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
+                  "&:hover": {
+                    background: `linear-gradient(135deg, ${theme.palette.primary.dark}, ${theme.palette.secondary.dark})`,
+                  },
+                }}
               >
-                Sign in
+                {busy ? "Signing in…" : "Sign in"}
               </Button>
             </Stack>
           </CardContent>
