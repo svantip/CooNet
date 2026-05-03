@@ -7,8 +7,8 @@ import {
   CardContent,
   Chip,
   CircularProgress,
-  Divider,
   FormControl,
+  IconButton,
   InputLabel,
   LinearProgress,
   MenuItem,
@@ -24,6 +24,7 @@ import {
   TableContainer,
   TableHead,
   TableRow,
+  Tooltip,
   Typography,
   alpha,
   useTheme,
@@ -32,6 +33,8 @@ import UploadFileIcon from "@mui/icons-material/UploadFile";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import CancelIcon from "@mui/icons-material/Cancel";
 import RestartAltIcon from "@mui/icons-material/RestartAlt";
+import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import CheckIcon from "@mui/icons-material/Check";
 import {
   type ImportJob,
   type ImportRowIssue,
@@ -47,8 +50,61 @@ import {
 
 const STEP_LABELS = ["Upload", "Review", "Import"] as const;
 
-const SAMPLE_NDJSON = `{"url": "https://example.hr/clanak-1", "title": "Naslov \\u010dlanka", "published": "2026-04-01T08:30:00+02:00", "category": "Politika", "content": "Tekst \\u010dlanka..."}
+const SAMPLE_NDJSON = `{"url": "https://example.hr/clanak-1", "title": "Naslov članka", "published": "2026-04-01T08:30:00+02:00", "category": "Politika", "content": "Tekst članka..."}
 {"url": "https://example.hr/clanak-2", "title": "Drugi naslov", "published": "2026-04-02T09:15:00+02:00", "category": "Sport", "content": "Tekst..."}`;
+
+const CANONICAL_CATEGORIES = [
+  "Politika",
+  "Svijet",
+  "Regija",
+  "Gospodarstvo",
+  "Sport",
+  "Kultura",
+  "Tehnologija",
+  "Zabava",
+  "Životni stil",
+  "Kronika",
+  "Vrijeme",
+  "Kolumne",
+  "Vijesti",
+];
+
+type SchemaField = {
+  name: string;
+  type: string;
+  required: boolean;
+  notes: string;
+};
+
+const SCHEMA_FIELDS: SchemaField[] = [
+  { name: "url", type: "string", required: true, notes: "Unique key, ≤ 1000 chars." },
+  { name: "title", type: "string", required: true, notes: "Article headline." },
+  {
+    name: "published",
+    type: "ISO-8601 string",
+    required: false,
+    notes: "e.g. 2026-04-01T08:30:00+02:00. Naive timestamps are treated as UTC.",
+  },
+  {
+    name: "content",
+    type: "string",
+    required: false,
+    notes: "Body text. NER is skipped if missing.",
+  },
+  {
+    name: "category",
+    type: "string",
+    required: false,
+    notes: "Free-form. Normalized to a canonical bucket on insert; unknown values become \"Ostalo\"; junk values (horoscope, promo, video-only) are dropped.",
+  },
+  { name: "summary", type: "string", required: false, notes: "Optional lede / dek." },
+  {
+    name: "raw_content",
+    type: "string",
+    required: false,
+    notes: "Pre-cleaning HTML/text, used by junk-pattern restore.",
+  },
+];
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -162,6 +218,7 @@ export default function ArticleImport() {
   const [starting, setStarting] = useState(false);
   const [job, setJob] = useState<ImportJob | null>(null);
   const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -208,6 +265,16 @@ export default function ArticleImport() {
     setFile(selected);
     setReport(null);
     setUploadProgress(0);
+  };
+
+  const handleCopySample = async () => {
+    try {
+      await navigator.clipboard.writeText(SAMPLE_NDJSON);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch {
+      setError("Could not copy to clipboard");
+    }
   };
 
   const handleValidate = async () => {
@@ -291,6 +358,136 @@ export default function ArticleImport() {
         <Card>
           <CardContent sx={{ p: 3 }}>
             <Stack spacing={3}>
+              {/* ── Schema reference (shown FIRST so importers know the format) ── */}
+              <Box>
+                <Typography variant="h6" sx={{ mb: 0.5 }}>
+                  File format
+                </Typography>
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{ mb: 2 }}
+                >
+                  One JSON object per line (NDJSON). Up to 200 000 rows;
+                  gzipped (.ndjson.gz) is also accepted. Duplicate URLs are
+                  skipped automatically.
+                </Typography>
+
+                <TableContainer component={Paper} variant="outlined">
+                  <Table size="small">
+                    <TableHead>
+                      <TableRow>
+                        <TableCell sx={{ fontWeight: 600 }}>Field</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Type</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Required</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Notes</TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {SCHEMA_FIELDS.map((field) => (
+                        <TableRow key={field.name}>
+                          <TableCell
+                            sx={{
+                              fontFamily:
+                                "'JetBrains Mono', 'Fira Code', monospace",
+                              fontSize: 13,
+                              fontWeight: 600,
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            {field.name}
+                          </TableCell>
+                          <TableCell sx={{ fontSize: 13, whiteSpace: "nowrap" }}>
+                            {field.type}
+                          </TableCell>
+                          <TableCell>
+                            {field.required ? (
+                              <Chip label="required" size="small" color="primary" />
+                            ) : (
+                              <Typography
+                                variant="caption"
+                                color="text.disabled"
+                              >
+                                optional
+                              </Typography>
+                            )}
+                          </TableCell>
+                          <TableCell sx={{ fontSize: 13 }}>
+                            {field.notes}
+                            {field.name === "category" && (
+                              <Box
+                                sx={{
+                                  mt: 1,
+                                  display: "flex",
+                                  flexWrap: "wrap",
+                                  gap: 0.5,
+                                }}
+                              >
+                                {CANONICAL_CATEGORIES.map((c) => (
+                                  <Chip
+                                    key={c}
+                                    label={c}
+                                    size="small"
+                                    variant="outlined"
+                                  />
+                                ))}
+                              </Box>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+
+                <Box sx={{ mt: 2, position: "relative" }}>
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    sx={{ display: "block", mb: 0.5 }}
+                  >
+                    Sample
+                  </Typography>
+                  <Box
+                    component="pre"
+                    sx={{
+                      p: 2,
+                      pr: 6,
+                      bgcolor: alpha(theme.palette.text.primary, 0.04),
+                      borderRadius: 2,
+                      overflowX: "auto",
+                      fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
+                      fontSize: 12,
+                      m: 0,
+                    }}
+                  >
+                    {SAMPLE_NDJSON}
+                  </Box>
+                  <Tooltip title={copied ? "Copied" : "Copy sample"}>
+                    <IconButton
+                      onClick={handleCopySample}
+                      size="small"
+                      sx={{
+                        position: "absolute",
+                        top: 24,
+                        right: 8,
+                        bgcolor: alpha(theme.palette.background.paper, 0.8),
+                        "&:hover": {
+                          bgcolor: theme.palette.background.paper,
+                        },
+                      }}
+                    >
+                      {copied ? (
+                        <CheckIcon fontSize="small" color="success" />
+                      ) : (
+                        <ContentCopyIcon fontSize="small" />
+                      )}
+                    </IconButton>
+                  </Tooltip>
+                </Box>
+              </Box>
+
+              {/* ── Portal + file picker ─────────────────────────────────── */}
               <FormControl fullWidth>
                 <InputLabel id="portal-select-label">Portal</InputLabel>
                 <Select
@@ -391,35 +588,6 @@ export default function ArticleImport() {
                 >
                   Validate file
                 </Button>
-              </Box>
-
-              <Divider />
-
-              <Box>
-                <Typography variant="subtitle2" sx={{ mb: 1 }}>
-                  Expected schema (one object per line)
-                </Typography>
-                <Box
-                  component="pre"
-                  sx={{
-                    p: 2,
-                    bgcolor: alpha(theme.palette.text.primary, 0.04),
-                    borderRadius: 2,
-                    overflowX: "auto",
-                    fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
-                    fontSize: 12,
-                    m: 0,
-                  }}
-                >
-                  {SAMPLE_NDJSON}
-                </Box>
-                <Typography variant="caption" color="text.secondary">
-                  <strong>url</strong> and <strong>title</strong> are required;{" "}
-                  <strong>published</strong> must be ISO-8601 if present;{" "}
-                  <strong>content</strong>, <strong>category</strong>,{" "}
-                  <strong>summary</strong> and <strong>raw_content</strong> are
-                  optional.
-                </Typography>
               </Box>
             </Stack>
           </CardContent>
