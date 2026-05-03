@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Index, Integer, String, Text, func, text
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -296,6 +296,50 @@ class ApiKey(Base):
             sqlite_where=text("is_primary = 1 AND revoked_at IS NULL"),
         ),
     )
+
+
+class ArticleImportJob(Base):
+    """Tracks the lifecycle of a bulk article import.
+
+    The uploaded NDJSON file is staged on disk under ``file_path`` and parsed
+    in batches by ``app.services.article_imports``.  Inserted articles are
+    indistinguishable from scraped ones; this row exists only to surface
+    progress and post-import diagnostics to the wizard UI.
+    """
+    __tablename__ = "article_import_jobs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    portal_id: Mapped[int] = mapped_column(
+        ForeignKey("portals.id", ondelete="CASCADE"), nullable=False
+    )
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, server_default="queued"
+    )
+    phase: Mapped[str | None] = mapped_column(String(20))
+    total_rows: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    processed: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    inserted: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    skipped_duplicates: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default="0"
+    )
+    error_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default="0"
+    )
+    new_entity_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default="0"
+    )
+    error_sample: Mapped[list[dict]] = mapped_column(
+        JSONB().with_variant(JSON, "sqlite"),
+        nullable=False,
+        default=list,
+    )
+    file_path: Mapped[str | None] = mapped_column(String(500))
+    error_message: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class JunkPatternSuggestionRow(Base):

@@ -19,6 +19,7 @@ from app.api import (
     auth as auth_api,
     curation_jobs as curation_jobs_api,
     entities,
+    imports as imports_api,
     junk_patterns as junk_patterns_api,
     portals,
     runs,
@@ -27,6 +28,7 @@ from app.api import (
 )
 from app.runtime_settings import get_setting
 from app.scraper.scheduler import start_scheduler, stop_scheduler
+from app.services.article_imports import mark_orphaned_imports_failed
 from app.services.curation_jobs import mark_orphaned_jobs_failed
 from app.services.junk_pattern_suggestions import (
     KEY_COMPUTED_AT,
@@ -44,6 +46,7 @@ async def lifespan(app: FastAPI):
     await _seed_portals()
     await _seed_primary_api_key()
     await mark_orphaned_jobs_failed()
+    await mark_orphaned_imports_failed()
     async with async_session() as db:
         await start_scheduler(db)
     await _maybe_seed_suggestions()
@@ -155,3 +158,4 @@ app.include_router(settings_api.router, prefix="/api/settings", tags=["settings"
 app.include_router(junk_patterns_api.router, prefix="/api/junk-patterns", tags=["junk-patterns"], dependencies=_admin_only)
 app.include_router(curation_jobs_api.router, prefix="/api/curation-jobs", tags=["curation-jobs"], dependencies=_admin_only)
 app.include_router(api_keys_api.router, prefix="/api/api-keys", tags=["api-keys"], dependencies=_admin_only)
+app.include_router(imports_api.router, prefix="/api/imports", tags=["imports"], dependencies=_admin_only)

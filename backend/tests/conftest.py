@@ -9,7 +9,7 @@ from app.models import (
     Base, Portal, Article, EntityTerm, EntityMention,
     ScrapeRun, ScrapeRunPortal, AppSetting,
     JunkPattern, JunkPatternVersion, CurationJob, CurationApplication,
-    ApiKey,
+    ApiKey, ArticleImportJob,
 )
 
 _TESTABLE_TABLES = [
@@ -25,6 +25,7 @@ _TESTABLE_TABLES = [
     CurationJob.__table__,
     CurationApplication.__table__,
     ApiKey.__table__,
+    ArticleImportJob.__table__,
 ]
 
 

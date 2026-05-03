@@ -694,3 +694,90 @@ export const refreshJunkPatternSuggestions = () =>
       "/junk-patterns/suggestions/refresh",
     )
     .then((r) => r.data);
+
+// ── Article imports ──────────────────────────────────
+
+export type ImportRowSeverity = "error" | "warning";
+
+export interface ImportRowIssue {
+  line_number: number;
+  severity: ImportRowSeverity;
+  reason: string;
+  url: string | null;
+}
+
+export interface ValidationReport {
+  file_token: string;
+  total_rows: number;
+  valid_rows: number;
+  duplicate_count: number;
+  error_count: number;
+  warning_count: number;
+  error_sample: ImportRowIssue[];
+}
+
+export type ImportJobStatus =
+  | "queued"
+  | "running"
+  | "succeeded"
+  | "failed"
+  | "cancelled";
+export type ImportJobPhase = "parsing" | "inserting" | "ner" | "finished";
+
+export interface ImportJob {
+  id: number;
+  portal_id: number;
+  status: ImportJobStatus;
+  phase: ImportJobPhase | null;
+  total_rows: number;
+  processed: number;
+  inserted: number;
+  skipped_duplicates: number;
+  error_count: number;
+  new_entity_count: number;
+  error_sample: ImportRowIssue[];
+  error_message: string | null;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+}
+
+export interface ImportJobList {
+  items: ImportJob[];
+  total: number;
+}
+
+export const validateImport = (
+  file: File,
+  portal_id: number,
+  onUploadProgress?: (loaded: number, total: number) => void,
+) => {
+  const form = new FormData();
+  form.append("file", file);
+  form.append("portal_id", String(portal_id));
+  return api
+    .post<ValidationReport>("/imports/validate", form, {
+      onUploadProgress: (event) => {
+        if (onUploadProgress && event.total) {
+          onUploadProgress(event.loaded, event.total);
+        }
+      },
+    })
+    .then((r) => r.data);
+};
+
+export const startImport = (file_token: string, portal_id: number) =>
+  api
+    .post<{ job_id: number }>("/imports", { file_token, portal_id })
+    .then((r) => r.data);
+
+export const getImportJob = (id: number) =>
+  api.get<ImportJob>(`/imports/${id}`).then((r) => r.data);
+
+export const listImportJobs = (offset = 0, limit = 20) =>
+  api
+    .get<ImportJobList>("/imports", { params: { offset, limit } })
+    .then((r) => r.data);
+
+export const cancelImportJob = (id: number) =>
+  api.post(`/imports/${id}/cancel`).then((r) => r.data);

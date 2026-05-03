@@ -15,6 +15,7 @@ import EntityCuration from "./pages/EntityCuration";
 import ArticleCuration from "./pages/ArticleCuration";
 import Login from "./pages/Login";
 import ApiKeys from "./pages/ApiKeys";
+import ArticleImport from "./pages/ArticleImport";
 import { AuthProvider, RequireAuth } from "./auth/AuthContext";
 
 export default function App() {
@@ -34,6 +35,7 @@ export default function App() {
                         <Route path="/" element={<Dashboard />} />
                         <Route path="/portals" element={<Portals />} />
                         <Route path="/articles" element={<Articles />} />
+                        <Route path="/import" element={<ArticleImport />} />
                         <Route path="/trends" element={<Trends />} />
                         <Route path="/entity-graph" element={<EntityGraph />} />
                         <Route path="/curation" element={<EntityCuration />} />

@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     admin_api_key: str = ""
     admin_password: str = ""
 
+    import_storage_dir: str = "/var/lib/coonet/imports"
+    import_max_rows: int = 200_000
+
     @field_validator("secret_key")
     @classmethod
     def _reject_placeholder_secret(cls, v: str) -> str:

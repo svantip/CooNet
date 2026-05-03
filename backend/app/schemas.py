@@ -266,3 +266,63 @@ class CurationApplicationOut(BaseModel):
 class CurationApplicationList(BaseModel):
     items: list[CurationApplicationOut]
     total: int
+
+
+# ── Article import schemas ─────────────────────────────
+
+ImportJobStatus = Literal["queued", "running", "succeeded", "failed", "cancelled"]
+ImportJobPhase = Literal["parsing", "inserting", "ner", "finished"]
+ImportRowSeverity = Literal["error", "warning"]
+
+
+class ImportRowIssue(BaseModel):
+    """A single row-level validation issue, surfaced in the wizard."""
+    line_number: int
+    severity: ImportRowSeverity
+    reason: str
+    url: str | None = None
+
+
+class ValidationReport(BaseModel):
+    """Pre-import validation summary returned by POST /api/imports/validate."""
+    file_token: str
+    total_rows: int
+    valid_rows: int
+    duplicate_count: int
+    error_count: int
+    warning_count: int
+    error_sample: list[ImportRowIssue]
+
+
+class ImportRequest(BaseModel):
+    file_token: str = Field(..., min_length=1, max_length=64)
+    portal_id: int
+
+
+class ImportJobAck(BaseModel):
+    job_id: int
+
+
+class ImportJobOut(BaseModel):
+    id: int
+    portal_id: int
+    status: ImportJobStatus
+    phase: ImportJobPhase | None
+    total_rows: int
+    processed: int
+    inserted: int
+    skipped_duplicates: int
+    error_count: int
+    new_entity_count: int
+    error_sample: list[ImportRowIssue]
+    error_message: str | None
+    created_at: datetime
+    started_at: datetime | None
+    finished_at: datetime | None
+
+    model_config = {"from_attributes": True}
+
+
+class ImportJobList(BaseModel):
+    items: list[ImportJobOut]
+    total: int
