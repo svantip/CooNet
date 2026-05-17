@@ -69,6 +69,14 @@ jobs:
           tags: tag:ci
           hostname: coonet-ci-runner
 
+      - name: Wait for Tailscale peer to be reachable
+        run: |
+          for i in $(seq 1 10); do
+            tailscale ping --c 1 100.65.11.47 && break
+            echo "Attempt $i failed, retrying in 15s..."
+            sleep 15
+          done
+
       - name: Sync production compose file
         run: |
           tailscale ssh svantipuric@100.65.11.47 'mkdir -p ~/coonet && cat > ~/coonet/docker-compose.prod.yml' < docker-compose.prod.yml
