@@ -38,6 +38,8 @@ services:
     image: ghcr.io/svantip/coonet-backend:latest
     container_name: coonet-backend
     restart: unless-stopped
+    labels:
+      - com.centurylinklabs.watchtower.scope=coonet
     depends_on:
       db:
         condition: service_healthy
@@ -67,6 +69,8 @@ services:
     image: ghcr.io/svantip/coonet-frontend:latest
     container_name: coonet-frontend
     restart: unless-stopped
+    labels:
+      - com.centurylinklabs.watchtower.scope=coonet
     depends_on:
       - backend
     ports:
@@ -77,6 +81,27 @@ services:
       resources:
         limits:
           memory: 128M
+
+  watchtower:
+    image: containrrr/watchtower
+    container_name: coonet-watchtower
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /root/.docker/config.json:/config.json:ro
+    environment:
+      WATCHTOWER_POLL_INTERVAL: 30
+      WATCHTOWER_CLEANUP: "true"
+      WATCHTOWER_INCLUDE_STOPPED: "false"
+      WATCHTOWER_SCOPE: coonet
+    labels:
+      - com.centurylinklabs.watchtower.scope=coonet
+    networks:
+      - coonet-net
+    deploy:
+      resources:
+        limits:
+          memory: 64M
 
 volumes:
   pgdata:

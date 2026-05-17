@@ -47,12 +47,10 @@ jobs:
             ${{ env.FRONTEND_IMAGE }}:latest
             ${{ env.FRONTEND_IMAGE }}:${{ github.sha }}
 
-  # ── Deploy to server over Tailscale ─────────────────────────────────
-  # uniri's perimeter firewall blocks inbound SSH from the public
-  # internet, so we can't reach infocov-compute from a Microsoft-hosted
-  # runner directly.  Instead, the runner joins our tailnet (outbound
-  # connections only) as an ephemeral tag:ci node and SSHes to the
-  # tag:server device over the overlay using Tailscale's built-in SSH.
+  # ── Deploy to server ─────────────────────────────────────────────────
+  # Watchtower runs on the server and polls GHCR every 30s.
+  # Pushing :latest above is sufficient to trigger a rolling update —
+  # no SSH into the server required.
   deploy:
     name: Deploy to Server
     needs: build
@@ -60,33 +58,5 @@ jobs:
     if: github.ref == 'refs/heads/main'
 
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Connect to tailnet
-        uses: tailscale/github-action@v3
-        with:
-          authkey: ${{ secrets.TS_AUTHKEY_CI }}
-          tags: tag:ci
-          hostname: coonet-ci-runner
-
-      - name: Wait for Tailscale peer to be reachable
-        run: |
-          for i in $(seq 1 10); do
-            tailscale ping --c 1 100.65.11.47 && break
-            echo "Attempt $i failed, retrying in 15s..."
-            sleep 15
-          done
-
-      - name: Sync production compose file
-        run: |
-          tailscale ssh svantipuric@100.65.11.47 'mkdir -p ~/coonet && cat > ~/coonet/docker-compose.prod.yml' < docker-compose.prod.yml
-
-      - name: Deploy via Tailscale SSH
-        run: |
-          tailscale ssh svantipuric@100.65.11.47 bash -s << 'EOF'
-            set -e
-            cd ~/coonet
-            docker compose -f docker-compose.prod.yml pull
-            docker compose -f docker-compose.prod.yml up -d --remove-orphans
-            docker image prune -f
-          EOF
+      - name: Images pushed — Watchtower will pick up :latest within 30s
+        run: echo "Deploy triggered via GHCR push. Watchtower handles the rest."
