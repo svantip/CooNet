@@ -167,11 +167,12 @@ def _parse_feed_xml(content: bytes, since: datetime | None = None) -> list[dict]
 
 async def fetch_articles_from_feed(
     feed_url: str, since: datetime | None = None
-) -> list[dict]:
+) -> list[dict] | None:
+    """Fetch and parse an RSS/Atom feed. Returns None on connection failure, [] for zero articles."""
     try:
         resp = await _client.get(feed_url)
         resp.raise_for_status()
     except Exception:
-        return []
+        return None
 
     return _parse_feed_xml(resp.content, since=since)

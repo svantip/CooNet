@@ -281,7 +281,7 @@ def _patch_worker_network(monkeypatch, fetch_side_effect=None):
         }
     ]
 
-    async def mock_verify_feed(url):
+    async def mock_is_network_available(timeout=3.0):
         return True
 
     async def mock_fetch_articles(url, since=None):
@@ -298,7 +298,7 @@ def _patch_worker_network(monkeypatch, fetch_side_effect=None):
     async def mock_process_ner(db, article):
         pass
 
-    monkeypatch.setattr("app.scraper.worker.verify_feed", mock_verify_feed)
+    monkeypatch.setattr("app.scraper.worker._is_network_available", mock_is_network_available)
     monkeypatch.setattr("app.scraper.worker.fetch_articles_from_feed", mock_fetch_articles)
     monkeypatch.setattr(
         "app.scraper.worker.fetch_articles_content_with_raw",
@@ -342,7 +342,7 @@ class TestRunScrapeShould:
 
         async def failing_fetch(url, since=None):
             if "bad" in url:
-                raise ConnectionError("Feed down")
+                return None  # simulate connection failure
             return [
                 {
                     "title": "Good Article",

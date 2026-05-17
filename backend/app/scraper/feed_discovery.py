@@ -1,7 +1,12 @@
+import asyncio
+import html
+import logging
 import re
 from urllib.parse import urljoin, urlparse
 
 import httpx
+
+logger = logging.getLogger(__name__)
 
 COMMON_FEED_PATHS = [
     "/rss", "/feed", "/rss.xml", "/feed.xml", "/feeds/rss",
@@ -27,13 +32,26 @@ def _is_valid_news_sitemap(text: str) -> bool:
     return "<urlset" in snippet and "news" in snippet.lower()
 
 
+async def _is_network_available(timeout: float = 3.0) -> bool:
+    """TCP probe to 1.1.1.1:80 — no DNS needed. Returns False if network is down."""
+    try:
+        _, writer = await asyncio.wait_for(
+            asyncio.open_connection("1.1.1.1", 80), timeout=timeout
+        )
+        writer.close()
+        await writer.wait_closed()
+        return True
+    except Exception:
+        return False
+
+
 async def _try_feed_url(url: str) -> str | None:
     try:
         resp = await _client.get(url)
         if resp.status_code == 200 and _is_valid_rss(resp.text):
             return url
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("Feed check failed for %s: %s", url, exc)
     return None
 
 
@@ -43,8 +61,8 @@ async def _try_sitemap_url(url: str) -> str | None:
         resp = await _client.get(url)
         if resp.status_code == 200 and _is_valid_news_sitemap(resp.text):
             return url
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("Sitemap check failed for %s: %s", url, exc)
     return None
 
 
@@ -118,11 +136,11 @@ async def discover_feed_from_html(base_url: str) -> str | None:
         ):
             href_match = re.search(r'href=["\']([^"\']+)["\']', match.group(0))
             if href_match:
-                feed_url = urljoin(base_url, href_match.group(1))
+                feed_url = urljoin(base_url, html.unescape(href_match.group(1)))
                 if await _try_feed_url(feed_url):
                     return feed_url
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("HTML feed discovery failed for %s: %s", base_url, exc)
     return None
 
 

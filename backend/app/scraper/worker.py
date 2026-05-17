@@ -13,10 +13,10 @@ from app.category_normalizer import normalize_category
 from app.events import event_bus
 from app.models import Article, JunkPattern, Portal, ScrapeRun, ScrapeRunPortal
 from app.scraper.content_fetcher import fetch_articles_content_with_raw, set_extra_patterns
-from app.scraper.feed_discovery import discover_feed, discover_sitemap, verify_feed
+from app.scraper.feed_discovery import _is_network_available, discover_feed, discover_sitemap
 from app.scraper.ner_pipeline import process_article_ner
 from app.scraper.rss_parser import fetch_articles_from_feed
-from app.scraper.sitemap_parser import fetch_articles_from_sitemap, verify_sitemap
+from app.scraper.sitemap_parser import fetch_articles_from_sitemap
 
 logger = logging.getLogger("scraper.worker")
 
@@ -67,45 +67,44 @@ def _create_portal_logger(portal_name: str) -> tuple[logging.Logger, io.StringIO
 # ── Helper: feed health check + re-discovery ──────────────────────────
 
 
-async def _ensure_healthy_source(
+def _pick_source(portal: Portal) -> tuple[str, str]:
+    """Return the stored (url, source_type) without any HTTP round-trip.
+
+    Prefers sitemap when available. Raises _PortalFeedUnavailable if neither
+    is configured — this should not happen for active portals.
+    """
+    if portal.sitemap_url:
+        return portal.sitemap_url, "sitemap"
+    if portal.feed_url:
+        return portal.feed_url, "rss"
+    raise _PortalFeedUnavailable("No feed source configured for this portal")
+
+
+async def _rediscover_source(
     portal: Portal,
     portal_logger: logging.Logger,
 ) -> tuple[str, str]:
-    """Verify the portal's feed source; re-discover if stale.
+    """Re-discover feed/sitemap URLs when a fetch failure confirms the stored URL is stale.
 
-    Returns (url, source_type) where source_type is 'sitemap' or 'rss'.
-    Prefers sitemap when available.
-    Raises _PortalFeedUnavailable if no source can be reached.
+    Only called after a fetch failure AND a positive network check, so we know
+    the problem is a dead URL rather than a transient network issue.
+    Raises _PortalFeedUnavailable if re-discovery also fails.
     """
-    # Try sitemap first
-    if portal.sitemap_url:
-        if await verify_sitemap(portal.sitemap_url):
-            return portal.sitemap_url, "sitemap"
-        portal_logger.warning("Sitemap URL not responding, trying RSS fallback...")
-
-    # Try RSS
-    if portal.feed_url:
-        if await verify_feed(portal.feed_url):
-            return portal.feed_url, "rss"
-        portal_logger.warning("Feed URL not responding, re-discovering...")
-
-    # Re-discover sitemap
     new_sitemap, method = await discover_sitemap(portal.base_url)
     if new_sitemap:
         portal.sitemap_url = new_sitemap
         portal.feed_type = "sitemap"
-        portal_logger.info(f"New sitemap URL: {new_sitemap} (via {method})")
+        portal_logger.info(f"Re-discovered sitemap: {new_sitemap} (via {method})")
         return new_sitemap, "sitemap"
 
-    # Re-discover RSS
     new_feed, method = await discover_feed(portal.base_url)
     if new_feed:
         portal.feed_url = new_feed
         portal.feed_type = "rss"
-        portal_logger.info(f"New feed URL: {new_feed} (via {method})")
+        portal_logger.info(f"Re-discovered feed: {new_feed} (via {method})")
         return new_feed, "rss"
 
-    raise _PortalFeedUnavailable("No feed source available and re-discovery failed")
+    raise _PortalFeedUnavailable("Re-discovery failed — no feed source found")
 
 
 # ── Helper: deduplicate articles against DB ───────────────────────────
@@ -199,20 +198,34 @@ async def _scrape_portal(
     rp = ScrapeRunPortal(run_id=run.id, portal_id=portal.id)
 
     try:
-        source_url, source_type = await _ensure_healthy_source(portal, portal_logger)
+        source_url, source_type = _pick_source(portal)
 
         since = None
         if not fetch_all and portal.last_scraped:
             since = portal.last_scraped
         portal_logger.info(f"Fetching articles via {source_type}{f' since {since}' if since else ' (all)'}")
 
-        # Fetch & parse from the appropriate source
+        # Fetch directly — no separate verify round-trip
         if source_type == "sitemap":
             feed_articles = await fetch_articles_from_sitemap(source_url, since=since)
         else:
             feed_articles = await fetch_articles_from_feed(source_url, since=since)
 
-        # Update feed_type if it changed
+        # None means connection failure (not just zero new articles)
+        if feed_articles is None:
+            portal_logger.warning("Fetch failed for stored URL, checking network...")
+            if not await _is_network_available():
+                raise _PortalFeedUnavailable("Network unavailable")
+            portal_logger.warning("Network OK — stored URL is stale, re-discovering...")
+            source_url, source_type = await _rediscover_source(portal, portal_logger)
+            if source_type == "sitemap":
+                feed_articles = await fetch_articles_from_sitemap(source_url, since=since)
+            else:
+                feed_articles = await fetch_articles_from_feed(source_url, since=since)
+            if feed_articles is None:
+                raise _PortalFeedUnavailable("Fetch failed after re-discovery")
+
+        # Update feed_type if it changed during re-discovery
         if portal.feed_type != source_type:
             portal.feed_type = source_type
 
@@ -309,6 +322,22 @@ async def run_scrape(
     set_extra_patterns([(r.pattern, r.action_type) for r in junk_result])
 
     portals = await _get_active_portals(db, portal_name)
+
+    # Fast-fail if the network is down — avoids 15+ minutes of timeouts per portal
+    if not await _is_network_available():
+        run = ScrapeRun(
+            status="failed",
+            trigger=trigger,
+            total_portals=len(portals),
+            total_articles=0,
+            total_errors=len(portals),
+            summary=f"Network unavailable — aborted all {len(portals)} portals",
+            finished_at=datetime.now(timezone.utc),
+        )
+        db.add(run)
+        await db.commit()
+        logger.warning("Run aborted: network unavailable (DNS/connectivity outage)")
+        return run
 
     run = ScrapeRun(
         status="running",

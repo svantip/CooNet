@@ -8,6 +8,7 @@ lives in the `entity_terms` table and is applied at read time via the
 008 and `app/scraper/legacy_lexicon.py` for the frozen seed state.
 """
 
+import asyncio
 import logging
 import re
 
@@ -272,7 +273,7 @@ async def process_article_ner(db: AsyncSession, article: Article):
     if not article.content:
         return
 
-    entities = extract_entities(article.content)
+    entities = await asyncio.to_thread(extract_entities, article.content)
 
     for e in entities:
         term_id = await _upsert_term(db, e["entity_type"], e["entity_text"])

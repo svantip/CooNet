@@ -102,12 +102,13 @@ def _parse_sitemap_xml(content: bytes, since: datetime | None = None) -> list[di
 
 async def fetch_articles_from_sitemap(
     sitemap_url: str, since: datetime | None = None
-) -> list[dict]:
+) -> list[dict] | None:
+    """Fetch and parse a sitemap. Returns None on connection failure, [] for zero articles."""
     try:
         resp = await _client.get(sitemap_url)
         resp.raise_for_status()
     except Exception:
-        return []
+        return None
 
     return _parse_sitemap_xml(resp.content, since=since)
 

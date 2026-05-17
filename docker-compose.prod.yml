@@ -53,6 +53,9 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_TO: ${SMTP_TO:-}
       DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
     networks:
       - coonet-net
     deploy:
