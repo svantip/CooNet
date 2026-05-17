@@ -75,9 +75,10 @@ jobs:
 
       - name: Deploy via Tailscale SSH
         run: |
-          tailscale ssh svantipuric@100.65.11.47 bash -ec '
+          tailscale ssh svantipuric@100.65.11.47 bash -s << 'EOF'
+            set -e
             cd ~/coonet
             docker compose -f docker-compose.prod.yml pull
             docker compose -f docker-compose.prod.yml up -d --remove-orphans
             docker image prune -f
-          '
+          EOF
