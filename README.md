@@ -58,20 +58,20 @@ The scraper runs automatically on a cron schedule (default: every hour). You can
 ┌──────────────────────────────────────────────────────────────────────┐
 │                          Docker Compose                              │
 │                                                                      │
-│  ┌──────────┐  ┌──────────────────────┐  ┌──────────────┐           │
-│  │ Frontend │  │      Backend         │  │  PostgreSQL  │           │
-│  │  React   │──│  FastAPI + Scheduler │──│    :5432     │           │
-│  │  :3000   │  │  + NER Pipeline      │  │              │           │
-│  │          │  │  + MCP Server (SSE)  │  │              │           │
-│  │          │  │       :8000          │  │              │           │
-│  └──────────┘  └──────────────────────┘  └──────────────┘           │
+│  ┌──────────┐  ┌──────────────────────┐  ┌──────────────┐            │
+│  │ Frontend │  │      Backend         │  │  PostgreSQL  │            │
+│  │  React   │──│  FastAPI + Scheduler │──│    :5432     │            │
+│  │  :3000   │  │  + NER Pipeline      │  │              │            │
+│  │          │  │  + MCP Server (SSE)  │  │              │            │
+│  │          │  │       :8000          │  │              │            │
+│  └──────────┘  └──────────────────────┘  └──────────────┘            │
 └──────────────────────────────────────────────────────────────────────┘
                          │                          │
-              ┌──────────┴──────────┐    ┌──────────┴──────────┐
-              │  Notifications      │    │  MCP Clients         │
+              ┌──────────┴──────────┐    ┌──────────┴─────────--─┐
+              │  Notifications      │    │  MCP Clients          │
               │  • Email (SMTP)     │    │  • Claude Code/Desktop│
-              │  • Discord webhook  │    │  • Any LLM agent     │
-              └─────────────────────┘    └──────────────────────┘
+              │  • Discord webhook  │    │  • Any LLM agent      │
+              └─────────────────────┘    └────────────────────-──┘
 ```
 
 | Component | Technology | Purpose |
