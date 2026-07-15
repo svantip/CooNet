@@ -17,6 +17,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Article, EntityMention, EntityTerm
+from app.scraper.dictionary import is_dictionary_word
 
 logger = logging.getLogger("scraper.ner")
 
@@ -179,9 +180,14 @@ def _is_structurally_blocked(text: str) -> bool:
     return False
 
 
-def extract_entities(text: str) -> list[dict]:
-    """Extract named entities from text, normalized, ranked by frequency, capped."""
-    if not text or len(text) < 20:
+def extract_entities(text: str, min_text_len: int = 20) -> list[dict]:
+    """Extract named entities from text, normalized, ranked by frequency, capped.
+
+    `min_text_len` guards against running the model on trivially short input.
+    Title extraction (for the `in_title` flag) passes a low value since headlines
+    are short but still worth scanning.
+    """
+    if not text or len(text) < min_text_len:
         return []
 
     nlp = _get_nlp()
@@ -258,7 +264,11 @@ async def _upsert_term(db: AsyncSession, entity_type: str, entity_text: str) -> 
     """
     stmt = (
         pg_insert(EntityTerm)
-        .values(entity_type=entity_type, entity_text=entity_text)
+        .values(
+            entity_type=entity_type,
+            entity_text=entity_text,
+            is_dict_word=is_dictionary_word(entity_text),
+        )
         .on_conflict_do_update(
             constraint="uq_entity_terms_type_text",
             set_={"entity_type": entity_type},
@@ -268,21 +278,39 @@ async def _upsert_term(db: AsyncSession, entity_type: str, entity_text: str) -> 
     return await db.scalar(stmt)
 
 
+def _title_entity_keys(title: str | None) -> set[tuple[str, str]]:
+    """Normalized (entity_type, lowercased text) keys of entities in a title.
+
+    Extracted through the same pipeline as the body, so lemmatization collapses
+    declined title forms (``Plenkovića``) onto the same key as the body
+    (``plenković``) — matching is on normalized forms, not raw substrings.
+    """
+    if not title:
+        return set()
+    return {
+        (e["entity_type"], e["entity_text"].lower())
+        for e in extract_entities(title, min_text_len=1)
+    }
+
+
 async def process_article_ner(db: AsyncSession, article: Article):
     """Run NER on a single article and save entity mentions."""
     if not article.content:
         return
 
     entities = await asyncio.to_thread(extract_entities, article.content)
+    title_keys = await asyncio.to_thread(_title_entity_keys, article.title)
 
     for e in entities:
         term_id = await _upsert_term(db, e["entity_type"], e["entity_text"])
+        in_title = (e["entity_type"], e["entity_text"].lower()) in title_keys
         await db.execute(
             pg_insert(EntityMention).values(
                 article_id=article.id,
                 term_id=term_id,
                 start_char=e["start_char"],
                 end_char=e["end_char"],
+                in_title=in_title,
             )
         )
 

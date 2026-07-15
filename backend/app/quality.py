@@ -1,24 +1,33 @@
 """Query-time entity canonicalization + quality filtering.
 
-Reads from the `entity_canonical` materialized view created by migration 008.
-The view already applies aliasing (via `canonical_id`) and blocking from the
-`entity_terms` curation state, and exposes a precomputed `quality_score`.
+Reads from two materialized views built by migration 023:
 
-For per-mention aggregations (daily series, portal cross-tabs, co-occurrences)
-use `canonical_mentions_subquery()`, which flattens `entity_mentions` →
-`entity_terms` (with canonical alias fold-in and blocked filter). Pass a
-`since` cutoff so the date filter pushes into the mention scan; callers that
-need quality filtering should join or semijoin against `entity_canonical`
-at the outer query level, not here.
+* `entity_canonical` — one row per canonical (entity_type, entity_text) with
+  `mention_count`, `article_count`, `title_article_count`, and a boolean
+  `is_quality` (the keep/drop gate; see the migration for the rule). Ranking is
+  always `mention_count` — `is_quality` only decides visibility.
+
+* `resolved_mentions` — non-blocked `entity_mentions` with aliases folded into
+  their canonical term and the article `published` date attached, indexed for
+  the analytics aggregations. `canonical_mentions_subquery()` reads it instead of
+  re-folding `entity_mentions` → `entity_terms` on every call.
 """
 
 from datetime import datetime
 
-from sqlalchemy import Column, Float, Integer, MetaData, String, Table, func, or_, select
+from sqlalchemy import (
+    Boolean,
+    Column,
+    DateTime,
+    Integer,
+    MetaData,
+    String,
+    Table,
+    select,
+    text,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import aliased
 
-from app.models import Article, EntityMention, EntityTerm
 from app.runtime_settings import get_setting
 
 ENTITY_MIN_ARTICLES_KEY = "entity_min_articles"
@@ -44,50 +53,60 @@ entity_canonical_table = Table(
     Column("entity_text", String, primary_key=True),
     Column("mention_count", Integer),
     Column("article_count", Integer),
-    Column("quality_score", Float),
+    Column("title_article_count", Integer),
+    Column("is_quality", Boolean),
+)
+
+resolved_mentions_table = Table(
+    "resolved_mentions",
+    metadata,
+    Column("mention_id", Integer, primary_key=True),
+    Column("article_id", Integer),
+    Column("published", DateTime(timezone=True)),
+    Column("entity_type", String),
+    Column("entity_text", String),
 )
 
 
-def canonical_subquery(min_quality: float):
-    """Return a subquery of canonical entity_text values passing the threshold."""
-    return (
-        select(entity_canonical_table.c.entity_text)
-        .where(entity_canonical_table.c.quality_score >= min_quality)
+async def refresh_entity_views(db: AsyncSession) -> None:
+    """Refresh both entity materialized views so read paths stay consistent.
+
+    `entity_canonical` (the quality-gated canonical set) and `resolved_mentions`
+    (the alias-folded mention feed for analytics) are refreshed together after
+    any curation, scrape, or setting change. `REFRESH ... CONCURRENTLY` must run
+    as a lone statement outside a transaction block, so pending work is committed
+    first and each refresh is bracketed by a commit.
+    """
+    await db.commit()
+    await db.execute(text("REFRESH MATERIALIZED VIEW CONCURRENTLY entity_canonical"))
+    await db.commit()
+    await db.execute(text("REFRESH MATERIALIZED VIEW CONCURRENTLY resolved_mentions"))
+    await db.commit()
+
+
+def canonical_is_quality_subquery():
+    """Subquery of canonical entity_text values that pass the quality gate."""
+    return select(entity_canonical_table.c.entity_text).where(
+        entity_canonical_table.c.is_quality
     )
 
 
 def canonical_mentions_subquery(since: datetime | None = None):
     """Subquery of (article_id, entity_type, entity_text) for non-blocked
-    mentions, with aliases folded into their canonical term.
+    mentions, with aliases already folded into their canonical term.
 
-    If `since` is provided, the article-date filter is pushed into the mention
-    scan via a join on `articles.published >= since`. Callers should always
-    pass a cutoff when one is known — it's the single biggest win for
-    entity-aware aggregations on a growing corpus.
-
-    The quality-score / min-articles filter is NOT applied here. Callers that
-    need it should join or semijoin against `entity_canonical` at the outer
-    query level, so the filter runs once on aggregated rows rather than per
-    mention.
+    Reads the pre-folded, indexed `resolved_mentions` materialized view. If
+    `since` is provided, the article-date filter uses the view's indexed
+    `published` column. The quality gate is NOT applied here — callers that need
+    it should join or semijoin against `entity_canonical` at the outer query
+    level, so it runs once on aggregated rows rather than per mention.
     """
-    t = aliased(EntityTerm)
-    c = aliased(EntityTerm)
-    canon_type = func.coalesce(c.entity_type, t.entity_type)
-    canon_text = func.coalesce(c.entity_text, t.entity_text)
-    q = (
-        select(
-            EntityMention.article_id.label("article_id"),
-            canon_type.label("entity_type"),
-            canon_text.label("entity_text"),
-        )
-        .select_from(EntityMention)
-        .join(t, t.id == EntityMention.term_id)
-        .outerjoin(c, c.id == t.canonical_id)
-        .where(~t.blocked)
-        .where(or_(c.id.is_(None), ~c.blocked))
+    rm = resolved_mentions_table
+    q = select(
+        rm.c.article_id.label("article_id"),
+        rm.c.entity_type.label("entity_type"),
+        rm.c.entity_text.label("entity_text"),
     )
     if since is not None:
-        q = q.join(Article, Article.id == EntityMention.article_id).where(
-            Article.published >= since
-        )
+        q = q.where(rm.c.published >= since)
     return q.subquery()

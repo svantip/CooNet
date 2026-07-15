@@ -17,11 +17,12 @@ import time
 from rich.console import Console
 from rich.progress import Progress, SpinnerColumn, BarColumn, TextColumn, TimeElapsedColumn, TimeRemainingColumn, MofNCompleteColumn
 
-from sqlalchemy import select, delete, func, text
+from sqlalchemy import select, delete, func
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import async_session
+from app.quality import refresh_entity_views
 from app.models import Article, EntityMention, EntityTerm, JunkPattern
 from app.scraper.content_fetcher import clean_article_text, compile_extra_patterns
 from app.scraper.ner_pipeline import extract_entities
@@ -311,16 +312,13 @@ async def reprocess(
         )
 
         if not dry_run:
-            # Refresh canonical entity view
+            # Refresh canonical entity views
             try:
-                await db.execute(
-                    text("REFRESH MATERIALIZED VIEW CONCURRENTLY entity_canonical")
-                )
-                await db.commit()
-                console.print("[dim]Refreshed entity_canonical materialized view[/dim]")
+                await refresh_entity_views(db)
+                console.print("[dim]Refreshed entity materialized views[/dim]")
             except Exception:
                 console.print(
-                    "[yellow]Could not refresh entity_canonical view (may not exist yet)[/yellow]"
+                    "[yellow]Could not refresh entity materialized views (may not exist yet)[/yellow]"
                 )
 
         console.print(f"\n[bold green]Done![/bold green]")

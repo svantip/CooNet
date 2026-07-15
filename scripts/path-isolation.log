@@ -1,0 +1,20 @@
+=== monitor start 2026-05-18 21:55:33 pub=193.198.104.14 tailnet=100.65.11.47 ===
+2026-05-18 21:55:33 local=UP | pub: icmp=DOWN ssh=DOWN app=DOWN | tailnet: ping=DOWN ssh=UP
+================ CONFIRMED: university PUBLIC PERIMETER outage — all public ingress (icmp/22/9080) dead while the box is still reachable internally via tailnet. Server is fine; the inbound university path is the fault. ================
+at 2026-05-18 21:55:33
+evidence: 2026-05-18 21:55:33 local=UP | pub: icmp=DOWN ssh=DOWN app=DOWN | tailnet: ping=DOWN ssh=UP
+traceroute to public IP:
+traceroute to 193.198.104.14 (193.198.104.14), 12 hops max, 40 byte packets
+ 1  10.221.72.70 (10.221.72.70)  6.617 ms
+ 2  *
+ 3  172.16.82.177 (172.16.82.177)  34.807 ms
+ 4  86.32.2.248 (86.32.2.248)  26.748 ms
+ 5  86.32.2.246 (86.32.2.246)  25.899 ms
+ 6  86.32.2.23 (86.32.2.23)  27.943 ms
+ 7  *
+ 8  86.32.2.155 (86.32.2.155)  41.445 ms
+ 9  86.32.2.22 (86.32.2.22)  22.831 ms
+10  carnet.cix.hr (185.1.87.65)  27.075 ms
+11  *
+12  *
+=== monitor exiting after capture 2026-05-18 21:55:58 ===

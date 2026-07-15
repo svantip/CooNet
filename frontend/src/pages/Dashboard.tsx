@@ -1,5 +1,6 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAutoAnimate } from "@formkit/auto-animate/react";
 import {
   Box,
   Button,
@@ -27,6 +28,8 @@ import ErrorIcon from "@mui/icons-material/Error";
 import ScheduleIcon from "@mui/icons-material/Schedule";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
+import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
+import FiberNewIcon from "@mui/icons-material/FiberNew";
 import {
   BarChart,
   Bar,
@@ -156,6 +159,52 @@ function StatCard({
   );
 }
 
+/** Rank-change cue for the Trending leaderboard. `delta` is previous rank minus
+ *  current rank (positive = climbed); `null` means the entity is newly trending. */
+function RankDelta({ delta }: { delta: number | null }) {
+  const theme = useTheme();
+  if (delta === null) {
+    return (
+      <Tooltip title="New to trending" arrow>
+        <Box sx={{ display: "flex", alignItems: "center", color: "info.main" }}>
+          <FiberNewIcon sx={{ fontSize: 18 }} />
+        </Box>
+      </Tooltip>
+    );
+  }
+  if (delta === 0) {
+    return (
+      <Box
+        sx={{
+          width: 18,
+          textAlign: "center",
+          color: "text.disabled",
+          fontWeight: 700,
+          fontSize: "0.8rem",
+        }}
+      >
+        –
+      </Box>
+    );
+  }
+  const climbed = delta > 0;
+  const color = climbed ? theme.palette.success.main : theme.palette.error.main;
+  return (
+    <Tooltip title={`${climbed ? "Up" : "Down"} ${Math.abs(delta)} since last scrape`} arrow>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 0.1, color }}>
+        {climbed ? (
+          <ArrowUpwardIcon sx={{ fontSize: 14 }} />
+        ) : (
+          <ArrowDownwardIcon sx={{ fontSize: 14 }} />
+        )}
+        <Typography variant="caption" sx={{ fontWeight: 700, fontSize: "0.7rem" }}>
+          {Math.abs(delta)}
+        </Typography>
+      </Box>
+    </Tooltip>
+  );
+}
+
 /** Parse "YYYY-MM-DD" without UTC timezone shift */
 function parseDate(v: string) {
   const [y, m, d] = v.split("-").map(Number);
@@ -192,6 +241,12 @@ export default function Dashboard() {
   const [dayRange, setDayRange] = useState(14);
   const [trending, setTrending] = useState<TrendingEntity[]>([]);
   const [trendingLoading, setTrendingLoading] = useState(true);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [trendingListRef] = useAutoAnimate<HTMLDivElement>();
+  // Rank deltas live in state (not just a ref) so the climb/fall indicators
+  // survive unrelated re-renders and only recompute when `trending` changes.
+  const [rankDeltas, setRankDeltas] = useState<Map<string, number | null>>(new Map());
+  const prevRanks = useRef<Map<string, number>>(new Map());
   const navigate = useNavigate();
 
   const load = useCallback(async () => {
@@ -241,6 +296,21 @@ export default function Dashboard() {
     loadCharts(dayRange);
   }, [loadCharts, dayRange]);
 
+  // When the ranking changes, compute how far each entity climbed or fell vs
+  // the previous order (like a stock leaderboard), then record the new order.
+  useEffect(() => {
+    const deltas = new Map<string, number | null>();
+    const next = new Map<string, number>();
+    trending.forEach((t, i) => {
+      const key = `${t.entity_type}-${t.entity_text}`;
+      const prev = prevRanks.current.get(key);
+      deltas.set(key, prev === undefined ? null : prev - i);
+      next.set(key, i);
+    });
+    setRankDeltas(deltas);
+    prevRanks.current = next;
+  }, [trending]);
+
   // SSE: listen for real-time scrape events
   useSSE({
     scrape_started: (data: ScrapeStartedData) => {
@@ -284,7 +354,7 @@ export default function Dashboard() {
         };
       });
     },
-    scrape_complete: (data: ScrapeCompleteData) => {
+    scrape_complete: async (data: ScrapeCompleteData) => {
       setScraping(false);
       setActiveRun((prev) => {
         if (!prev || prev.id !== data.run_id) return prev;
@@ -297,9 +367,10 @@ export default function Dashboard() {
           finished_at: new Date().toISOString(),
         };
       });
-      // Refresh all dashboard data
-      load();
-      loadCharts(dayRange);
+      // Refresh all dashboard data, then replay the entry animation once the
+      // new data is in state so the dashboard visibly "refreshes".
+      await Promise.all([load(), loadCharts(dayRange)]);
+      setRefreshKey((k) => k + 1);
     },
   });
 
@@ -384,7 +455,8 @@ export default function Dashboard() {
         </Alert>
       )}
 
-      {/* Stat cards */}
+      {/* Stat cards — keyed so they replay the entry animation on scrape end */}
+      <Box key={`stats-${refreshKey}`}>
       <Grid container spacing={3} sx={{ mb: 4 }}>
         <Grid size={{ xs: 12, sm: 6, md: 3 }} className="animate-in stagger-2">
           <StatCard
@@ -466,8 +538,9 @@ export default function Dashboard() {
           </Card>
         </Grid>
       </Grid>
+      </Box>
 
-      {/* Trending Now */}
+      {/* Trending Now — stays mounted so the list can animate rank changes */}
       <Card className="animate-in stagger-6" sx={{ mb: 4 }}>
         <CardContent sx={{ p: 3 }}>
           <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0.5 }}>
@@ -491,10 +564,13 @@ export default function Dashboard() {
               </Typography>
             </Box>
           ) : (
-            <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-              {trending.map((t) => (
+            <Box ref={trendingListRef} sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+              {trending.map((t) => {
+                const key = `${t.entity_type}-${t.entity_text}`;
+                const delta = rankDeltas.has(key) ? rankDeltas.get(key)! : null;
+                return (
                 <Box
-                  key={`${t.entity_type}-${t.entity_text}`}
+                  key={key}
                   onClick={() => navigate(`/trends?entity=${encodeURIComponent(t.entity_text)}`)}
                   sx={{
                     display: "flex",
@@ -526,6 +602,7 @@ export default function Dashboard() {
                     },
                   }}
                 >
+                  <RankDelta delta={delta} />
                   <Typography variant="body2" sx={{ fontWeight: 600, flex: 1 }}>
                     {t.entity_text}
                   </Typography>
@@ -561,13 +638,15 @@ export default function Dashboard() {
                     </Box>
                   </Tooltip>
                 </Box>
-              ))}
+                );
+              })}
             </Box>
           )}
         </CardContent>
       </Card>
 
-      {/* Charts */}
+      {/* Charts — keyed so they replay their draw-in animation on scrape end */}
+      <Box key={`charts-${refreshKey}`}>
       <Grid container spacing={3} className="animate-in stagger-7">
         {/* Articles over time */}
         <Grid size={{ xs: 12, md: 8 }}>
@@ -775,6 +854,7 @@ export default function Dashboard() {
           </Card>
         </Grid>
       </Grid>
+      </Box>
 
       <Snackbar
         open={!!snack}

@@ -6,14 +6,14 @@ from typing import Annotated
 
 from fastmcp import FastMCP
 from pydantic import BeforeValidator
-from sqlalchemy import Column, Float, Integer, MetaData, String, Table, func, or_, select
+from sqlalchemy import Boolean, Column, Integer, MetaData, String, Table, func, or_, select
 from sqlalchemy.orm import aliased, load_only, selectinload
 
 from coonet_mcp.database import init_database, get_session_factory
 from coonet_mcp.models import Article, EntityMention, EntityTerm, Portal
 
 # Lightweight Table binding for the entity_canonical materialized view.
-# The view is owned by Alembic migration 008 — this module only reads it.
+# The view is owned by Alembic migration 023 — this module only reads it.
 _ec_metadata = MetaData()
 entity_canonical_table = Table(
     "entity_canonical",
@@ -22,12 +22,9 @@ entity_canonical_table = Table(
     Column("entity_text", String, primary_key=True),
     Column("mention_count", Integer),
     Column("article_count", Integer),
-    Column("quality_score", Float),
+    Column("title_article_count", Integer),
+    Column("is_quality", Boolean),
 )
-
-# Default quality threshold — matches the dashboard's default so the MCP
-# and REST read paths return the same curated set.
-_DEFAULT_MIN_QUALITY = 0.3
 
 
 def _canonical_mentions_subquery():
@@ -51,11 +48,11 @@ def _canonical_mentions_subquery():
     )
 
 
-def _canonical_text_subquery(min_quality: float = _DEFAULT_MIN_QUALITY):
-    """Subquery of canonical entity_text values passing the quality threshold."""
+def _canonical_text_subquery():
+    """Subquery of canonical entity_text values passing the quality gate."""
     return (
         select(entity_canonical_table.c.entity_text)
-        .where(entity_canonical_table.c.quality_score >= min_quality)
+        .where(entity_canonical_table.c.is_quality)
     )
 
 # MCP clients sometimes send ints/bools as strings — coerce them.
@@ -371,7 +368,7 @@ async def get_entity_mentions(
         q = (
             select(ec.entity_type, ec.entity_text, ec.mention_count.label("count"))
             .where(ec.entity_type.in_(["PER", "ORG", "LOC"]))
-            .where(ec.quality_score >= _DEFAULT_MIN_QUALITY)
+            .where(ec.is_quality)
         )
         if entity_type:
             q = q.where(ec.entity_type == entity_type)

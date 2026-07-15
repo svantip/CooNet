@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CooNet — Croatian News Intelligence Platform</title>
+
+  <!-- Plus Jakarta Sans — the actual CooNet brand font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ===========================================
+       THEME — CooNet Brand Identity
+       Derived from frontend/src/theme/ThemeContext.tsx
+       Dark mode palette with blue/pink gradients
+       =========================================== */
+    :root {
+      --bg-primary: #0f172a;
+      --bg-paper: #1e293b;
+      --bg-card: rgba(30, 41, 59, 0.85);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --divider: rgba(148, 163, 184, 0.12);
+
+      --blue: #60a5fa;
+      --blue-deep: #2563eb;
+      --blue-glow: rgba(96, 165, 250, 0.2);
+      --pink: #f472b6;
+      --pink-deep: #db2777;
+      --pink-glow: rgba(244, 114, 182, 0.15);
+      --green: #34d399;
+      --green-deep: #16a34a;
+      --amber: #fbbf24;
+      --red: #f87171;
+
+      --font: "Plus Jakarta Sans", "Helvetica Neue", Arial, sans-serif;
+
+      --title-size: clamp(2rem, 6vw, 5rem);
+      --h2-size: clamp(1.4rem, 3.5vw, 2.8rem);
+      --h3-size: clamp(0.85rem, 1.8vw, 1.3rem);
+      --body-size: clamp(0.7rem, 1.3vw, 1.05rem);
+      --small-size: clamp(0.6rem, 1vw, 0.85rem);
+      --tiny-size: clamp(0.5rem, 0.8vw, 0.72rem);
+
+      --slide-padding: clamp(1.5rem, 4vw, 4rem);
+      --content-gap: clamp(0.75rem, 2vw, 1.75rem);
+      --radius: 12px;
+      --radius-lg: 16px;
+
+      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+      --duration: 0.5s;
+    }
+
+    /* ===========================================
+       RESET + VIEWPORT BASE
+       =========================================== */
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; overflow-x: hidden; }
+    html { scroll-snap-type: y mandatory; scroll-behavior: smooth; }
+
+    .slide {
+      width: 100vw; height: 100vh; height: 100dvh;
+      overflow: hidden; scroll-snap-align: start;
+      display: flex; flex-direction: column; position: relative;
+    }
+    .slide-content {
+      flex: 1; display: flex; flex-direction: column; justify-content: center;
+      max-height: 100%; overflow: hidden;
+      padding: clamp(1rem, 3vw, 2.5rem) var(--slide-padding);
+    }
+
+    @media (max-height: 700px) {
+      :root {
+        --slide-padding: clamp(0.75rem, 3vw, 2rem);
+        --content-gap: clamp(0.4rem, 1.5vw, 1rem);
+        --title-size: clamp(1.25rem, 4.5vw, 2.5rem);
+        --h2-size: clamp(1rem, 3vw, 1.75rem);
+      }
+    }
+    @media (max-height: 600px) {
+      :root {
+        --slide-padding: clamp(0.5rem, 2.5vw, 1.5rem);
+        --title-size: clamp(1.1rem, 4vw, 2rem);
+        --body-size: clamp(0.7rem, 1.2vw, 0.95rem);
+      }
+      .nav-dots, .decorative { display: none; }
+    }
+    @media (max-height: 500px) {
+      :root {
+        --slide-padding: clamp(0.4rem, 2vw, 1rem);
+        --title-size: clamp(1rem, 3.5vw, 1.5rem);
+        --h2-size: clamp(0.9rem, 2.5vw, 1.25rem);
+      }
+    }
+    @media (max-width: 600px) {
+      :root { --title-size: clamp(1.25rem, 7vw, 2.5rem); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.2s !important; }
+      html { scroll-behavior: auto; }
+    }
+
+    /* ===========================================
+       GLOBAL STYLES — CooNet Brand
+       =========================================== */
+    body {
+      font-family: var(--font);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3 {
+      font-family: var(--font);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+    }
+    h2 { font-weight: 700; letter-spacing: -0.02em; }
+    h3 { font-weight: 700; letter-spacing: -0.01em; }
+
+    /* ===========================================
+       SLIDE BACKGROUNDS — CooNet dot grid + gradient blobs
+       Matches body backgroundImage from ThemeContext.tsx
+       =========================================== */
+    .slide {
+      background:
+        radial-gradient(circle, rgba(148,163,184,0.03) 1px, transparent 1px);
+      background-color: var(--bg-primary);
+      background-size: 24px 24px;
+    }
+
+    /* Gradient blob overlays — same radial pattern as CooNet app */
+    .blob-blue::after {
+      content: '';
+      position: absolute; inset: 0;
+      background:
+        radial-gradient(ellipse at 15% 50%, rgba(56,189,248,0.08) 0%, transparent 50%),
+        radial-gradient(ellipse at 85% 15%, rgba(139,92,246,0.06) 0%, transparent 50%);
+      pointer-events: none; z-index: 0;
+    }
+    .blob-pink::after {
+      content: '';
+      position: absolute; inset: 0;
+      background:
+        radial-gradient(ellipse at 80% 70%, rgba(244,114,182,0.07) 0%, transparent 45%),
+        radial-gradient(ellipse at 20% 20%, rgba(96,165,250,0.06) 0%, transparent 45%);
+      pointer-events: none; z-index: 0;
+    }
+    .blob-mixed::after {
+      content: '';
+      position: absolute; inset: 0;
+      background:
+        radial-gradient(ellipse at 30% 80%, rgba(52,211,153,0.06) 0%, transparent 45%),
+        radial-gradient(ellipse at 70% 10%, rgba(96,165,250,0.07) 0%, transparent 45%);
+      pointer-events: none; z-index: 0;
+    }
+    .slide > * { position: relative; z-index: 1; }
+
+    /* ===========================================
+       ANIMATIONS — Matches CooNet fadeInUp / scaleIn
+       =========================================== */
+    .reveal {
+      opacity: 0; transform: translateY(12px);
+      transition: opacity var(--duration) var(--ease-out-expo), transform var(--duration) var(--ease-out-expo);
+    }
+    .slide.visible .reveal { opacity: 1; transform: translateY(0); }
+    .reveal:nth-child(1){transition-delay:60ms} .reveal:nth-child(2){transition-delay:120ms}
+    .reveal:nth-child(3){transition-delay:180ms} .reveal:nth-child(4){transition-delay:240ms}
+    .reveal:nth-child(5){transition-delay:300ms}
+
+    @keyframes flowPulse { 0%,100%{opacity:0.35} 50%{opacity:0.9} }
+    @keyframes softGlow {
+      0%,100%{ box-shadow: 0 0 0 rgba(96,165,250,0); }
+      50%{ box-shadow: 0 0 20px rgba(96,165,250,0.12), 0 0 40px rgba(96,165,250,0.06); }
+    }
+    @keyframes dataFlow { 0%{background-position:0% 50%} 100%{background-position:200% 50%} }
+
+    /* ===========================================
+       UTILITY
+       =========================================== */
+    .c-blue { color: var(--blue); }
+    .c-pink { color: var(--pink); }
+    .c-green { color: var(--green); }
+    .c-amber { color: var(--amber); }
+    .section-label {
+      font-size: var(--small-size); font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.12em;
+      color: var(--blue);
+      margin-bottom: clamp(0.15rem, 0.3vw, 0.3rem);
+    }
+    .slide-num {
+      position: absolute; top: clamp(0.8rem,1.5vw,1.2rem); right: clamp(1rem,2vw,2rem);
+      font-size: var(--small-size); color: rgba(148,163,184,0.25);
+      font-weight: 600; letter-spacing: 0.08em; z-index: 2;
+    }
+    .divider {
+      width: clamp(40px,8vw,70px); height: 3px; border-radius: 2px;
+      background: linear-gradient(90deg, var(--blue), var(--pink));
+      margin: clamp(0.3rem,0.6vw,0.5rem) 0;
+    }
+
+    /* ===========================================
+       CARDS — CooNet brand cards with gradient top border
+       =========================================== */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--divider);
+      border-radius: var(--radius-lg);
+      padding: clamp(0.65rem,1.3vw,1.1rem) clamp(0.75rem,1.4vw,1.2rem);
+      backdrop-filter: blur(12px);
+      position: relative;
+      overflow: hidden;
+      transition: box-shadow 0.3s ease, border-color 0.3s ease;
+    }
+    .card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, var(--blue), var(--pink));
+      border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    }
+    .card:hover {
+      border-color: rgba(148,163,184,0.2);
+      box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+    }
+    .card h3 { font-size: var(--h3-size); margin-bottom: clamp(0.2rem,0.4vw,0.35rem); }
+    .card p, .card li { font-size: var(--body-size); color: var(--text-secondary); line-height: 1.5; }
+
+    /* Color-accented cards */
+    .card.blue::before { background: var(--blue); }
+    .card.pink::before { background: var(--pink); }
+    .card.green::before { background: var(--green); }
+    .card.amber::before { background: var(--amber); }
+
+    /* ===========================================
+       DIAGRAM SYSTEM
+       =========================================== */
+    .d-box {
+      background: var(--bg-paper);
+      border: 1px solid var(--divider);
+      border-radius: 10px;
+      padding: clamp(0.5rem, 1.1vw, 1rem) clamp(0.75rem, 1.5vw, 1.3rem);
+      text-align: center;
+      font-size: clamp(0.72rem, 1.15vw, 1rem);
+      font-weight: 600;
+      line-height: 1.35;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+    .d-box.blue  { border-color: rgba(96,165,250,0.35); }
+    .d-box.pink  { border-color: rgba(244,114,182,0.35); }
+    .d-box.green { border-color: rgba(52,211,153,0.35); }
+    .d-box.amber { border-color: rgba(251,191,36,0.35); }
+    .d-box.big {
+      padding: clamp(0.65rem, 1.4vw, 1.2rem) clamp(0.9rem, 1.8vw, 1.5rem);
+      font-size: clamp(0.8rem, 1.3vw, 1.15rem);
+    }
+    .d-box .d-label {
+      display: block; font-size: clamp(0.6rem, 0.95vw, 0.82rem);
+      color: var(--text-secondary); font-weight: 400; margin-top: 3px;
+    }
+    .d-box .d-icon {
+      font-size: clamp(1.2rem, 2.4vw, 2rem);
+      display: block; margin-bottom: clamp(2px, 0.4vw, 6px);
+    }
+
+    .d-arrow {
+      color: var(--blue); font-size: clamp(1.1rem, 1.8vw, 1.6rem);
+      font-weight: 300; opacity: 0.5;
+      animation: flowPulse 2.5s ease-in-out infinite;
+      display: flex; align-items: center; justify-content: center; line-height: 1;
+    }
+    .d-arrow.down { transform: rotate(90deg); }
+    .d-arrow.pink { color: var(--pink); }
+
+    .d-flow {
+      display: flex; align-items: center; justify-content: center;
+      gap: clamp(0.4rem, 0.9vw, 0.85rem); flex-wrap: wrap;
+    }
+    .d-vflow {
+      display: flex; flex-direction: column; align-items: center;
+      gap: clamp(0.25rem, 0.55vw, 0.5rem);
+    }
+    .diagram {
+      display: flex; flex-direction: column; align-items: center;
+      gap: clamp(0.6rem, 1.4vw, 1.3rem); width: 100%;
+      flex: 1; justify-content: center;
+    }
+    .d-split {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: clamp(1rem, 2.5vw, 2.5rem); width: 100%; align-items: start;
+    }
+    @media (max-width: 768px) { .d-split { grid-template-columns: 1fr; } }
+
+    .d-group {
+      border: 1px dashed rgba(148,163,184,0.18);
+      border-radius: var(--radius-lg);
+      padding: clamp(0.7rem, 1.4vw, 1.3rem);
+      position: relative;
+    }
+    .d-group-label {
+      position: absolute;
+      top: calc(-1 * clamp(0.35rem, 0.55vw, 0.5rem));
+      left: clamp(0.6rem, 1.2vw, 1rem);
+      background: var(--bg-primary); padding: 0 clamp(0.3rem, 0.6vw, 0.5rem);
+      font-size: clamp(0.58rem, 0.9vw, 0.78rem); color: var(--text-secondary);
+      text-transform: uppercase; letter-spacing: 0.1em;
+    }
+
+    .d-dataline {
+      height: 3px; flex: 1; min-width: clamp(22px, 3.5vw, 50px);
+      background: linear-gradient(90deg, transparent, var(--blue), transparent);
+      background-size: 200% 100%;
+      animation: dataFlow 2s linear infinite; border-radius: 2px;
+    }
+    .d-dataline.pink {
+      background: linear-gradient(90deg, transparent, var(--pink), transparent);
+      background-size: 200% 100%; animation: dataFlow 2s linear infinite;
+    }
+
+    /* === LARGE SCREEN SCALING === */
+    @media (min-width: 1400px) and (min-height: 800px) {
+      :root {
+        --h2-size: clamp(1.6rem, 3.8vw, 3rem);
+        --h3-size: clamp(1rem, 2vw, 1.5rem);
+        --body-size: clamp(0.85rem, 1.4vw, 1.15rem);
+        --small-size: clamp(0.7rem, 1.1vw, 0.95rem);
+        --tiny-size: clamp(0.6rem, 0.9vw, 0.82rem);
+        --content-gap: clamp(1rem, 2.5vw, 2rem);
+      }
+      .d-box { padding: clamp(0.6rem, 1.3vw, 1.1rem) clamp(0.9rem, 1.8vw, 1.5rem); font-size: clamp(0.8rem, 1.2vw, 1.05rem); }
+      .d-box.big { padding: clamp(0.8rem, 1.6vw, 1.4rem) clamp(1.1rem, 2.2vw, 1.8rem); font-size: clamp(0.9rem, 1.4vw, 1.2rem); }
+      .d-box .d-icon { font-size: clamp(1.5rem, 2.8vw, 2.4rem); }
+      .d-box .d-label { font-size: clamp(0.65rem, 1vw, 0.88rem); }
+      .d-arrow { font-size: clamp(1.3rem, 2.2vw, 1.9rem); }
+      .d-flow { gap: clamp(0.5rem, 1.1vw, 1rem); }
+      .d-vflow { gap: clamp(0.35rem, 0.7vw, 0.65rem); }
+      .diagram { gap: clamp(0.8rem, 1.8vw, 1.6rem); }
+      .d-group { padding: clamp(0.9rem, 1.8vw, 1.5rem); }
+      .d-dataline { height: 3px; min-width: clamp(30px, 4.5vw, 65px); }
+    }
+    @media (min-width: 1800px) and (min-height: 900px) {
+      :root {
+        --h2-size: clamp(2rem, 4vw, 3.5rem);
+        --content-gap: clamp(1.2rem, 3vw, 2.5rem);
+      }
+      .d-box { padding: clamp(0.7rem, 1.5vw, 1.3rem) clamp(1rem, 2vw, 1.8rem); font-size: clamp(0.88rem, 1.3vw, 1.15rem); }
+      .d-box.big { padding: clamp(0.9rem, 1.8vw, 1.6rem) clamp(1.3rem, 2.5vw, 2.2rem); font-size: clamp(1rem, 1.5vw, 1.3rem); }
+      .d-box .d-icon { font-size: clamp(1.8rem, 3.2vw, 2.8rem); }
+      .d-arrow { font-size: clamp(1.5rem, 2.5vw, 2.2rem); }
+      .diagram { gap: clamp(1rem, 2.2vw, 2rem); }
+    }
+
+    /* --- Tags --- */
+    .tag {
+      display: inline-block;
+      padding: clamp(0.1rem,0.25vw,0.18rem) clamp(0.3rem,0.6vw,0.5rem);
+      border-radius: 6px; font-size: var(--tiny-size); font-weight: 600; letter-spacing: 0.02em;
+    }
+    .tag-blue  { background: rgba(96,165,250,0.12); color: var(--blue); border: 1px solid rgba(96,165,250,0.2); }
+    .tag-pink  { background: rgba(244,114,182,0.12); color: var(--pink); border: 1px solid rgba(244,114,182,0.2); }
+    .tag-green { background: rgba(52,211,153,0.12); color: var(--green); border: 1px solid rgba(52,211,153,0.2); }
+    .tag-amber { background: rgba(251,191,36,0.12); color: var(--amber); border: 1px solid rgba(251,191,36,0.2); }
+
+    /* ===========================================
+       PROGRESS BAR + NAV DOTS
+       =========================================== */
+    .progress-bar {
+      position: fixed; top: 0; left: 0; height: 3px; z-index: 9999;
+      background: linear-gradient(90deg, var(--blue), var(--pink));
+      transition: width 0.3s var(--ease-out-expo);
+    }
+    .nav-dots {
+      position: fixed; right: clamp(0.5rem,1.5vw,1.5rem); top: 50%;
+      transform: translateY(-50%); display: flex; flex-direction: column;
+      gap: clamp(5px,0.6vh,9px); z-index: 9998;
+    }
+    .nav-dot {
+      width: clamp(7px,0.6vw,9px); height: clamp(7px,0.6vw,9px); border-radius: 50%;
+      background: rgba(148,163,184,0.2); border: none; cursor: pointer;
+      transition: all 0.3s ease; padding: 0;
+    }
+    .nav-dot.active {
+      background: var(--blue);
+      box-shadow: 0 0 8px var(--blue-glow);
+      transform: scale(1.35);
+    }
+    .nav-dot:hover { background: rgba(96,165,250,0.5); }
+
+    /* ===========================================
+       TITLE SLIDE
+       =========================================== */
+    .title-slide .slide-content { align-items: center; text-align: center; }
+    .title-slide h1 {
+      font-size: var(--title-size); font-weight: 800;
+      background: linear-gradient(135deg, var(--blue) 0%, var(--text-primary) 45%, var(--pink) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .title-slide .subtitle {
+      font-size: clamp(0.85rem,1.5vw,1.15rem);
+      color: var(--text-secondary); max-width: min(80vw, 540px); line-height: 1.55;
+    }
+    .title-slide .author {
+      font-size: var(--small-size); color: rgba(148,163,184,0.5);
+      letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600;
+    }
+
+    /* CooNet logo SVG — matches CooNetLogo.tsx */
+    .coonet-logo {
+      width: clamp(48px, 8vw, 80px);
+      height: clamp(48px, 8vw, 80px);
+      margin-bottom: clamp(0.4rem, 0.8vw, 0.7rem);
+    }
+    .coonet-logo path { stroke: var(--blue); }
+    .coonet-logo circle { fill: var(--pink); }
+
+    /* ===========================================
+       INLINE EDITING
+       =========================================== */
+    .edit-hotzone { position:fixed; top:0; left:0; width:80px; height:80px; z-index:10000; cursor:pointer; }
+    .edit-toggle {
+      position:fixed; top:clamp(0.5rem,1vw,1rem); left:clamp(0.5rem,1vw,1rem);
+      background:var(--bg-paper); border:1px solid var(--divider); color:var(--blue);
+      font-size:clamp(0.9rem,1.5vw,1.2rem); width:clamp(2rem,3vw,2.5rem); height:clamp(2rem,3vw,2.5rem);
+      border-radius:10px; cursor:pointer; opacity:0; pointer-events:none; transition:opacity 0.3s ease;
+      z-index:10001; display:flex; align-items:center; justify-content:center; backdrop-filter:blur(12px);
+    }
+    .edit-toggle.show, .edit-toggle.active { opacity:1; pointer-events:auto; }
+    .edit-toggle.active { background:var(--blue); color:var(--bg-primary); border-color:var(--blue); }
+    .edit-banner {
+      position:fixed; top:0; left:0; right:0; z-index:9999;
+      background:linear-gradient(90deg,var(--blue-deep),var(--pink-deep));
+      color:#fff; font-family:var(--font); font-size:var(--small-size);
+      font-weight:600; text-align:center; padding:clamp(0.2rem,0.4vw,0.35rem);
+      opacity:0; transform:translateY(-100%); transition:opacity 0.3s,transform 0.3s; pointer-events:none;
+    }
+    .edit-banner.active { opacity:1; transform:translateY(0); }
+    body.edit-active [contenteditable] { outline:1px dashed rgba(96,165,250,0.3); outline-offset:2px; cursor:text; }
+    body.edit-active [contenteditable]:focus { outline-color:var(--blue); }
+  </style>
+</head>
+<body>
+
+  <div class="progress-bar" id="progressBar"></div>
+  <nav class="nav-dots" id="navDots" aria-label="Slide navigation"></nav>
+  <div class="edit-hotzone" id="editHotzone"></div>
+  <button class="edit-toggle" id="editToggle" title="Edit mode (E)">✏️</button>
+  <div class="edit-banner" id="editBanner">EDIT MODE — Click any text to edit · Ctrl+S to export</div>
+
+  <!-- ===========================================
+       SLIDE 1 — TITLE
+       =========================================== -->
+  <section class="slide title-slide blob-blue" id="slide-0">
+    <div class="slide-content">
+      <svg class="coonet-logo reveal" viewBox="0 0 24 24" fill="none">
+        <path d="M18 5.5H8.5C6.843 5.5 5.5 6.843 5.5 8.5v7c0 1.657 1.343 3 3 3H18" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter"/>
+        <circle cx="18" cy="12" r="2.2" fill="currentColor"/>
+      </svg>
+      <p class="reveal author">Svan Tipurić · FIDIT, Sveučilište u Rijeci</p>
+      <h1 class="reveal">CooNet</h1>
+      <div class="divider reveal" style="margin:clamp(0.3rem,0.7vw,0.6rem) auto;"></div>
+      <p class="reveal subtitle">Automated Croatian news aggregation with entity recognition, knowledge graphs, and AI-accessible data via Model Context Protocol</p>
+      <div style="display:flex; gap:clamp(0.3rem,0.5vw,0.45rem); margin-top:clamp(0.7rem,1.3vw,1.1rem); flex-wrap:wrap; justify-content:center;" class="reveal">
+        <span class="tag tag-blue">FastAPI</span>
+        <span class="tag tag-blue">React 18</span>
+        <span class="tag tag-pink">spaCy NER</span>
+        <span class="tag tag-green">MCP Server</span>
+        <span class="tag tag-amber">PostgreSQL</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===========================================
+       SLIDE 2 — SYSTEM ARCHITECTURE
+       =========================================== -->
+  <section class="slide blob-pink" id="slide-1">
+    <span class="slide-num">02 / 09</span>
+    <div class="slide-content">
+      <p class="section-label reveal">System Design</p>
+      <h2 class="reveal" style="margin-bottom:var(--content-gap); text-align:center;">How Everything <span class="c-blue">Connects</span></h2>
+
+      <div class="diagram reveal">
+        <div class="d-flow">
+          <div class="d-box amber" style="min-width:clamp(100px,14vw,170px);"><span class="d-icon">🌐</span>News Portals<span class="d-label">9 Croatian sources</span></div>
+          <div class="d-dataline" style="max-width:clamp(30px,5vw,65px);"></div>
+          <div class="d-box blue big" style="min-width:clamp(120px,18vw,220px); animation:softGlow 3s ease-in-out infinite;"><span class="d-icon">⚙️</span>FastAPI Backend<span class="d-label">scraper · API · scheduler</span></div>
+          <div class="d-dataline pink" style="max-width:clamp(30px,5vw,65px);"></div>
+          <div class="d-box pink" style="min-width:clamp(100px,14vw,170px);"><span class="d-icon">🧠</span>spaCy NLP<span class="d-label">hr_core_news_lg</span></div>
+        </div>
+
+        <div class="d-arrow down">↓</div>
+
+        <div class="d-flow">
+          <div class="d-box green big" style="min-width:clamp(180px,30vw,350px); animation:softGlow 4s ease-in-out infinite;">
+            <span class="d-icon">🗄️</span>PostgreSQL
+            <span class="d-label">articles · entities · portals · runs · settings</span>
+          </div>
+        </div>
+
+        <div class="d-flow" style="gap:clamp(0.8rem,3vw,2.5rem);">
+          <div class="d-vflow">
+            <div class="d-arrow down" style="transform:rotate(-90deg);">↓</div>
+            <div class="d-box blue" style="min-width:clamp(110px,16vw,190px);"><span class="d-icon">🖥️</span>React Frontend<span class="d-label">9 pages · SSE real-time</span></div>
+          </div>
+          <div class="d-vflow">
+            <div class="d-arrow down" style="transform:rotate(-90deg);">↓</div>
+            <div class="d-box pink" style="min-width:clamp(110px,16vw,190px);"><span class="d-icon">🤖</span>MCP Server<span class="d-label">8 tools · /mcp</span></div>
+          </div>
+          <div class="d-vflow">
+            <div class="d-arrow down" style="transform:rotate(-90deg);">↓</div>
+            <div class="d-box amber" style="min-width:clamp(110px,16vw,190px);"><span class="d-icon">⏰</span>Scheduler<span class="d-label">APScheduler cron</span></div>
+          </div>
+        </div>
+
+        <div class="d-flow" style="margin-top:clamp(0.15rem,0.3vw,0.3rem);">
+          <div class="d-box" style="border-style:dashed; font-size:var(--tiny-size); padding:clamp(0.15rem,0.3vw,0.25rem) clamp(0.4rem,0.8vw,0.7rem);">
+            Nginx reverse proxy · Basic Auth · SSE passthrough · Docker Compose
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===========================================
+       SLIDE 3 — ADDING A PORTAL
+       =========================================== -->
+  <section class="slide blob-blue" id="slide-2">
+    <span class="slide-num">03 / 09</span>
+    <div class="slide-content">
+      <p class="section-label reveal">Data Sources</p>
+      <h2 class="reveal" style="margin-bottom:var(--content-gap); text-align:center;">Adding a <span class="c-blue">Portal</span></h2>
+
+      <div class="diagram reveal">
+        <div class="d-flow">
+          <div class="d-box amber"><span class="d-icon">👤</span>User enters URL</div>
+          <div class="d-arrow">→</div>
+          <div class="d-box blue">Parse domain<span class="d-label">check duplicates</span></div>
+          <div class="d-arrow">→</div>
+          <div class="d-box pink big" style="animation:softGlow 3s ease-in-out infinite;"><span class="d-icon">🔍</span>discover_all()</div>
+        </div>
+
+        <div class="d-arrow down">↓</div>
+
+        <div class="d-group" style="max-width:min(92vw,780px); width:100%;">
+          <span class="d-group-label">Feed Discovery</span>
+          <div class="d-split" style="gap:clamp(0.6rem,1.5vw,1.5rem); padding-top:clamp(0.3rem,0.5vw,0.45rem);">
+            <div class="d-vflow">
+              <div class="d-box blue" style="width:100%;"><strong class="c-blue">① Try Sitemap</strong><span class="d-label">robots.txt → common paths</span></div>
+              <span style="font-size:var(--tiny-size); color:var(--blue); text-transform:uppercase; letter-spacing:0.1em; font-weight:600;">preferred ★</span>
+            </div>
+            <div class="d-vflow">
+              <div class="d-box pink" style="width:100%;"><strong class="c-pink">② Try RSS</strong><span class="d-label">&lt;link&gt; tags → common paths</span></div>
+              <span style="font-size:var(--tiny-size); color:var(--text-secondary);">fallback</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-arrow down">↓</div>
+
+        <div class="d-box green big"><span class="d-icon">💾</span>Save to Database<span class="d-label">name · feed_url · sitemap_url · feed_type</span></div>
+
+        <div style="text-align:center; margin-top:clamp(0.3rem,0.6vw,0.5rem);">
+          <span style="font-size:var(--small-size); color:var(--text-secondary);">Seeded with </span>
+          <span class="tag tag-blue" style="margin:0 2px;">5 RSS portals</span>
+          <span class="tag tag-pink" style="margin:0 2px;">4 Sitemap+RSS portals</span>
+          <span style="font-size:var(--small-size); color:var(--text-secondary);"> on first boot</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===========================================
+       SLIDE 4 — SCRAPING PIPELINE
+       =========================================== -->
+  <section class="slide blob-pink" id="slide-3">
+    <span class="slide-num">04 / 09</span>
+    <div class="slide-content">
+      <p class="section-label reveal">Cron Pipeline</p>
+      <h2 class="reveal" style="margin-bottom:var(--content-gap); text-align:center;">Scraping <span class="c-blue">Pipeline</span></h2>
+
+      <div class="diagram reveal">
+        <div class="d-flow">
+          <div class="d-box amber big"><span class="d-icon">⏰</span>Cron Trigger<span class="d-label">schedule from DB</span></div>
+          <div class="d-arrow">→</div>
+          <div class="d-box blue">Acquire Lock<span class="d-label">prevent overlap</span></div>
+          <div class="d-arrow">→</div>
+          <div class="d-box green">Create ScrapeRun<span class="d-label">tracking record</span></div>
+        </div>
+
+        <div class="d-arrow down">↓</div>
+
+        <div class="d-group" style="max-width:min(96vw,920px); width:100%; animation:softGlow 5s ease-in-out infinite;">
+          <span class="d-group-label">For Each Portal (sequential)</span>
+          <div class="d-flow" style="padding-top:clamp(0.3rem,0.55vw,0.45rem); flex-wrap:wrap; justify-content:center;">
+            <div class="d-box">Validate<br>Source</div>
+            <div class="d-arrow">→</div>
+            <div class="d-box blue">Fetch URLs<span class="d-label">sitemap / rss</span></div>
+            <div class="d-arrow">→</div>
+            <div class="d-box pink">Filter<span class="d-label">non-news removal</span></div>
+            <div class="d-arrow">→</div>
+            <div class="d-box">Dedup<span class="d-label">skip existing</span></div>
+            <div class="d-arrow">→</div>
+            <div class="d-box blue">Fetch Text<span class="d-label">8 concurrent</span></div>
+            <div class="d-arrow">→</div>
+            <div class="d-box pink">Clean<span class="d-label">~50 regex rules</span></div>
+            <div class="d-arrow">→</div>
+            <div class="d-box green">NER + Store<span class="d-label">spaCy → DB</span></div>
+          </div>
+        </div>
+
+        <div class="d-arrow down">↓</div>
+
+        <div class="d-flow">
+          <div class="d-box green">Refresh Views<span class="d-label">entity_canonical</span></div>
+          <div class="d-arrow">→</div>
+          <div class="d-box amber">Notify<span class="d-label">Discord · Email</span></div>
+          <div class="d-arrow">→</div>
+          <div class="d-box blue">SSE Events<span class="d-label">real-time to frontend</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===========================================
+       SLIDE 5 — ENTITY SYSTEM
+       =========================================== -->
+  <section class="slide blob-mixed" id="slide-4">
+    <span class="slide-num">05 / 09</span>
+    <div class="slide-content">
+      <p class="section-label reveal">Knowledge Extraction</p>
+      <h2 class="reveal" style="margin-bottom:var(--content-gap); text-align:center;">Entity <span class="c-blue">System</span></h2>
+
+      <div class="diagram reveal">
+        <div class="d-split">
+          <!-- Left: data model relationships -->
+          <div class="d-vflow" style="gap:clamp(0.25rem,0.5vw,0.4rem);">
+            <div class="d-box blue big" style="width:100%;"><span class="d-icon">📝</span>Article<span class="d-label">title · content · portal · category</span></div>
+            <div class="d-arrow down" style="font-size:var(--small-size);">has many ↓</div>
+            <div class="d-box pink big" style="width:100%;"><span class="d-icon">📍</span>EntityMention<span class="d-label">position in text (start_char → end_char)</span></div>
+            <div class="d-arrow down" style="font-size:var(--small-size);">belongs to ↓</div>
+            <div class="d-box green big" style="width:100%;"><span class="d-icon">🏷️</span>EntityTerm<span class="d-label">text · type (PER/ORG/LOC) · canonical_id → self</span></div>
+          </div>
+
+          <!-- Right: what it enables -->
+          <div class="d-vflow" style="gap:clamp(0.35rem,0.7vw,0.6rem); justify-content:center;">
+            <div class="d-group" style="width:100%;">
+              <span class="d-group-label">Curation</span>
+              <div style="display:flex; flex-wrap:wrap; gap:clamp(0.15rem,0.3vw,0.25rem); padding-top:clamp(0.2rem,0.35vw,0.3rem);">
+                <span class="tag tag-blue">Merge aliases</span>
+                <span class="tag tag-pink">Block false positives</span>
+                <span class="tag tag-green">Retype entities</span>
+                <span class="tag tag-amber">Quality scoring</span>
+              </div>
+            </div>
+            <div class="d-group" style="width:100%;">
+              <span class="d-group-label">Visualizations</span>
+              <div style="display:flex; flex-wrap:wrap; gap:clamp(0.15rem,0.3vw,0.25rem); padding-top:clamp(0.2rem,0.35vw,0.3rem);">
+                <span class="tag tag-blue">Force-directed graph</span>
+                <span class="tag tag-pink">Co-occurrence edges</span>
+                <span class="tag tag-green">Trends over time</span>
+                <span class="tag tag-amber">Share of Voice</span>
+              </div>
+            </div>
+            <div class="d-box" style="width:100%; border-color:rgba(96,165,250,0.2);">
+              Materialized View<span class="d-label">entity_canonical — pre-aggregated for fast queries</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===========================================
+       SLIDE 6 — TRENDING ENTITIES
+       =========================================== -->
+  <section class="slide blob-blue" id="slide-5">
+    <span class="slide-num">06 / 09</span>
+    <div class="slide-content">
+      <p class="section-label reveal">Dashboard Intelligence</p>
+      <h2 class="reveal" style="margin-bottom:var(--content-gap); text-align:center;">Trending <span class="c-pink">Entities</span></h2>
+
+      <div class="diagram reveal">
+        <!-- Top: time windows -->
+        <div class="d-group" style="max-width:min(94vw,850px); width:100%;">
+          <span class="d-group-label">Single-pass CTE over 9-day window</span>
+          <div class="d-split" style="gap:clamp(0.8rem,2vw,2rem); padding-top:clamp(0.35rem,0.6vw,0.5rem);">
+            <div class="d-vflow">
+              <div class="d-box pink big" style="width:100%;">
+                <span class="d-icon">🔥</span>
+                Recent Window
+                <span class="d-label">last 2 days — count mentions per entity</span>
+              </div>
+            </div>
+            <div class="d-vflow">
+              <div class="d-box blue big" style="width:100%;">
+                <span class="d-icon">📏</span>
+                Baseline Window
+                <span class="d-label">days 3–9 — average daily mentions</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-arrow down">↓</div>
+
+        <!-- Spike calculation -->
+        <div class="d-flow">
+          <div class="d-box amber big" style="animation:softGlow 3s ease-in-out infinite;">
+            <span class="d-icon">📐</span>
+            Spike Ratio
+            <span class="d-label">recent_count / (avg_daily × 2) — must be ≥ 2.0</span>
+          </div>
+        </div>
+
+        <div class="d-arrow down">↓</div>
+
+        <!-- Filters + ranking -->
+        <div class="d-flow" style="gap:clamp(0.4rem,0.8vw,0.7rem);">
+          <div class="d-box green">Quality Gate<span class="d-label">score ≥ 0.3 from entity_canonical</span></div>
+          <div class="d-arrow">→</div>
+          <div class="d-box blue">Min Threshold<span class="d-label">≥ 3 mentions in each window</span></div>
+          <div class="d-arrow">→</div>
+          <div class="d-box pink">Rank<span class="d-label">spike_ratio × ln(count + 1)</span></div>
+        </div>
+
+        <div class="d-arrow down">↓</div>
+
+        <div class="d-box green big" style="max-width:min(80vw,400px);">
+          <span class="d-icon">📊</span>
+          Top 5 Trending on Dashboard
+          <span class="d-label">entity · type · recent count · avg daily · spike ratio</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===========================================
+       SLIDE 7 — MCP SERVER
+       =========================================== -->
+  <section class="slide blob-pink" id="slide-6">
+    <span class="slide-num">07 / 09</span>
+    <div class="slide-content">
+      <p class="section-label reveal">AI Integration</p>
+      <h2 class="reveal" style="margin-bottom:var(--content-gap); text-align:center;">MCP <span class="c-blue">Server</span></h2>
+
+      <div class="diagram reveal">
+        <div class="d-flow">
+          <div class="d-box amber big"><span class="d-icon">🤖</span>Claude / AI Client</div>
+          <div style="display:flex; align-items:center; gap:clamp(0.15rem,0.3vw,0.25rem);">
+            <div class="d-dataline" style="min-width:clamp(12px,2vw,25px);"></div>
+            <span style="font-size:var(--tiny-size); color:var(--text-secondary); white-space:nowrap;">stdio / SSE</span>
+            <div class="d-dataline" style="min-width:clamp(12px,2vw,25px);"></div>
+          </div>
+          <div class="d-box blue big" style="animation:softGlow 3s ease-in-out infinite;"><span class="d-icon">🔌</span>coonet-mcp<span class="d-label">pip install coonet-mcp</span></div>
+          <div style="display:flex; align-items:center; gap:clamp(0.15rem,0.3vw,0.25rem);">
+            <div class="d-dataline pink" style="min-width:clamp(12px,2vw,25px);"></div>
+            <span style="font-size:var(--tiny-size); color:var(--text-secondary); white-space:nowrap;">asyncpg</span>
+            <div class="d-dataline pink" style="min-width:clamp(12px,2vw,25px);"></div>
+          </div>
+          <div class="d-box green big"><span class="d-icon">🗄️</span>PostgreSQL</div>
+        </div>
+
+        <div class="d-arrow down">↓</div>
+
+        <div class="d-group" style="max-width:min(94vw,820px); width:100%;">
+          <span class="d-group-label">8 Read-Only Tools</span>
+          <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:clamp(0.3rem,0.65vw,0.55rem); padding-top:clamp(0.3rem,0.5vw,0.45rem);">
+            <div class="d-box blue" style="font-size:var(--tiny-size);">get_stats</div>
+            <div class="d-box blue" style="font-size:var(--tiny-size);">list_portals</div>
+            <div class="d-box blue" style="font-size:var(--tiny-size);">list_categories</div>
+            <div class="d-box blue" style="font-size:var(--tiny-size);">search_articles</div>
+            <div class="d-box pink" style="font-size:var(--tiny-size);">get_article</div>
+            <div class="d-box pink" style="font-size:var(--tiny-size);">entity_mentions</div>
+            <div class="d-box green" style="font-size:var(--tiny-size);">co_occurrences</div>
+            <div class="d-box green" style="font-size:var(--tiny-size);">articles_by_entity</div>
+          </div>
+        </div>
+
+        <div class="d-flow" style="margin-top:clamp(0.2rem,0.4vw,0.35rem);">
+          <div class="d-box" style="font-size:var(--tiny-size); border-style:dashed;">
+            Resources: <span class="c-blue">coonet://portals</span> · <span class="c-pink">coonet://categories</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===========================================
+       SLIDE 8 — FRONTEND PAGES
+       =========================================== -->
+  <section class="slide blob-pink" id="slide-7">
+    <span class="slide-num">08 / 09</span>
+    <div class="slide-content">
+      <p class="section-label reveal">User Interface</p>
+      <h2 class="reveal" style="margin-bottom:var(--content-gap); text-align:center;">Frontend — <span class="c-blue">9 Pages</span></h2>
+
+      <div class="diagram reveal">
+        <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:clamp(0.45rem,0.9vw,0.8rem); max-width:min(94vw,850px); width:100%;">
+          <div class="d-box blue"><span class="d-icon">📊</span>Dashboard<span class="d-label">stats · charts · scrape</span></div>
+          <div class="d-box pink"><span class="d-icon">🌐</span>Portals<span class="d-label">add · toggle · discover</span></div>
+          <div class="d-box green"><span class="d-icon">📰</span>Articles<span class="d-label">search · filter · preview</span></div>
+          <div class="d-box amber"><span class="d-icon">📈</span>Trends<span class="d-label">frequency · matrix</span></div>
+          <div class="d-box blue"><span class="d-icon">🕸️</span>Entity Graph<span class="d-label">force-directed network</span></div>
+          <div class="d-box pink"><span class="d-icon">✂️</span>Curation<span class="d-label">merge · block · retype</span></div>
+          <div class="d-box green"><span class="d-icon">📋</span>Run History<span class="d-label">logs · per-portal status</span></div>
+          <div class="d-box amber"><span class="d-icon">⚙️</span>Settings<span class="d-label">schedule · notifications</span></div>
+          <div class="d-box" style="border-style:dashed;"><span class="d-icon">🔌</span>MCP Connect<span class="d-label">integration config</span></div>
+        </div>
+
+        <div class="d-flow" style="margin-top:clamp(0.3rem,0.6vw,0.5rem); flex-wrap:wrap; justify-content:center; gap:clamp(0.25rem,0.5vw,0.4rem);">
+          <span class="tag tag-blue">SSE real-time</span>
+          <span class="tag tag-pink">Light / Dark theme</span>
+          <span class="tag tag-green">Debounced search</span>
+          <span class="tag tag-amber">Staggered animations</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===========================================
+       SLIDE 9 — SENTIMENT SKILL + CLOSING
+       =========================================== -->
+  <section class="slide blob-blue" id="slide-8">
+    <span class="slide-num">09 / 09</span>
+    <div class="slide-content" style="align-items:center; text-align:center;">
+      <p class="section-label reveal">Live Demo</p>
+      <h2 class="reveal" style="margin-bottom:var(--content-gap);">Sentiment <span class="c-pink">Skill</span></h2>
+
+      <div class="diagram reveal">
+        <div class="d-flow">
+          <div class="d-box amber big"><span class="d-icon">💬</span>User Prompt<span class="d-label">"Analyse coverage of Plenković"</span></div>
+          <div class="d-arrow">→</div>
+          <div class="d-box blue big"><span class="d-icon">🤖</span>Claude + Skill<span class="d-label">sentiment instructions</span></div>
+          <div class="d-arrow">→</div>
+          <div class="d-box pink big" style="animation:softGlow 3s ease-in-out infinite;"><span class="d-icon">🔌</span>MCP Tools<span class="d-label">search · entities · co-occur</span></div>
+        </div>
+
+        <div class="d-arrow down">↓</div>
+
+        <div class="d-box green big" style="max-width:min(80vw,380px);">
+          <span class="d-icon">📊</span>Sentiment Dashboard
+          <span class="d-label">portal bias · tone analysis · entity network · trends</span>
+        </div>
+      </div>
+
+      <div class="reveal" style="margin-top:clamp(1rem,2.5vw,2.5rem);">
+        <div class="divider" style="margin:0 auto clamp(0.5rem,0.8vw,0.7rem);"></div>
+        <h2 style="font-size:var(--h2-size);">
+          <span class="c-blue">Hvala</span> na pažnji
+        </h2>
+        <p style="color:var(--text-secondary); font-size:var(--body-size); margin-top:clamp(0.15rem,0.3vw,0.25rem);">Pitanja?</p>
+        <div style="display:flex; gap:clamp(0.25rem,0.5vw,0.4rem); margin-top:clamp(0.5rem,0.8vw,0.7rem); flex-wrap:wrap; justify-content:center;">
+          <span class="tag tag-blue">github.com/svantip/coonet</span>
+          <span class="tag tag-pink">Svan Tipurić</span>
+          <span class="tag tag-green">FIDIT 2025</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===========================================
+       JAVASCRIPT
+       =========================================== -->
+  <script>
+    /* === SLIDE CONTROLLER === */
+    class SlidePresentation {
+      constructor() {
+        this.slides = document.querySelectorAll('.slide');
+        this.currentSlide = 0;
+        this.navDotsContainer = document.getElementById('navDots');
+        this.progressBar = document.getElementById('progressBar');
+        this.setupIntersectionObserver();
+        this.setupKeyboardNav();
+        this.setupTouchNav();
+        this.setupWheelNav();
+        this.setupNavDots();
+        this.updateProgressBar();
+      }
+
+      setupIntersectionObserver() {
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('visible');
+              const idx = Array.from(this.slides).indexOf(entry.target);
+              if (idx !== -1) { this.currentSlide = idx; this.updateNavDots(); this.updateProgressBar(); }
+            }
+          });
+        }, { threshold: 0.5 });
+        this.slides.forEach(s => observer.observe(s));
+      }
+
+      setupKeyboardNav() {
+        document.addEventListener('keydown', (e) => {
+          if (e.target.getAttribute('contenteditable')) return;
+          if (['ArrowDown','ArrowRight',' ','PageDown'].includes(e.key)) { e.preventDefault(); this.goToSlide(this.currentSlide+1); }
+          else if (['ArrowUp','ArrowLeft','PageUp'].includes(e.key)) { e.preventDefault(); this.goToSlide(this.currentSlide-1); }
+          else if (e.key==='Home') { e.preventDefault(); this.goToSlide(0); }
+          else if (e.key==='End') { e.preventDefault(); this.goToSlide(this.slides.length-1); }
+        });
+      }
+
+      setupTouchNav() {
+        let startY = 0;
+        document.addEventListener('touchstart', e => { startY = e.touches[0].clientY; }, { passive: true });
+        document.addEventListener('touchend', e => {
+          const diff = startY - e.changedTouches[0].clientY;
+          if (Math.abs(diff) > 50) this.goToSlide(this.currentSlide + (diff > 0 ? 1 : -1));
+        }, { passive: true });
+      }
+
+      setupWheelNav() {
+        let last = 0;
+        document.addEventListener('wheel', e => {
+          const now = Date.now(); if (now - last < 800) return; last = now;
+          if (e.deltaY > 0) this.goToSlide(this.currentSlide+1);
+          else if (e.deltaY < 0) this.goToSlide(this.currentSlide-1);
+        }, { passive: true });
+      }
+
+      goToSlide(idx) {
+        if (idx < 0 || idx >= this.slides.length) return;
+        this.currentSlide = idx;
+        this.slides[idx].scrollIntoView({ behavior: 'smooth' });
+        this.updateNavDots(); this.updateProgressBar();
+      }
+
+      updateProgressBar() {
+        this.progressBar.style.width = ((this.currentSlide+1)/this.slides.length*100)+'%';
+      }
+
+      setupNavDots() {
+        this.navDotsContainer.innerHTML = '';
+        this.slides.forEach((_, i) => {
+          const d = document.createElement('button');
+          d.className = 'nav-dot' + (i===0?' active':'');
+          d.setAttribute('aria-label', `Slide ${i+1}`);
+          d.addEventListener('click', () => this.goToSlide(i));
+          this.navDotsContainer.appendChild(d);
+        });
+      }
+
+      updateNavDots() {
+        this.navDotsContainer.querySelectorAll('.nav-dot').forEach((d,i) => d.classList.toggle('active', i===this.currentSlide));
+      }
+    }
+
+    /* === INLINE EDITOR === */
+    class InlineEditor {
+      constructor() {
+        this.isActive = false;
+        this.editToggle = document.getElementById('editToggle');
+        this.editBanner = document.getElementById('editBanner');
+      }
+
+      toggleEditMode() {
+        this.isActive = !this.isActive;
+        document.body.classList.toggle('edit-active', this.isActive);
+        this.editToggle.classList.toggle('active', this.isActive);
+        this.editBanner.classList.toggle('active', this.isActive);
+        this.editToggle.textContent = this.isActive ? '✓' : '✏️';
+        document.querySelectorAll('h1,h2,h3,p,li,span.tag,.d-label,.d-box').forEach(el => {
+          if (this.isActive) el.setAttribute('contenteditable','true');
+          else el.removeAttribute('contenteditable');
+        });
+      }
+
+      exportFile() {
+        const els = Array.from(document.querySelectorAll('[contenteditable]'));
+        els.forEach(el => el.removeAttribute('contenteditable'));
+        document.body.classList.remove('edit-active');
+        this.editToggle?.classList.remove('active','show');
+        this.editBanner?.classList.remove('active','show');
+        const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        document.body.classList.add('edit-active');
+        els.forEach(el => el.setAttribute('contenteditable','true'));
+        this.editToggle?.classList.add('active');
+        this.editBanner?.classList.add('active');
+        const blob = new Blob([html], { type: 'text/html' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'coonet-presentation.html';
+        a.click();
+        URL.revokeObjectURL(a.href);
+      }
+    }
+
+    /* === INIT === */
+    const presentation = new SlidePresentation();
+    const editor = new InlineEditor();
+
+    const hotzone = document.getElementById('editHotzone');
+    const editToggle = document.getElementById('editToggle');
+    let hideTimeout = null;
+    hotzone.addEventListener('mouseenter', () => { clearTimeout(hideTimeout); editToggle.classList.add('show'); });
+    hotzone.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400); });
+    editToggle.addEventListener('mouseenter', () => clearTimeout(hideTimeout));
+    editToggle.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400); });
+    editToggle.addEventListener('click', () => editor.toggleEditMode());
+    hotzone.addEventListener('click', () => editor.toggleEditMode());
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.key==='e'||e.key==='E') && !e.target.getAttribute('contenteditable')) editor.toggleEditMode();
+      if (e.key==='s' && (e.ctrlKey||e.metaKey) && editor.isActive) { e.preventDefault(); editor.exportFile(); }
+    });
+  </script>
+</body>
+</html>

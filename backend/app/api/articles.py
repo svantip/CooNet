@@ -146,14 +146,13 @@ async def entity_facets(
     entity_type: str | None = None,
     search: str | None = None,
     limit: int = Query(10, ge=1, le=100),
-    min_quality: float = Query(0.3, ge=0.0, le=1.0),
     db: AsyncSession = Depends(get_db),
 ):
     ec = entity_canonical_table.c
     q = (
         select(ec.entity_type, ec.entity_text, ec.mention_count.label("count"))
         .where(ec.entity_type.in_(_ALLOWED_ENTITY_TYPES))
-        .where(ec.quality_score >= min_quality)
+        .where(ec.is_quality)
         .order_by(ec.mention_count.desc())
         .limit(limit)
     )

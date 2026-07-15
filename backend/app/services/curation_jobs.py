@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import async_session
 from app.events import event_bus
+from app.quality import refresh_entity_views
 from app.models import (
     Article,
     CurationApplication,
@@ -126,12 +127,9 @@ async def _run_ner_phase(
     await db.commit()
 
     try:
-        await db.execute(
-            text("REFRESH MATERIALIZED VIEW CONCURRENTLY entity_canonical")
-        )
-        await db.commit()
+        await refresh_entity_views(db)
     except Exception:
-        logger.warning("Could not refresh entity_canonical view")
+        logger.warning("Could not refresh entity materialized views")
 
     return new_entities
 

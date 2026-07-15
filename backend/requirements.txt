@@ -10,6 +10,7 @@ trafilatura==2.0.*
 apscheduler==3.10.*
 aiosmtplib==3.0.*
 spacy==3.8.*
+spylls==0.1.*
 python-multipart==0.0.*
 
 # Testing

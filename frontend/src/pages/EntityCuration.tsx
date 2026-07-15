@@ -256,7 +256,18 @@ export default function EntityCuration() {
     while (pendingRef.current.length > 0) {
       const job = pendingRef.current[0];
       try {
-        await patchTerm(job.term.id, { action: job.action, ...job.extra });
+        const result = await patchTerm(job.term.id, { action: job.action, ...job.extra });
+        // The backend silently turns a retype into a merge when a typed
+        // twin already exists. Surface that to the operator instead of
+        // letting the row vanish under the generic "Retyped" toast.
+        if (result.applied !== result.requested) {
+          const target = result.canonical_text
+            ? `existing “${result.canonical_text}”${result.canonical_type ? ` (${result.canonical_type})` : ""}`
+            : "an existing term";
+          setToast(
+            `Retyped — merged “${job.term.entity_text}” into ${target}`,
+          );
+        }
       } catch (e: unknown) {
         const msg = getErrorMessage(e, "Action failed");
         setError(
@@ -303,8 +314,14 @@ export default function EntityCuration() {
       extra: { target_type?: string; target_term_id?: number } = {},
     ) => {
       try {
-        await patchTerm(term.id, { action, ...extra });
-        setToast(`${actionLabel(action)} applied to “${term.entity_text}”`);
+        const result = await patchTerm(term.id, { action, ...extra });
+        if (result.applied !== result.requested && result.canonical_text) {
+          setToast(
+            `Retyped — merged “${term.entity_text}” into existing “${result.canonical_text}”${result.canonical_type ? ` (${result.canonical_type})` : ""}`,
+          );
+        } else {
+          setToast(`${actionLabel(action)} applied to “${term.entity_text}”`);
+        }
         load();
       } catch (e: unknown) {
         setError(getErrorMessage(e, "Action failed"));
@@ -543,7 +560,14 @@ export default function EntityCuration() {
           term={mergeTarget}
           onClose={() => setMergeTarget(null)}
           onSubmit={(target) => {
-            enqueueAction(mergeTarget, "merge", { target_term_id: target.id });
+            // Curated tab needs an await-then-reload so the new alias
+            // appears under its (potentially changed) canonical row;
+            // optimistic remove would just drop the row visually.
+            if (mode === "curated") {
+              applyCuratedAction(mergeTarget, "merge", { target_term_id: target.id });
+            } else {
+              enqueueAction(mergeTarget, "merge", { target_term_id: target.id });
+            }
             setMergeTarget(null);
           }}
         />
@@ -554,7 +578,11 @@ export default function EntityCuration() {
           term={retypeTarget}
           onClose={() => setRetypeTarget(null)}
           onSubmit={(newType) => {
-            enqueueAction(retypeTarget, "retype", { target_type: newType });
+            if (mode === "curated") {
+              applyCuratedAction(retypeTarget, "retype", { target_type: newType });
+            } else {
+              enqueueAction(retypeTarget, "retype", { target_type: newType });
+            }
             setRetypeTarget(null);
           }}
         />
@@ -1685,15 +1713,62 @@ function FocusCard({
             mb: 3,
           }}
         >
-          <Button
-            variant="outlined"
-            size="large"
-            startIcon={<RestoreIcon />}
-            onClick={() => onUndo(term)}
-            sx={{ textTransform: "none", fontWeight: 700 }}
-          >
-            Undo curation
-          </Button>
+          {/* Absorbed aliases — surface what was merged into this canonical
+              so the operator sees the full graph instead of phantom rows
+              going missing from the list. */}
+          {term.aliases && term.aliases.length > 0 && (
+            <Box sx={{ mb: 2 }}>
+              <SectionLabel icon={<MergeTypeIcon sx={{ fontSize: 14 }} />}>
+                Absorbed into this canonical
+              </SectionLabel>
+              <Stack direction="row" spacing={0.75} sx={{ mt: 1, flexWrap: "wrap", rowGap: 0.75 }}>
+                {term.aliases.map((a) => (
+                  <Chip
+                    key={a.id}
+                    size="small"
+                    label={`${a.entity_text} · ${a.entity_type}`}
+                    variant="outlined"
+                    sx={{ fontWeight: 600 }}
+                  />
+                ))}
+              </Stack>
+            </Box>
+          )}
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={1.25}>
+            {!term.blocked && (
+              <>
+                <Button
+                  variant="outlined"
+                  color="warning"
+                  size="large"
+                  startIcon={<EditOutlinedIcon />}
+                  onClick={() => onOpenRetype(term)}
+                  sx={{ textTransform: "none", fontWeight: 700 }}
+                >
+                  Retype
+                </Button>
+                <Button
+                  variant="outlined"
+                  color="primary"
+                  size="large"
+                  startIcon={<MergeTypeIcon />}
+                  onClick={() => onOpenMerge(term)}
+                  sx={{ textTransform: "none", fontWeight: 700 }}
+                >
+                  Merge
+                </Button>
+              </>
+            )}
+            <Button
+              variant="outlined"
+              size="large"
+              startIcon={<RestoreIcon />}
+              onClick={() => onUndo(term)}
+              sx={{ textTransform: "none", fontWeight: 700 }}
+            >
+              {term.blocked ? "Unblock" : "Detach"}
+            </Button>
+          </Stack>
         </Box>
       )}
 

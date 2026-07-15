@@ -12,8 +12,8 @@ from app.database import async_session, get_db
 from app.events import event_bus
 from app.models import Article, Portal
 from app.quality import (
+    canonical_is_quality_subquery,
     canonical_mentions_subquery,
-    canonical_subquery,
     entity_canonical_table,
 )
 from app.schemas import HealthResponse, ScrapeRequest
@@ -140,7 +140,6 @@ async def entity_trends(
     limit: int = Query(8, ge=1, le=20),
     entities: str | None = None,
     mode: str = Query("mentions", pattern=r"^(mentions|share_of_voice)$"),
-    min_quality: float = Query(0.3, ge=0.0, le=1.0),
     db: AsyncSession = Depends(get_db),
 ):
     """Top entity mention counts (or share-of-voice) per day."""
@@ -156,7 +155,7 @@ async def entity_trends(
         top_q = (
             select(ec.entity_text)
             .where(ec.entity_type.in_(_ALLOWED_ENTITY_TYPES))
-            .where(ec.quality_score >= min_quality)
+            .where(ec.is_quality)
         )
         if entity_type:
             top_q = top_q.where(ec.entity_type == entity_type)
@@ -258,7 +257,7 @@ _TRENDING_ENTITIES_SQL = text(
     JOIN entity_canonical ec
       ON ec.entity_type = a.entity_type
      AND ec.entity_text = a.entity_text
-    WHERE ec.quality_score >= :min_quality
+    WHERE ec.is_quality
       AND a.recent_count / ((a.baseline_count / 7.0) * 2) >= 2.0
     ORDER BY (a.recent_count / ((a.baseline_count / 7.0) * 2))
              * ln(a.recent_count + 1) DESC
@@ -270,7 +269,6 @@ _TRENDING_ENTITIES_SQL = text(
 @router.get("/stats/trending-entities", dependencies=[Depends(require_read_key)])
 async def trending_entities(
     limit: int = Query(5, ge=1, le=10),
-    min_quality: float = Query(0.3, ge=0.0, le=1.0),
     db: AsyncSession = Depends(get_db),
 ):
     """Entities spiking above their recent baseline (2x+ their 7-day average).
@@ -291,7 +289,6 @@ async def trending_entities(
             {
                 "cutoff_9d": cutoff_9d,
                 "cutoff_2d": cutoff_2d,
-                "min_quality": min_quality,
                 "limit": limit,
             },
         )
@@ -316,7 +313,6 @@ async def entity_portal_matrix(
     days: int = Query(30, ge=1, le=730),
     entity_type: str | None = None,
     limit: int = Query(10, ge=1, le=30),
-    min_quality: float = Query(0.3, ge=0.0, le=1.0),
     db: AsyncSession = Depends(get_db),
 ):
     """Cross-tabulation of top entities × portals for coverage heatmap."""
@@ -326,7 +322,7 @@ async def entity_portal_matrix(
     top_q = (
         select(ec.entity_text)
         .where(ec.entity_type.in_(_ALLOWED_ENTITY_TYPES))
-        .where(ec.quality_score >= min_quality)
+        .where(ec.is_quality)
     )
     if entity_type:
         top_q = top_q.where(ec.entity_type == entity_type)
@@ -373,7 +369,6 @@ async def entity_graph(
     days: int = Query(30, ge=1, le=730),
     entity_type: str | None = None,
     limit: int = Query(30, ge=5, le=50),
-    min_quality: float = Query(0.3, ge=0.0, le=1.0),
     db: AsyncSession = Depends(get_db),
 ):
     """Top entities + pairwise co-occurrence edges for a force-directed graph."""
@@ -383,7 +378,7 @@ async def entity_graph(
     top_q = (
         select(ec.entity_text)
         .where(ec.entity_type.in_(_ALLOWED_ENTITY_TYPES))
-        .where(ec.quality_score >= min_quality)
+        .where(ec.is_quality)
     )
     if entity_type:
         top_q = top_q.where(ec.entity_type == entity_type)
@@ -462,7 +457,6 @@ async def entity_co_occurrences(
     entity_type: str | None = None,
     limit: int = Query(15, ge=1, le=30),
     days: int = Query(30, ge=1, le=730),
-    min_quality: float = Query(0.3, ge=0.0, le=1.0),
     db: AsyncSession = Depends(get_db),
 ):
     """Co-occurring entities for a given seed entity (for graph expansion)."""
@@ -488,7 +482,7 @@ async def entity_co_occurrences(
         .where(
             cm_co.c.article_id.in_(target_articles),
             ~cm_co.c.entity_text.ilike(f"%{entity_text}%"),
-            cm_co.c.entity_text.in_(canonical_subquery(min_quality)),
+            cm_co.c.entity_text.in_(canonical_is_quality_subquery()),
         )
         .group_by(cm_co.c.entity_type, cm_co.c.entity_text)
         .order_by(func.count(func.distinct(cm_co.c.article_id)).desc())

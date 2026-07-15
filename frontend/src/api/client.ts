@@ -400,6 +400,9 @@ export interface EntityTerm {
   flags: string[];
   suspicion_score: number;
   sample_title: string | null;
+  // Only populated on the curated tab — terms that were merged into this
+  // canonical. Empty/undefined elsewhere.
+  aliases?: CuratedAlias[];
 }
 
 export interface TermListResponse {
@@ -411,6 +414,28 @@ export interface TermSearchResult {
   id: number;
   entity_type: string;
   entity_text: string;
+}
+
+export interface CuratedAlias {
+  id: number;
+  entity_type: string;
+  entity_text: string;
+}
+
+export interface CuratedGroup {
+  id: number;
+  entity_type: string;
+  entity_text: string;
+  blocked: boolean;
+  mention_count: number;
+  article_count: number;
+  curated_at: string | null;
+  aliases: CuratedAlias[];
+}
+
+export interface CuratedGroupListResponse {
+  items: CuratedGroup[];
+  total: number;
 }
 
 export const getUncuratedTerms = (params: {
@@ -432,8 +457,31 @@ export const getCuratedTerms = (params: {
   entity_type?: string;
   search?: string;
   sort?: "curated_at" | "mentions" | "articles";
-} = {}) =>
-  api.get<TermListResponse>("/entities/terms/curated", { params }).then((r) => r.data);
+} = {}): Promise<TermListResponse> =>
+  api
+    .get<CuratedGroupListResponse>("/entities/terms/curated", { params })
+    .then((r) => ({
+      // Adapt the canonical-grouped response back into the EntityTerm shape
+      // the curation UI consumes. Fields the curated tab doesn't use
+      // (canonical_id/canonical_text, suspicion flags, sample_title) get
+      // harmless defaults; aliases carries the absorbed terms.
+      items: r.data.items.map((g): EntityTerm => ({
+        id: g.id,
+        entity_type: g.entity_type,
+        entity_text: g.entity_text,
+        canonical_id: null,
+        canonical_text: null,
+        blocked: g.blocked,
+        mention_count: g.mention_count,
+        article_count: g.article_count,
+        curated_at: g.curated_at,
+        flags: [],
+        suspicion_score: 0,
+        sample_title: null,
+        aliases: g.aliases,
+      })),
+      total: r.data.total,
+    }));
 
 export const searchTerms = (search: string, entity_type?: string, limit = 20) =>
   api
@@ -450,8 +498,18 @@ export interface PatchTermBody {
   target_term_id?: number;
 }
 
+export interface PatchTermResult {
+  ok: boolean;
+  id: number;
+  requested: TermAction;
+  applied: TermAction;
+  canonical_id: number | null;
+  canonical_text: string | null;
+  canonical_type: string | null;
+}
+
 export const patchTerm = (id: number, body: PatchTermBody) =>
-  api.patch(`/entities/terms/${id}`, body).then((r) => r.data);
+  api.patch<PatchTermResult>(`/entities/terms/${id}`, body).then((r) => r.data);
 
 export interface TermArticle {
   id: number;

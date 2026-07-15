@@ -9,10 +9,10 @@ from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
+from app.quality import refresh_entity_views
 from app.runtime_settings import (
     CONFIGURABLE_KEYS,
     get_all_settings,
@@ -119,11 +119,8 @@ async def update_settings(body: SettingsUpdate, db: AsyncSession = Depends(get_d
         _reschedule(hour, minute)  # noqa: F821 — guarded by same condition
 
     if "entity_min_articles" in changed_keys:
-        # Refresh the view so the new threshold takes effect everywhere.
-        # REFRESH MATERIALIZED VIEW CONCURRENTLY must run outside an open
-        # transaction, mirroring `_refresh_canonical` in `entities.py`.
-        await db.execute(text("REFRESH MATERIALIZED VIEW CONCURRENTLY entity_canonical"))
-        await db.commit()
+        # Refresh the views so the new threshold takes effect everywhere.
+        await refresh_entity_views(db)
 
     data = await get_all_settings(db, mask_sensitive=True)
     return SettingsOut(**_coerce_settings_payload(data))

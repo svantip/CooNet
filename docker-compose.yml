@@ -4,6 +4,17 @@ services:
   db:
     image: postgres:16-alpine
     restart: unless-stopped
+    # Larger /dev/shm so the entity-graph co-occurrence self-join can spill its
+    # parallel hash there instead of erroring on the 64MB Docker default.
+    shm_size: 1g
+    command:
+      - postgres
+      - -c
+      - shared_buffers=512MB
+      - -c
+      - work_mem=64MB
+      - -c
+      - maintenance_work_mem=256MB
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -29,6 +40,8 @@ services:
     environment:
       DATABASE_URL: ${DATABASE_URL}
       SECRET_KEY: ${SECRET_KEY}
+      ADMIN_API_KEY: ${ADMIN_API_KEY}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
       CORS_ORIGINS: ${CORS_ORIGINS}
       SCRAPE_CRON_HOUR: ${SCRAPE_CRON_HOUR}
       SCRAPE_CRON_MINUTE: ${SCRAPE_CRON_MINUTE}

@@ -6,12 +6,13 @@ import re
 import traceback
 from datetime import datetime, timezone
 
-from sqlalchemy import select, text as sa_text
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.category_normalizer import normalize_category
 from app.events import event_bus
 from app.models import Article, JunkPattern, Portal, ScrapeRun, ScrapeRunPortal
+from app.quality import refresh_entity_views
 from app.scraper.content_fetcher import fetch_articles_content_with_raw, set_extra_patterns
 from app.scraper.feed_discovery import _is_network_available, discover_feed, discover_sitemap
 from app.scraper.ner_pipeline import process_article_ner
@@ -376,13 +377,13 @@ async def run_scrape(
             "total": len(portals),
         })
 
-    # Refresh the canonical entity view so curation + new mentions are visible
+    # Refresh the canonical entity views so curation + new mentions are visible
     if total_new > 0:
         try:
-            await db.execute(sa_text("REFRESH MATERIALIZED VIEW CONCURRENTLY entity_canonical"))
-            logger.info("Refreshed entity_canonical materialized view")
+            await refresh_entity_views(db)
+            logger.info("Refreshed entity materialized views")
         except Exception:
-            logger.warning("Could not refresh entity_canonical view (may not exist yet)")
+            logger.warning("Could not refresh entity materialized views (may not exist yet)")
 
     # Finalize
     run.finished_at = datetime.now(timezone.utc)

@@ -1,0 +1,17 @@
+=== bootstrap start 2026-05-18 22:15:19 ===
+[22:15:19] cycle 1 try svantipuric@100.65.11.47
+ssh: connect to host 100.65.11.47 port 22: Operation timed out
+  [rc=255]
+[22:15:29] cycle 1 try svantipuric@infocov-compute.uniri.hr
+** WARNING: connection is not using a post-quantum key exchange algorithm.
+** This session may be vulnerable to "store now, decrypt later" attacks.
+** The server may need to be upgraded. See https://openssh.com/pq.html
+ARCH=x86_64 -> amd64
+downloading https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+ 43 37.2M   43 16.1M    0     0  16.6M      0  0:00:02 --:--:--  0:00:02 16.6M100 37.2M  100 37.2M    0     0  24.7M      0  0:00:01  0:00:01 --:--:-- 39.2M
+cloudflared version 2026.5.0 (built 2026-05-13-11:24 UTC)
+=== INSTALLED via svantipuric@infocov-compute.uniri.hr at 2026-05-18 22:15:36 ===

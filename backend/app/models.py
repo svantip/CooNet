@@ -71,6 +71,12 @@ class EntityTerm(Base):
         ForeignKey("entity_terms.id", ondelete="SET NULL"), nullable=True
     )
     blocked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # True if the single-token surface form is a valid Croatian dictionary word
+    # (e.g. "dinamo", "vlada", "bog"). Set at NER time; gates the headline test
+    # for ORG entities in the entity_canonical view. Pure function of entity_text.
+    is_dict_word: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -97,6 +103,11 @@ class EntityMention(Base):
     )
     start_char: Mapped[int | None] = mapped_column(Integer)
     end_char: Mapped[int | None] = mapped_column(Integer)
+    # True if this entity also appears in the article's title. Aggregated into
+    # the headline ratio (h_e) used by the entity_canonical quality gate.
+    in_title: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
 
     article: Mapped["Article"] = relationship(back_populates="mentions")
     term: Mapped["EntityTerm"] = relationship(back_populates="mentions")
