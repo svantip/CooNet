@@ -29,6 +29,13 @@ dependencies = [
     "click>=8.0,<9",
 ]
 
+[project.optional-dependencies]
+dev = [
+    "pytest==8.3.*",
+    "pytest-asyncio==0.24.*",
+    "aiosqlite==0.20.*",
+]
+
 [project.urls]
 Homepage = "https://github.com/svantip/CooNet"
 Repository = "https://github.com/svantip/CooNet"

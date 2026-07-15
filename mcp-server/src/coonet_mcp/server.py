@@ -462,7 +462,7 @@ async def get_articles_by_entity(
             Article.published, Article.category, Article.normalized_category,
             Article.summary, Article.portal_id,
         ]
-        if include_content:
+        if include_content or deduplicate:
             columns.append(Article.content)
 
         q = (
